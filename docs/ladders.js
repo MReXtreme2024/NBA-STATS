@@ -38,18 +38,9 @@ export function ladderPicks(player, cal) {
   }));
 }
 
-// The exact marks (28 Nov 2026, Nate's request: 50%, then 60%, 70% and 80%): the figure he goes over that share of
-// the time, from the same projection and calibration as the rungs (the matching point of the learned misses,
-// so chanceOver agrees with it). Points, rebounds and assists only. null if that stat isn't learned yet.
+// Shares of the projection (30 Nov 2026, Nate: "50% of projections, 60%… 90% of projections", replacing the
+// 50–80% marks): his projection × 0.5, 0.6, 0.7, 0.8 and 0.9, shown above his ladder for points, rebounds
+// and assists.
 export const MARK_STATS = ['pts', 'reb', 'ast'];
-export const MARKS = [0.5, 0.6, 0.7, 0.8];
-export function markAt(mu, stat, cal, share) {
-  const c = cal?.[stat];
-  if (!c?.shape?.length) return null;
-  const q = c.shape;
-  const pos = (1 - share) * (q.length - 1);
-  const i = Math.min(Math.floor(pos), q.length - 2);
-  const z = q[i] + (pos - i) * (q[i + 1] - q[i]);
-  return Math.max(0, c.bias * mu + z * Math.sqrt(c.k * Math.max(mu, 1)));
-}
-export const fiftyMark = (mu, stat, cal) => markAt(mu, stat, cal, 0.5);
+export const PROJ_SHARES = [0.5, 0.6, 0.7, 0.8, 0.9];
+export const projShares = (mu) => PROJ_SHARES.map((share) => ({ share, value: share * mu }));

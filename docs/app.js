@@ -1,5 +1,5 @@
 import { MODES, cut, hundredths, playerStat, show, teamAverage, working } from './calc.js';
-import { LADDER_STATS, MARKS, MARK_STATS, MIN_LADDER_MINUTES, SAFETY, markAt, pickRung, rungChances } from './ladders.js';
+import { LADDER_STATS, MARK_STATS, MIN_LADDER_MINUTES, SAFETY, pickRung, projShares, rungChances } from './ladders.js';
 
 const app = document.getElementById('app');
 const TZ = 'Australia/Melbourne';
@@ -411,8 +411,7 @@ function ladderMatchup(g, away, home) {
     // players with no rung even 70% likely are left off (21 Nov 2026, Nate: "a lot of space taken up for nothing")
     const rows = ladderRows(side, stat, g.savedPicks).filter((r) => r.picks.some(Boolean)).sort((a, b) => b.p[stat] - a.p[stat] || a.p.name.localeCompare(b.p.name)).map(({ p, chances, picks }) => {
       const tag = p.status ? ` <span class="tag">${esc(p.status === 'Day-To-Day' ? 'GTD' : p.status)}</span>` : '';
-      const marks = MARK_STATS.includes(stat) ? MARKS.map((sh) => [sh, markAt(p[stat], stat, data.calibration, sh)]).filter(([, m]) => m !== null) : [];
-      const markChip = marks.length ? `<div class="marks">${marks.map(([sh, m]) => `<span><span class="lv">${Math.round(sh * 100)}% mark</span>${one(m)}</span>`).join('')}</div>` : '';
+      const markChip = MARK_STATS.includes(stat) ? `<div class="marks"><span class="title">Share of his projection (${one(p[stat])})</span>${projShares(p[stat]).map(({ share, value }) => `<span><span class="lv">${Math.round(share * 100)}%</span>${one(value)}</span>`).join('')}</div>` : '';
       const full = openLadder === p.id && chances
         ? `<tr class="full-ladder"><td colspan="4"><div class="chips">${markChip}${chances.map((r) => `<span class="chip${r.chance >= SAFETY[0] ? ' c3' : r.chance >= SAFETY[1] ? ' c2' : r.chance >= SAFETY[2] ? ' c1' : ''}">${r.n}+ ${pct(r.chance)}</span>`).join('')}</div></td></tr>` : '';
       const actual = actualOf(p.id);
