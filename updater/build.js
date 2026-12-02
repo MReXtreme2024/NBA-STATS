@@ -236,7 +236,7 @@ export function build(now = new Date()) {
 
   // Ladders: re-learn the chances from every result so far (a history is kept to show the learning),
   // and publish the last two weeks of players' points, rebounds and assists so the phone can settle slips.
-  const { calibration, added } = updateCalibration(path.join(ROOT, 'data'), config.season, games, snapshots, {
+  const { calibration, overRates, added } = updateCalibration(path.join(ROOT, 'data'), config.season, games, snapshots, {
     prior: readOptional(path.join('prior', `${config.priorSeason}.json`)) ?? {},
     positions: readOptional('positions.json') ?? {},
     lines: readOptional('backtest-lines.json') ?? {},
@@ -251,6 +251,8 @@ export function build(now = new Date()) {
     fs.writeFileSync(historyFile, JSON.stringify(history, null, 1) + '\n');
   }
   data.calibration = { ...calibration, history: history.slice(-30) };
+  // How often each player has gone over his projection, and over 90% … 50% of it, in every finished game.
+  data.overRates = overRates;
   data.ladderRecord = recordLadders(path.join(ROOT, 'data', 'ladders', config.season), data, games, now, config.timeZone);
   const file = path.join(ROOT, 'docs', 'data', 'app-data.json');
   const previous = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;

@@ -38,8 +38,17 @@ test('no rung safe enough gives no pick; nothing learned gives no ladder', () =>
   assert.equal(pickRung(null, 0.9), null);
 });
 
-test('projShares: 50% to 90% of the projection', async () => {
-  const { projShares } = await import('../docs/ladders.js');
-  assert.deepEqual(projShares(5).map((x) => +x.value.toFixed(6)), [2.5, 3, 3.5, 4, 4.5]);
-  assert.deepEqual(projShares(5).map((x) => x.share), [0.5, 0.6, 0.7, 0.8, 0.9]);
+test('overRates: counts games over each share of that game\'s projection', async () => {
+  const { overRates, OVER_LEVELS } = await import('../docs/ladders.js');
+  const r = overRates([
+    { id: 'a', stat: 'pts', mu: 20, x: 25 }, // over everything
+    { id: 'a', stat: 'pts', mu: 20, x: 16 }, // over 75% (15) and below, not 80% (16 is not more than 16)
+    { id: 'a', stat: 'pts', mu: 20, x: 9 }, // over nothing (50% is 10)
+    { id: 'a', stat: 'reb', mu: 10, x: 10 }, // exactly the projection is not over it
+    { id: 'b', stat: 'pts', mu: NaN, x: 3 },
+  ]);
+  assert.deepEqual(OVER_LEVELS, [1, 0.9, 0.8, 0.75, 0.7, 0.6, 0.5]);
+  assert.deepEqual(r.a.pts, [3, 1, 1, 1, 2, 2, 2, 2]);
+  assert.deepEqual(r.a.reb, [1, 0, 1, 1, 1, 1, 1, 1]);
+  assert.equal(r.b, undefined);
 });

@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { projectGame, lineOf } from './model.js';
+import { overRates } from '../docs/ladders.js';
 
 // Points, rebounds, assists and (since 20 Nov 2026, for the ladders) 3-pointers made.
 export const LADDER_STATS = ['pts', 'reb', 'ast', 'tpm'];
@@ -91,5 +92,5 @@ export function updateCalibration(dataDir, season, games, snapshots, { prior = {
     fs.writeFileSync(file, JSON.stringify(store) + '\n');
   }
   const records = Object.values(store).flatMap((e) => e.records);
-  return { calibration: { ...learn(records), games: Object.keys(store).length }, added };
+  return { calibration: { ...learn(records), games: Object.keys(store).length }, overRates: overRates(records), added };
 }

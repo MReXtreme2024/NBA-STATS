@@ -1,5 +1,5 @@
 import { MODES, cut, hundredths, playerStat, show, teamAverage, working } from './calc.js';
-import { LADDER_STATS, MARK_STATS, MIN_LADDER_MINUTES, SAFETY, pickRung, projShares, rungChances } from './ladders.js';
+import { LADDER_STATS, MIN_LADDER_MINUTES, OVER_LEVELS } from './ladders.js';
 
 const app = document.getElementById('app');
 const TZ = 'Australia/Melbourne';
@@ -61,7 +61,7 @@ function saveFormula(f) {
   try { localStorage.setItem(FORMULA_KEY, f); } catch { /* private mode: just don't remember */ }
 }
 
-// The Upcoming games page: Games, Ladders (every player's ladder rung across the day's games) or Differences.
+// The Upcoming games page: Games, Over rates (every player across the day's games) or Differences.
 const VIEW_KEY = 'upcomingView';
 const readStored = (key, allowed, fallback) => {
   try { const v = localStorage.getItem(key); return allowed.includes(v) ? v : fallback; } catch { return fallback; }
@@ -69,7 +69,7 @@ const readStored = (key, allowed, fallback) => {
 const store = (key, v) => { try { localStorage.setItem(key, v); } catch { /* private mode: not remembered */ } };
 function viewTabs(view) {
   const btn = (v, label) => `<button data-view="${v}" aria-pressed="${view === v}">${label}</button>`;
-  return `<div class="switch tabs three" role="group" aria-label="View">${btn('games', 'Games')}${btn('ladders', 'Ladders')}${btn('diffs', 'Differences')}</div>`;
+  return `<div class="switch tabs three" role="group" aria-label="View">${btn('games', 'Games')}${btn('overs', 'Over rates')}${btn('diffs', 'Differences')}</div>`;
 }
 
 // Team averages at the top of a game page (14 Nov 2026, Nate's request, replacing the ratings box): each
@@ -250,7 +250,7 @@ const pill = (t) => `<span class="pill" style="${colours(t)}">${esc(t.code)}</sp
 
 // 6. Upcoming games: today's (US date) games not yet started, from the nightly update.
 function upcomingPage() {
-  const view = readStored(VIEW_KEY, ['games', 'ladders', 'diffs'], 'games');
+  const view = readStored(VIEW_KEY, ['games', 'overs', 'diffs'], 'games');
   const games = data.upcoming?.games ?? [];
   const rows = games.map((g) => {
     const away = teamById(g.awayId);
@@ -270,63 +270,47 @@ function upcomingPage() {
       <span class="teams-line">${pill(away)}<span class="at">@</span>${pill(home)}</span>
       <span class="when">${status}${startText(g.start)}</span></a></li>`;
   }).join('');
-  const earlierList = earlier ? `<h2 class="group">Earlier games <small>pre-game ladders${data.upcoming.earlier.some((g) => g.final) ? ', checked' : ''}</small></h2><ul class="games-list">${earlier}</ul>` : '';
-  const body = !games.length && !earlier ? null : view === 'ladders' ? (games.length ? ladderRankings(games) : '<p class="message">No games still to start.</p>') : view === 'diffs' ? differences(games) : `${games.length ? `<ul class="games-list">${rows}</ul>` : ''}${earlierList}`;
+  const earlierList = earlier ? `<h2 class="group">Earlier games <small>pre-game projections${data.upcoming.earlier.some((g) => g.final) ? ', checked' : ''}</small></h2><ul class="games-list">${earlier}</ul>` : '';
+  const body = !games.length && !earlier ? null : view === 'overs' ? (games.length ? overRankings(games) : '<p class="message">No games still to start.</p>') : view === 'diffs' ? differences(games) : `${games.length ? `<ul class="games-list">${rows}</ul>` : ''}${earlierList}`;
   const shown = body !== null
     ? body
     : '<p class="message">No upcoming games right now. The list refreshes with each nightly update.</p>';
   const results = data.results?.games
     ? `<a class="upcoming-link" href="#/results"><span>How did the projections go?</span><span class="gp">${data.results.games} games scored ›</span></a>` : '';
-  return `${bar('Upcoming games', '#/', 'Melbourne times · tap a game for ladders')}${viewTabs(view)}${shown}${results}`;
+  return `${bar('Upcoming games', '#/', 'Melbourne times · tap a game for over rates')}${viewTabs(view)}${shown}${results}`;
 }
 
-// Player prop ladders (20 Nov 2026, Nate's request: "your goal is for players to never go under the ladder you
-// choose"). Each player projected 15+ minutes gets, for each stat, the highest rung he clears at least 90%, 80%
-// and 70% of the time (docs/ladders.js), from Claude's projection and what results have taught it.
+// Over rates (2 Dec 2026, Nate's request, replacing the ladders): for each player projected 15+ minutes, how many
+// of his finished games he went over his projection for that game, and over 90%, 80%, 75%, 70%, 60% and 50% of
+// it (app-data overRates, worked out nightly), next to tonight's figure for each.
 const LADDER_KEY = 'ladderStat';
-const LEVEL_KEY = 'ladderLevel';
+const OVER_KEY = 'overLevel';
+const MIN_RANK_GAMES = 5; // the Over rates tab only ranks players with at least this many games
 const LADDER_NAMES = { pts: 'Points', reb: 'Rebounds', ast: 'Assists', tpm: '3PM' };
 const LADDER_UNITS = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: '3-pointers' };
 const pct = (x) => `${Math.floor(x * 100)}%`;
-// saved: a started game's picks as saved before tip-off ({ playerId: { stat: { level: pick } } }), used as they were.
-const ladderRows = (side, stat, saved = null) => side.players
-  .filter((p) => p.min >= MIN_LADDER_MINUTES)
-  .map((p) => {
-    const chances = rungChances(p[stat], stat, data.calibration);
-    const kept = saved?.[p.id]?.[stat];
-    return { p, chances, picks: SAFETY.map((lv) => (kept ? kept[lv] ?? null : pickRung(chances, lv))) };
-  });
+const levelName = (lv) => (lv === 1 ? 'Proj' : `${Math.round(lv * 100)}%`);
+const rateClass = (hits, n) => (!n ? '' : hits / n >= 0.9 ? ' c3' : hits / n >= 0.8 ? ' c2' : hits / n >= 0.7 ? ' c1' : '');
+const overOf = (id, stat) => data.overRates?.[id]?.[stat] ?? null; // [games, over 100%, 90%, …, 50%]
+const overPlayers = (side) => side.players.filter((p) => p.min >= MIN_LADDER_MINUTES);
 const ladderStatButtons = (stat) => `<div class="switch four" role="group" aria-label="Stat">${LADDER_STATS.map((k) => `<button data-ladder="${k}" aria-pressed="${stat === k}">${LADDER_NAMES[k]}</button>`).join('')}</div>`;
+const tagOf = (p) => (p.status ? ` <span class="tag">${esc(p.status === 'Day-To-Day' ? 'GTD' : p.status)}</span>` : '');
 
-// Upcoming games → Ladders: every player in the day's games, ranked by his rung at the chosen safety.
-function ladderRankings(games) {
+// Upcoming games → Over rates: every player in the day's games, ranked by how often he went over the chosen level.
+function overRankings(games) {
   const stat = readStored(LADDER_KEY, LADDER_STATS, 'pts');
-  const level = Number(readStored(LEVEL_KEY, SAFETY.map(String), '0.9'));
-  const li = SAFETY.indexOf(level);
-  if (!data.calibration?.tpm) return '<p class="message">The ladders appear after the next nightly update.</p>';
+  const level = Number(readStored(OVER_KEY, OVER_LEVELS.map(String), '0.9'));
+  const li = OVER_LEVELS.indexOf(level);
+  if (!data.overRates) return '<p class="message">Over rates appear after the next nightly update.</p>';
   const all = games.filter((g) => g.claude).flatMap((g) => [[g.claude.away, g.homeId, false], [g.claude.home, g.awayId, true]]
-    .flatMap(([side, oppId, home]) => ladderRows(side, stat).map((r) => ({ ...r, g, team: teamById(side.teamId), opp: teamById(oppId), home }))));
-  const picked = all.filter((r) => r.picks[li]).sort((a, b) => b.picks[li].n - a.picks[li].n || b.picks[li].chance - a.picks[li].chance || a.p.name.localeCompare(b.p.name));
-  const items = picked.map(({ p, g, team, opp, home, picks }, i) => {
-    const tag = p.status ? ` <span class="tag">${esc(p.status === 'Day-To-Day' ? 'GTD' : p.status)}</span>` : '';
-    return `<li><a href="#/game/${g.id}"><span class="rank">${i + 1}</span><span class="name">${pill(team)} ${esc(p.name)}${tag}<span class="mins">${home ? 'vs' : '@'} ${esc(opp.code)} · ${startText(g.start)} · ${Math.floor(p.min)} min · projected ${one(p[stat])}</span></span><span class="rung"><b>${picks[li].n}+</b><small>${pct(picks[li].chance)}</small></span></a></li>`;
-  }).join('');
-  const levelBtns = `<div class="switch three" role="group" aria-label="Safety">${SAFETY.map((lv) => `<button data-level="${lv}" aria-pressed="${lv === level}">${lv * 100}% safe</button>`).join('')}</div>`;
+    .flatMap(([side, oppId, home]) => overPlayers(side).map((p) => ({ p, g, team: teamById(side.teamId), opp: teamById(oppId), home, r: overOf(p.id, stat) }))));
+  const ranked = all.filter((x) => x.r && x.r[0] >= MIN_RANK_GAMES)
+    .sort((a, b) => b.r[li + 1] / b.r[0] - a.r[li + 1] / a.r[0] || b.r[0] - a.r[0] || b.p[stat] - a.p[stat]);
+  const items = ranked.map(({ p, g, team, opp, home, r }, i) => `<li><a href="#/game/${g.id}"><span class="rank">${i + 1}</span><span class="name">${pill(team)} ${esc(p.name)}${tagOf(p)}<span class="mins">${home ? 'vs' : '@'} ${esc(opp.code)} · ${startText(g.start)} · ${Math.floor(p.min)} min · projected ${one(p[stat])}</span></span><span class="rung${rateClass(r[li + 1], r[0])}"><b>${r[li + 1]}/${r[0]}</b><small>${pct(r[li + 1] / r[0])} · ${one(level * p[stat])}</small></span></a></li>`).join('');
+  const levelBtns = `<div class="switch overlv" role="group" aria-label="Level">${OVER_LEVELS.map((lv) => `<button data-over="${lv}" aria-pressed="${lv === level}">${levelName(lv)}</button>`).join('')}</div>`;
   return `${ladderStatButtons(stat)}${levelBtns}
-    <section class="stat"><h3>${LADDER_NAMES[stat]} · ${Math.round(level * 100)}% rung · ${picked.length} of ${all.length} players</h3>${items ? `<ul class="ranking">${items}</ul>` : '<p class="none">No player has a rung that safe today</p>'}</section>
-    ${ladderRecordBox()}
-    <p class="working">Each player's highest ${LADDER_UNITS[stat]} rung that Claude expects him to clear at least ${Math.round(level * 100)}% of the time (the small % is Claude's chance for that rung). No pick is certain. Players projected under ${MIN_LADDER_MINUTES} minutes, and anyone ruled out, are left off; players with no rung that safe aren't listed. Tap a player for his game.</p>`;
-}
-
-// How the ladder picks have done once games finished (recorded each night before tip-off).
-function ladderRecordBox() {
-  const rec = data.ladderRecord;
-  if (!rec?.games) return `<section class="stat"><h3>Ladder record</h3><p class="working">Every night's picks are saved before tip-off and checked after the game. The record starts with today's games. In testing on this season's games so far, rungs picked at 90% were cleared 90–96% of the time, at 80% 85–90%, and at 70% 76–83%.</p></section>`;
-  const row = (r) => `<tr><th scope="row">${LADDER_NAMES[r[0]]}</th>${SAFETY.map((lv) => { const x = r[1][lv]; return `<td>${x.picks ? `<b>${pct(x.hits / x.picks)}</b><span class="proj">${x.hits} of ${x.picks}</span>` : '—'}</td>`; }).join('')}</tr>`;
-  const table = (record) => `<div class="table-wrap"><table class="results"><thead><tr><th></th>${SAFETY.map((lv) => `<th scope="col">${lv * 100}%</th>`).join('')}</tr></thead><tbody>${Object.entries(record).map(row).join('')}</tbody></table></div>`;
-  return `<section class="stat"><h3>Ladder record · how often picks were cleared</h3>
-    <p class="working">Season so far (${rec.games} games):</p>${table(rec.season)}
-    ${rec.lastDay ? `<p class="working">Last day, ${dateText(rec.lastDate)} (${rec.lastDay.games} games):</p>${table(rec.lastDay.record)}` : ''}</section>`;
+    <section class="stat"><h3>${LADDER_NAMES[stat]} · over ${level === 1 ? 'his projection' : `${Math.round(level * 100)}% of his projection`}</h3>${items ? `<ul class="ranking">${items}</ul>` : '<p class="none">No players yet</p>'}</section>
+    <p class="working">How many of his games this season each player went over ${level === 1 ? 'Claude\'s projection for that game' : `${Math.round(level * 100)}% of Claude's projection for that game`} (${LADDER_UNITS[stat]}), best first. The small figure is tonight's: ${level === 1 ? 'his projection' : `${Math.round(level * 100)}% of his projection`}. Green 90%+ of games, yellow 80%+, red 70%+. Only players projected ${MIN_LADDER_MINUTES}+ minutes tonight with at least ${MIN_RANK_GAMES} games counted are ranked. Tap a player for his game.</p>`;
 }
 
 // 8. Results: both formulas' real pre-game projections against what happened.
@@ -388,12 +372,11 @@ function differences(games) {
     <p class="working">For each game: both teams' Expected tonight ${name === '3PM' ? '3-pointers' : name.toLowerCase()} ((team's average + what the opponent gives up) ÷ 2), and how far ahead the higher team is. Tap a game to open it. Whole-number maths, cut to 2 decimals.</p>`;
 }
 
-// A game's ladders: team averages, projected scores, then each team's players with their 90%, 80% and 70%
-// rungs for the chosen stat; tap a player for his full ladder (every rung's chance).
-let openLadder = null; // player id whose full ladder is showing
+// A game's over rates: team averages, projected scores, then each team's players with, for the chosen stat, his
+// projection and 90% … 50% of it for tonight, and how many of his past games he went over each.
 function ladderMatchup(g, away, home) {
   const c = g.claude;
-  if (!c) return '<p class="message">Claude\'s ladders aren\'t ready for this game yet. They appear after the next nightly update.</p>';
+  if (!c) return '<p class="message">Claude\'s projections aren\'t ready for this game yet. They appear after the next nightly update.</p>';
   const stat = readStored(LADDER_KEY, LADDER_STATS, 'pts');
   const scoreBox = (t, side) => {
     const parts = [`Stats model ${one(side.model)}`];
@@ -402,33 +385,31 @@ function ladderMatchup(g, away, home) {
   };
   const outLine = (t, side) => (side.out.length ? `<p class="out-line"><b>${esc(t.code)} out:</b> ${side.out.map((o) => esc(o.name)).join(', ')}</p>` : '');
   const k = LADDER_STATS.indexOf(stat);
-  // Finished games: each rung ticked (cleared) or crossed, with what he actually got.
   const actualOf = (id) => (g.final ? g.final.actual[id]?.[k] ?? null : null);
-  const cell = (pick, actual) => (pick
-    ? `<td class="${actual === null ? '' : actual >= pick.n ? 'hit' : 'miss'}"><b>${pick.n}+${actual === null ? '' : actual >= pick.n ? ' ✓' : ' ✗'}</b><span class="proj">${pct(pick.chance)}</span></td>`
-    : '<td class="none">—</td>');
   const block = (t, side) => {
-    // players with no rung even 70% likely are left off (21 Nov 2026, Nate: "a lot of space taken up for nothing")
-    const rows = ladderRows(side, stat, g.savedPicks).filter((r) => r.picks.some(Boolean)).sort((a, b) => b.p[stat] - a.p[stat] || a.p.name.localeCompare(b.p.name)).map(({ p, chances, picks }) => {
-      const tag = p.status ? ` <span class="tag">${esc(p.status === 'Day-To-Day' ? 'GTD' : p.status)}</span>` : '';
-      const markChip = MARK_STATS.includes(stat) ? `<div class="marks"><span class="title">Share of his projection (${one(p[stat])})</span>${projShares(p[stat]).map(({ share, value }) => `<span><span class="lv">${Math.round(share * 100)}%</span>${one(value)}</span>`).join('')}</div>` : '';
-      const full = openLadder === p.id && chances
-        ? `<tr class="full-ladder"><td colspan="4"><div class="chips">${markChip}${chances.map((r) => `<span class="chip${r.chance >= SAFETY[0] ? ' c3' : r.chance >= SAFETY[1] ? ' c2' : r.chance >= SAFETY[2] ? ' c1' : ''}">${r.n}+ ${pct(r.chance)}</span>`).join('')}</div></td></tr>` : '';
+    const rows = overPlayers(side).sort((a, b) => b[stat] - a[stat] || a.name.localeCompare(b.name)).map((p) => {
+      const r = overOf(p.id, stat);
+      const n = r?.[0] ?? 0;
       const actual = actualOf(p.id);
       const got = !g.final ? '' : actual === null ? ' · didn\'t play' : ` · <b>got ${actual}</b>`;
-      return `<tr data-ladder-open="${p.id}"><th scope="row">${esc(p.name)}${tag}<span class="mins">${Math.floor(p.min)} min · proj ${one(p[stat])}${got}</span></th>${picks.map((pk) => cell(pk, actual)).join('')}</tr>${full}`;
+      const cells = OVER_LEVELS.map((lv, i) => {
+        const line = lv * p[stat];
+        const mark = actual === null ? '' : actual > line ? ' ✓' : ' ✗';
+        const res = actual === null ? '' : actual > line ? ' hit' : ' miss';
+        return `<span class="cell${rateClass(r?.[i + 1] ?? 0, n)}${res}"><span class="lv">${levelName(lv)}</span><b>${one(line)}${mark}</b><span class="cnt">${n ? `${r[i + 1]}/${n}` : '—'}</span></span>`;
+      }).join('');
+      return `<div class="over-row"><p class="who">${esc(p.name)}${tagOf(p)}<span class="mins">${Math.floor(p.min)} min · ${n} game${n === 1 ? '' : 's'} counted${got}</span></p><div class="over-grid">${cells}</div></div>`;
     }).join('');
-    return `<section class="stat"><h3>${pill(t)} ${esc(t.name)}</h3>
-      ${rows ? `<div class="table-wrap"><table class="results ladders"><thead><tr><th scope="col">${LADDER_NAMES[stat]}</th>${SAFETY.map((lv) => `<th scope="col">${lv * 100}%</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="none">No player has a ${LADDER_UNITS[stat]} rung 70%+ likely</p>`}</section>`;
+    return `<section class="stat"><h3>${pill(t)} ${esc(t.name)}</h3>${rows || '<p class="none">No players projected 15+ minutes</p>'}</section>`;
   };
   const startedNote = !g.started ? '' : g.final
-    ? `<p class="out-line"><b>Final: ${esc(away.code)} ${g.final.score[g.awayId]} – ${esc(home.code)} ${g.final.score[g.homeId]}.</b> These are Claude's ladders from before tip-off: ✓ = he cleared the rung, ✗ = he didn't.</p>`
-    : '<p class="out-line"><b>This game has started.</b> These are Claude\'s ladders from before tip-off; each rung is ticked or crossed once the result is in (after the next update).</p>';
+    ? `<p class="out-line"><b>Final: ${esc(away.code)} ${g.final.score[g.awayId]} – ${esc(home.code)} ${g.final.score[g.homeId]}.</b> Figures are from Claude's projection before tip-off: ✓ = he went over it, ✗ = he didn't.</p>`
+    : '<p class="out-line"><b>This game has started.</b> Figures are from Claude\'s projection before tip-off; each is ticked or crossed once the result is in (after the next update).</p>';
   return `${startedNote}${teamAveragesBox(away, home)}<section class="matchup">${scoreBox(away, c.away)}${scoreBox(home, c.home)}</section>
     ${outLine(away, c.away)}${outLine(home, c.home)}
     ${ladderStatButtons(stat)}
-    ${data.calibration?.tpm ? `${block(away, c.away)}${block(home, c.home)}` : '<p class="message">The ladders appear after the next nightly update.</p>'}
-    <p class="working">Ladders: for each player, the highest ${LADDER_UNITS[stat]} rung Claude expects him to clear at least 90%, 80% and 70% of the time (the % under it is Claude's chance). Tap a player to see every rung (green 90%+, yellow 80%+, red 70%+). Built from Claude's projection, not just season averages: each team's score comes from its offensive rating against the opponent's defensive rating (points per 100 possessions) and both teams' pace, blended with the betting market; players' on-court offensive and defensive ratings shift that for who is playing or out; team rebounds, assists and 3-pointers are adjusted for what the opponent gives up; then each player gets his expected minutes × production per minute, scaled to his team's total. The chances then allow for how far real results have landed from these projections this season, re-learned every night. No pick is ever certain. Players projected under ${MIN_LADDER_MINUTES} minutes, anyone ruled out, and players with no rung at least 70% likely are left off.</p>`;
+    ${data.overRates ? `${block(away, c.away)}${block(home, c.home)}` : '<p class="message">Over rates appear after the next nightly update.</p>'}
+    <p class="working">For each player: tonight's ${LADDER_UNITS[stat]} projection (Proj) and 90%, 80%, 75%, 70%, 60% and 50% of it, and under each, how many of his games this season he went over that share of Claude's projection for that game (e.g. 15/18 = over it in 15 of 18 games). Green = 90%+ of his games, yellow 80%+, red 70%+. Games counted: every finished game he played where Claude projected him 15+ minutes, using the projection saved before tip-off where there is one (from 24 Oct), otherwise one made from only the games before it. Players projected under ${MIN_LADDER_MINUTES} minutes and anyone ruled out are left off.</p>`;
 }
 
 // Players to project for an upcoming game: those on the current roster (when known) who have played for this team.
@@ -562,11 +543,9 @@ app.addEventListener('click', (e) => {
   const projSortBtn = e.target.closest('[data-psort]');
   if (projSortBtn) { projectionSort = projSortBtn.dataset.psort; render(); return; }
   const ladderBtn = e.target.closest('[data-ladder]');
-  if (ladderBtn) { store(LADDER_KEY, ladderBtn.dataset.ladder); openLadder = null; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
-  const levelBtn = e.target.closest('[data-level]');
-  if (levelBtn) { store(LEVEL_KEY, levelBtn.dataset.level); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
-  const ladderRow = e.target.closest('[data-ladder-open]');
-  if (ladderRow) { openLadder = openLadder === ladderRow.dataset.ladderOpen ? null : ladderRow.dataset.ladderOpen; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if (ladderBtn) { store(LADDER_KEY, ladderBtn.dataset.ladder); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  const overBtn = e.target.closest('[data-over]');
+  if (overBtn) { store(OVER_KEY, overBtn.dataset.over); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const diffBtn = e.target.closest('[data-diff]');
   if (diffBtn) { store(DIFF_KEY, diffBtn.dataset.diff); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const viewBtn = e.target.closest('[data-view]');

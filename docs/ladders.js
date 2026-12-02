@@ -38,9 +38,19 @@ export function ladderPicks(player, cal) {
   }));
 }
 
-// Shares of the projection (30 Nov 2026, Nate: "50% of projections, 60%… 90% of projections", replacing the
-// 50–80% marks): his projection × 0.5, 0.6, 0.7, 0.8 and 0.9, shown above his ladder for points, rebounds
-// and assists.
-export const MARK_STATS = ['pts', 'reb', 'ast'];
-export const PROJ_SHARES = [0.5, 0.6, 0.7, 0.8, 0.9];
-export const projShares = (mu) => PROJ_SHARES.map((share) => ({ share, value: share * mu }));
+// Over rates (2 Dec 2026, Nate: "how many times a player has gone over your projection… the 90% mark of your
+// projection, then 80%, 75%, 70%, 60% and 50%", instead of the ladders). For every finished game, each player's
+// projection from before it and what he got (data/calibration, real pre-game projections where saved, else made
+// from only the earlier games). "Over" = more than that share of that game's projection.
+export const OVER_LEVELS = [1, 0.9, 0.8, 0.75, 0.7, 0.6, 0.5];
+// records: [{ id, stat, mu, x }] → { playerId: { stat: [games, over at 100%, 90%, …, 50%] } }
+export function overRates(records) {
+  const out = {};
+  for (const r of records) {
+    if (!Number.isFinite(r.mu) || !Number.isFinite(r.x)) continue;
+    const row = ((out[r.id] ??= {})[r.stat] ??= Array(OVER_LEVELS.length + 1).fill(0));
+    row[0]++;
+    OVER_LEVELS.forEach((lv, i) => { if (r.x > lv * r.mu) row[i + 1]++; });
+  }
+  return out;
+}
