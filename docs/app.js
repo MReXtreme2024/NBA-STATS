@@ -285,6 +285,7 @@ function upcomingPage() {
 // it (app-data overRates, worked out nightly), next to tonight's figure for each.
 const LADDER_KEY = 'ladderStat';
 const OVER_KEY = 'overLevel';
+const ORDER_KEY = 'overOrder'; // game pages: players by highest projection or projected minutes (2 Dec 2026, Nate)
 const MIN_RANK_GAMES = 5; // the Over rates tab only ranks players with at least this many games
 const LADDER_NAMES = { pts: 'Points', reb: 'Rebounds', ast: 'Assists', tpm: '3PM' };
 const LADDER_UNITS = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: '3-pointers' };
@@ -384,10 +385,11 @@ function ladderMatchup(g, away, home) {
     return `<div class="panel" style="${colours(t)}"><p>${esc(t.code)} projected</p><h2 class="big">${one(side.score)}</h2><p class="small">${parts.join(' · ')}</p></div>`;
   };
   const outLine = (t, side) => (side.out.length ? `<p class="out-line"><b>${esc(t.code)} out:</b> ${side.out.map((o) => esc(o.name)).join(', ')}</p>` : '');
+  const order = readStored(ORDER_KEY, ['proj', 'min'], 'proj');
   const k = LADDER_STATS.indexOf(stat);
   const actualOf = (id) => (g.final ? g.final.actual[id]?.[k] ?? null : null);
   const block = (t, side) => {
-    const rows = overPlayers(side).sort((a, b) => b[stat] - a[stat] || a.name.localeCompare(b.name)).map((p) => {
+    const rows = overPlayers(side).sort((a, b) => (order === 'min' ? b.min - a.min || b[stat] - a[stat] : b[stat] - a[stat] || b.min - a.min) || a.name.localeCompare(b.name)).map((p) => {
       const r = overOf(p.id, stat);
       const n = r?.[0] ?? 0;
       const actual = actualOf(p.id);
@@ -408,6 +410,7 @@ function ladderMatchup(g, away, home) {
   return `${startedNote}${teamAveragesBox(away, home)}<section class="matchup">${scoreBox(away, c.away)}${scoreBox(home, c.home)}</section>
     ${outLine(away, c.away)}${outLine(home, c.home)}
     ${ladderStatButtons(stat)}
+    <div class="switch" role="group" aria-label="Order"><button data-order="proj" aria-pressed="${order === 'proj'}">Highest projection</button><button data-order="min" aria-pressed="${order === 'min'}">Projected minutes</button></div>
     ${data.overRates ? `${block(away, c.away)}${block(home, c.home)}` : '<p class="message">Over rates appear after the next nightly update.</p>'}
     <p class="working">For each player: tonight's ${LADDER_UNITS[stat]} projection (Proj) and 90%, 80%, 75%, 70%, 60% and 50% of it, and under each, how many of his games this season he went over that share of Claude's projection for that game (e.g. 15/18 = over it in 15 of 18 games). Green = 90%+ of his games, yellow 80%+, red 70%+. Games counted: every finished game he played where Claude projected him 15+ minutes, using the projection saved before tip-off where there is one (from 24 Oct), otherwise one made from only the games before it. Players projected under ${MIN_LADDER_MINUTES} minutes and anyone ruled out are left off.</p>`;
 }
@@ -544,6 +547,8 @@ app.addEventListener('click', (e) => {
   if (projSortBtn) { projectionSort = projSortBtn.dataset.psort; render(); return; }
   const ladderBtn = e.target.closest('[data-ladder]');
   if (ladderBtn) { store(LADDER_KEY, ladderBtn.dataset.ladder); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  const orderBtn = e.target.closest('[data-order]');
+  if (orderBtn) { store(ORDER_KEY, orderBtn.dataset.order); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const overBtn = e.target.closest('[data-over]');
   if (overBtn) { store(OVER_KEY, overBtn.dataset.over); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const diffBtn = e.target.closest('[data-diff]');
