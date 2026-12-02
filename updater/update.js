@@ -12,6 +12,7 @@ import { checkGame } from './checks.js';
 import { build, buildAppData, loadGames } from './build.js';
 import { projectGame } from './model.js';
 import { loadPriors } from './priors.js';
+import { readLineup } from './lineups.js';
 import { snapshot } from './results.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -112,7 +113,11 @@ async function main() {
   const appTeams = buildAppData(allGames, teams, config, new Date()).teams;
   for (const g of upcoming) {
     const extras = gameExtras(await getSummary(g.id));
+    // A lineup confirmed on RotoWire before tip-off (updater/lineups.js) replaces the injury report.
+    const lineup = readLineup(g.id);
+    if (lineup?.confirmed) extras.lineups = { [g.homeId]: lineup.home, [g.awayId]: lineup.away };
     g.claude = projectGame(allGames, g, { extras, prior, rosters, positions });
+    g.lineup = lineup?.confirmed ? { confirmed: true, at: lineup.confirmedAt } : { confirmed: false };
     writeJson(path.join(DATA_DIR, 'projections', config.season, `${g.id}.json`),
       snapshot(g, g.claude, appTeams, new Date().toISOString()));
   }

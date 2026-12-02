@@ -37,6 +37,12 @@ function dateText(ymd) {
 }
 
 // "2026-10-22T23:30Z" -> "Fri 23 Oct · 10:30am" in Melbourne time.
+// Projections show only once RotoWire has confirmed both lineups (2 Dec 2026, Nate's request); they're checked
+// from 15 minutes before tip-off. Games that have started show what was saved before tip-off.
+const lineupReady = (g) => Boolean(g.started || g.lineup?.confirmed);
+const clockText = (iso) => startText(iso).split(' · ')[1];
+const checkFrom = (g) => clockText(new Date(Date.parse(g.start) - 15 * 60 * 1000).toISOString());
+
 function startText(iso) {
   const p = Object.fromEntries(
     new Intl.DateTimeFormat('en-AU', {
@@ -256,8 +262,9 @@ function upcomingPage() {
     const away = teamById(g.awayId);
     const home = teamById(g.homeId);
     const note = g.note ? `<span class="note">${esc(g.note)}</span>` : '';
-    const score = g.claude
-      ? `<span class="proj-score">${one(g.claude.away.score)} – ${one(g.claude.home.score)}</span>` : '';
+    const score = !g.claude ? '' : lineupReady(g)
+      ? `<span class="proj-score">${one(g.claude.away.score)} – ${one(g.claude.home.score)}</span>`
+      : `<span class="proj-score waiting">Lineup from ${checkFrom(g)}</span>`;
     return `<li><a class="game-row" href="#/game/${g.id}">
       <span class="teams-line">${pill(away)}<span class="at">@</span>${pill(home)}</span>
       <span class="when">${score}${startText(g.start)}${note}</span></a></li>`;
@@ -303,13 +310,15 @@ function overRankings(games) {
   const level = Number(readStored(OVER_KEY, OVER_LEVELS.map(String), '0.9'));
   const li = OVER_LEVELS.indexOf(level);
   if (!data.overRates) return '<p class="message">Over rates appear after the next nightly update.</p>';
-  const all = games.filter((g) => g.claude).flatMap((g) => [[g.claude.away, g.homeId, false], [g.claude.home, g.awayId, true]]
+  const waiting = games.filter((g) => g.claude && !lineupReady(g));
+  const all = games.filter((g) => g.claude && lineupReady(g)).flatMap((g) => [[g.claude.away, g.homeId, false], [g.claude.home, g.awayId, true]]
     .flatMap(([side, oppId, home]) => overPlayers(side).map((p) => ({ p, g, team: teamById(side.teamId), opp: teamById(oppId), home, r: overOf(p.id, stat) }))));
+  const waitNote = waiting.length ? `<p class="out-line"><b>Waiting for confirmed lineups:</b> ${waiting.map((g) => `${esc(teamById(g.awayId).code)} @ ${esc(teamById(g.homeId).code)} (from ${checkFrom(g)})`).join(', ')}. Their players appear here once RotoWire confirms both lineups.</p>` : '';
   const ranked = all.filter((x) => x.r && x.r[0] >= MIN_RANK_GAMES)
     .sort((a, b) => b.r[li + 1] / b.r[0] - a.r[li + 1] / a.r[0] || b.r[0] - a.r[0] || b.p[stat] - a.p[stat]);
   const items = ranked.map(({ p, g, team, opp, home, r }, i) => `<li><a href="#/game/${g.id}"><span class="rank">${i + 1}</span><span class="name">${pill(team)} ${esc(p.name)}${tagOf(p)}<span class="mins">${home ? 'vs' : '@'} ${esc(opp.code)} · ${startText(g.start)} · ${Math.floor(p.min)} min · projected ${one(p[stat])}</span></span><span class="rung${rateClass(r[li + 1], r[0])}"><b>${r[li + 1]}/${r[0]}</b><small>${pct(r[li + 1] / r[0])} · ${one(level * p[stat])}</small></span></a></li>`).join('');
   const levelBtns = `<div class="switch overlv" role="group" aria-label="Level">${OVER_LEVELS.map((lv) => `<button data-over="${lv}" aria-pressed="${lv === level}">${levelName(lv)}</button>`).join('')}</div>`;
-  return `${ladderStatButtons(stat)}${levelBtns}
+  return `${ladderStatButtons(stat)}${levelBtns}${waitNote}
     <section class="stat"><h3>${LADDER_NAMES[stat]} · over ${level === 1 ? 'his projection' : `${Math.round(level * 100)}% of his projection`}</h3>${items ? `<ul class="ranking">${items}</ul>` : '<p class="none">No players yet</p>'}</section>
     <p class="working">How many of his games this season each player went over ${level === 1 ? 'Claude\'s projection for that game' : `${Math.round(level * 100)}% of Claude's projection for that game`} (${LADDER_UNITS[stat]}), best first. The small figure is tonight's: ${level === 1 ? 'his projection' : `${Math.round(level * 100)}% of his projection`}. Green 90%+ of games, yellow 80%+, red 70%+. Only players projected ${MIN_LADDER_MINUTES}+ minutes tonight with at least ${MIN_RANK_GAMES} games counted are ranked. Tap a player for his game.</p>`;
 }
@@ -378,6 +387,9 @@ function differences(games) {
 function ladderMatchup(g, away, home) {
   const c = g.claude;
   if (!c) return '<p class="message">Claude\'s projections aren\'t ready for this game yet. They appear after the next nightly update.</p>';
+  if (!lineupReady(g)) {
+    return `${teamAveragesBox(away, home)}<p class="message">Projections for this game appear once both lineups are confirmed. RotoWire's lineups are checked from ${checkFrom(g)} (15 minutes before tip-off) until they're confirmed, then the projections are worked out again with the confirmed starters and who's out. Close and reopen the app after that time to see them.</p>`;
+  }
   const stat = readStored(LADDER_KEY, LADDER_STATS, 'pts');
   const scoreBox = (t, side) => {
     const parts = [`Stats model ${one(side.model)}`];
@@ -404,10 +416,11 @@ function ladderMatchup(g, away, home) {
     }).join('');
     return `<section class="stat"><h3>${pill(t)} ${esc(t.name)}</h3>${rows || '<p class="none">No players projected 15+ minutes</p>'}</section>`;
   };
+  const lineupNote = g.lineup?.confirmed ? `<p class="out-line"><b>Lineups confirmed</b> (RotoWire, ${clockText(g.lineup.at)}). Projections use the confirmed starters and who's out.</p>` : '';
   const startedNote = !g.started ? '' : g.final
     ? `<p class="out-line"><b>Final: ${esc(away.code)} ${g.final.score[g.awayId]} – ${esc(home.code)} ${g.final.score[g.homeId]}.</b> Figures are from Claude's projection before tip-off: ✓ = he went over it, ✗ = he didn't.</p>`
     : '<p class="out-line"><b>This game has started.</b> Figures are from Claude\'s projection before tip-off; each is ticked or crossed once the result is in (after the next update).</p>';
-  return `${startedNote}${teamAveragesBox(away, home)}<section class="matchup">${scoreBox(away, c.away)}${scoreBox(home, c.home)}</section>
+  return `${startedNote}${lineupNote}${teamAveragesBox(away, home)}<section class="matchup">${scoreBox(away, c.away)}${scoreBox(home, c.home)}</section>
     ${outLine(away, c.away)}${outLine(home, c.home)}
     ${ladderStatButtons(stat)}
     <div class="switch" role="group" aria-label="Order"><button data-order="proj" aria-pressed="${order === 'proj'}">Highest projection</button><button data-order="min" aria-pressed="${order === 'min'}">Projected minutes</button></div>

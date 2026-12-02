@@ -1,0 +1,77 @@
+name: Confirmed lineups
+
+# Waits until 15 minutes before each of today's games, reads RotoWire's lineups every 2 minutes until both
+# teams are confirmed, then re-projects that game with the confirmed lineup and publishes the site
+# (2 Dec 2026, Nate's request). Started by the nightly update; it starts itself again while games remain.
+
+on:
+  workflow_dispatch:
+  push:                                  # Claude can start it by changing .github/run-lineups
+    branches: [main]
+    paths: ['.github/run-lineups']
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+  actions: write
+
+concurrency:
+  group: lineups
+  cancel-in-progress: true               # only the newest waiter runs
+
+jobs:
+  lineups:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+
+      - name: Wait for tip-off and check RotoWire
+        id: check
+        run: node updater/lineups.js
+
+      - name: Re-project with the confirmed lineups
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git stash --include-untracked
+          git pull --rebase origin main
+          git stash pop
+          node updater/update.js
+          git add data docs/data
+          git commit -m "Confirmed lineups $(date -u +%Y-%m-%dT%H:%MZ)" || echo "Nothing to commit"
+          for i in 1 2 3; do git push && break; git pull --rebase origin main; done
+
+      - name: Stamp file versions
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          v="$(git rev-parse --short=8 HEAD)"
+          sed -i -E "s#(href|src)=\"(style\.css|app\.js)\"#\1=\"\2?v=$v\"#" docs/index.html
+          sed -i -E "s#from '\./([a-z]+\.js)'#from './\1?v=$v'#" docs/*.js
+
+      - uses: actions/configure-pages@v5
+        if: steps.check.outputs.changed == 'true'
+
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.check.outputs.changed == 'true'
+        with:
+          path: docs
+
+      - id: deploy
+        if: steps.check.outputs.changed == 'true'
+        uses: actions/deploy-pages@v4
+
+      - name: Keep watching the rest of today's games
+        if: always() && steps.check.outputs.pending == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/lineups.yml/dispatches" -f ref=main
