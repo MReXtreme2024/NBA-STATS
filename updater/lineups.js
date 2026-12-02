@@ -45,9 +45,12 @@ async function main() {
     if (!pending.length || changed) return output(changed, pending.length > 0);
     const due = Math.min(...pending.map((g) => Date.parse(g.start) - LEAD_MS));
     if (due > now) {
-      if (due - began > MAX_RUN_MS) return output(false, true); // too long a wait for one job: start again later
-      log(`waiting until ${new Date(due).toISOString().slice(11, 16)}Z (30 minutes before the next tip-off)`);
-      await sleep(due - now);
+      // A job can run 6 hours: wait at most until 5 hours in, then hand over to a fresh run (pending=true).
+      // (Never exit straight away when the wait is long: that made the job restart itself every 30 seconds.)
+      const until = Math.min(due, began + MAX_RUN_MS);
+      log(`waiting until ${new Date(until).toISOString().slice(11, 16)}Z (${until === due ? '30 minutes before the next tip-off' : 'then a fresh run takes over'})`);
+      await sleep(until - now);
+      if (until < due) return output(false, true);
       continue;
     }
     let games;
