@@ -1,6 +1,6 @@
 name: Confirmed lineups
 
-# Waits until 15 minutes before each of today's games, reads RotoWire's lineups every 2 minutes until both
+# Waits until 30 minutes before each of today's games, reads RotoWire's lineups every 5 minutes until both
 # teams are confirmed, then re-projects that game with the confirmed lineup and publishes the site
 # (2 Dec 2026, Nate's request). Started by the nightly update; it starts itself again while games remain.
 

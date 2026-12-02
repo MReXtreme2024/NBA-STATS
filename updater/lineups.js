@@ -1,8 +1,8 @@
 // Confirmed lineups before tip-off (2 Dec 2026, Nate: "check the lineups 15 minutes before the game starts…
 // I don't want projections at all for a game until the lineup is confirmed. Can you use rotowire").
 //
-// Run by .github/workflows/lineups.yml. Waits until 15 minutes before the next of today's games, then reads
-// RotoWire every 2 minutes until both teams' lineups are confirmed (or the game starts). A confirmed lineup is
+// Run by .github/workflows/lineups.yml. Waits until 30 minutes before the next of today's games, then reads
+// RotoWire every 5 minutes until both teams' lineups are confirmed (or the game starts). A confirmed lineup is
 // saved to data/lineups/<season>/<gameId>.json; update.js then re-projects that game with it (confirmed
 // starters, RotoWire's Out list) and the app shows its projections. Exits as soon as something is saved (so the
 // workflow can update and publish, then start this again), when no games are left, or after 5 hours (GitHub
@@ -16,8 +16,8 @@ import { fetchLineups, toLineup } from './rotowire.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const config = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
 export const LINEUP_DIR = path.join(ROOT, 'data', 'lineups', config.season);
-export const LEAD_MS = 15 * 60 * 1000; // start checking 15 minutes before tip-off
-const POLL_MS = 2 * 60 * 1000;
+export const LEAD_MS = 30 * 60 * 1000; // start checking 30 minutes before tip-off (Nate, 2 Dec 2026)
+const POLL_MS = 5 * 60 * 1000; // then every 5 minutes until both teams are confirmed
 const MAX_RUN_MS = 5 * 3600 * 1000;
 
 export const readLineup = (gameId) => {
@@ -46,7 +46,7 @@ async function main() {
     const due = Math.min(...pending.map((g) => Date.parse(g.start) - LEAD_MS));
     if (due > now) {
       if (due - began > MAX_RUN_MS) return output(false, true); // too long a wait for one job: start again later
-      log(`waiting until ${new Date(due).toISOString().slice(11, 16)}Z (15 minutes before the next tip-off)`);
+      log(`waiting until ${new Date(due).toISOString().slice(11, 16)}Z (30 minutes before the next tip-off)`);
       await sleep(due - now);
       continue;
     }

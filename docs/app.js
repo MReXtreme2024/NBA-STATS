@@ -38,10 +38,10 @@ function dateText(ymd) {
 
 // "2026-10-22T23:30Z" -> "Fri 23 Oct · 10:30am" in Melbourne time.
 // Projections show only once RotoWire has confirmed both lineups (2 Dec 2026, Nate's request); they're checked
-// from 15 minutes before tip-off. Games that have started show what was saved before tip-off.
+// from 30 minutes before tip-off, then every 5 minutes. Games that have started show what was saved before tip-off.
 const lineupReady = (g) => Boolean(g.started || g.lineup?.confirmed);
 const clockText = (iso) => startText(iso).split(' · ')[1];
-const checkFrom = (g) => clockText(new Date(Date.parse(g.start) - 15 * 60 * 1000).toISOString());
+const checkFrom = (g) => clockText(new Date(Date.parse(g.start) - 30 * 60 * 1000).toISOString());
 
 function startText(iso) {
   const p = Object.fromEntries(
@@ -388,7 +388,7 @@ function ladderMatchup(g, away, home) {
   const c = g.claude;
   if (!c) return '<p class="message">Claude\'s projections aren\'t ready for this game yet. They appear after the next nightly update.</p>';
   if (!lineupReady(g)) {
-    return `${teamAveragesBox(away, home)}<p class="message">Projections for this game appear once both lineups are confirmed. RotoWire's lineups are checked from ${checkFrom(g)} (15 minutes before tip-off) until they're confirmed, then the projections are worked out again with the confirmed starters and who's out. Close and reopen the app after that time to see them.</p>`;
+    return `${teamAveragesBox(away, home)}<p class="message">Projections for this game appear once both lineups are confirmed. RotoWire's lineups are checked from ${checkFrom(g)} (30 minutes before tip-off), then every 5 minutes until both teams are confirmed. Then the projections are worked out again with the confirmed starters and who's out. Close and reopen the app after that time to see them.</p>`;
   }
   const stat = readStored(LADDER_KEY, LADDER_STATS, 'pts');
   const scoreBox = (t, side) => {
