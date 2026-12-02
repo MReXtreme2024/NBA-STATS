@@ -316,7 +316,7 @@ function overRankings(games) {
   const waitNote = waiting.length ? `<p class="out-line"><b>Waiting for confirmed lineups:</b> ${waiting.map((g) => `${esc(teamById(g.awayId).code)} @ ${esc(teamById(g.homeId).code)} (from ${checkFrom(g)})`).join(', ')}. Their players appear here once RotoWire confirms both lineups.</p>` : '';
   const ranked = all.filter((x) => x.r && x.r[0] >= MIN_RANK_GAMES)
     .sort((a, b) => b.r[li + 1] / b.r[0] - a.r[li + 1] / a.r[0] || b.r[0] - a.r[0] || b.p[stat] - a.p[stat]);
-  const items = ranked.map(({ p, g, team, opp, home, r }, i) => `<li><a href="#/game/${g.id}"><span class="rank">${i + 1}</span><span class="name">${pill(team)} ${esc(p.name)}${tagOf(p)}<span class="mins">${home ? 'vs' : '@'} ${esc(opp.code)} · ${startText(g.start)} · ${Math.floor(p.min)} min · projected ${one(p[stat])}</span></span><span class="rung${rateClass(r[li + 1], r[0])}"><b>${r[li + 1]}/${r[0]}</b><small>${pct(r[li + 1] / r[0])} · ${one(level * p[stat])}</small></span></a></li>`).join('');
+  const items = ranked.map(({ p, g, team, opp, home, r }, i) => `<li><a href="#/game/${g.id}"><span class="rank">${i + 1}</span><span class="name">${pill(team)} ${esc(p.name)}${tagOf(p)}${p.starter ? '' : ' <span class="tag">Bench</span>'}<span class="mins">${home ? 'vs' : '@'} ${esc(opp.code)} · ${startText(g.start)} · ${Math.floor(p.min)} min · projected ${one(p[stat])}</span></span><span class="rung${rateClass(r[li + 1], r[0])}"><b>${r[li + 1]}/${r[0]}</b><small>${pct(r[li + 1] / r[0])} · ${one(level * p[stat])}</small></span></a></li>`).join('');
   const levelBtns = `<div class="switch overlv" role="group" aria-label="Level">${OVER_LEVELS.map((lv) => `<button data-over="${lv}" aria-pressed="${lv === level}">${levelName(lv)}</button>`).join('')}</div>`;
   return `${ladderStatButtons(stat)}${levelBtns}${waitNote}
     <section class="stat"><h3>${LADDER_NAMES[stat]} · over ${level === 1 ? 'his projection' : `${Math.round(level * 100)}% of his projection`}</h3>${items ? `<ul class="ranking">${items}</ul>` : '<p class="none">No players yet</p>'}</section>
@@ -401,7 +401,8 @@ function ladderMatchup(g, away, home) {
   const k = LADDER_STATS.indexOf(stat);
   const actualOf = (id) => (g.final ? g.final.actual[id]?.[k] ?? null : null);
   const block = (t, side) => {
-    const rows = overPlayers(side).sort((a, b) => (order === 'min' ? b.min - a.min || b[stat] - a[stat] : b[stat] - a[stat] || b.min - a.min) || a.name.localeCompare(b.name)).map((p) => {
+    // Confirmed starters first, then the bench under its own heading (2 Dec 2026, Nate's request).
+    const row = (p) => {
       const r = overOf(p.id, stat);
       const n = r?.[0] ?? 0;
       const actual = actualOf(p.id);
@@ -413,8 +414,14 @@ function ladderMatchup(g, away, home) {
         return `<span class="cell${rateClass(r?.[i + 1] ?? 0, n)}${res}"><span class="lv">${levelName(lv)}</span><b>${one(line)}${mark}</b><span class="cnt">${n ? `${r[i + 1]}/${n}` : '—'}</span>${n ? `<span class="pc">${pct(r[i + 1] / n)}</span>` : ''}</span>`;
       }).join('');
       return `<div class="over-row"><p class="who">${esc(p.name)}${tagOf(p)}<span class="mins">${Math.floor(p.min)} min · ${n} game${n === 1 ? '' : 's'} counted${got}</span></p><div class="over-grid">${cells}</div></div>`;
-    }).join('');
-    return `<section class="stat"><h3>${pill(t)} ${esc(t.name)}</h3>${rows || '<p class="none">No players projected 15+ minutes</p>'}</section>`;
+    };
+    const sorted = overPlayers(side).sort((a, b) => (order === 'min' ? b.min - a.min || b[stat] - a[stat] : b[stat] - a[stat] || b.min - a.min) || a.name.localeCompare(b.name));
+    const starters = sorted.filter((p) => p.starter).map(row).join('');
+    const bench = sorted.filter((p) => !p.starter).map(row).join('');
+    const startLabel = g.lineup?.confirmed ? 'Confirmed starters' : 'Starters';
+    return `<section class="stat"><h3>${pill(t)} ${esc(t.name)}</h3>
+      <h4 class="group-head">${startLabel}</h4>${starters || '<p class="none">No starters listed</p>'}
+      ${bench ? `<h4 class="group-head">Bench</h4>${bench}` : ''}</section>`;
   };
   const lineupNote = g.lineup?.confirmed ? `<p class="out-line"><b>Lineups confirmed</b> (RotoWire, ${clockText(g.lineup.at)}). Projections use the confirmed starters and who's out.</p>` : '';
   const startedNote = !g.started ? '' : g.final

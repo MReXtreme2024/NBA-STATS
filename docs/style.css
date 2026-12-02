@@ -398,3 +398,5 @@ ul.ranking .rung { padding: 2px 6px; border-radius: 6px; }
 .switch.four + .switch[aria-label="Order"] { margin-top: -8px; }
 .switch[aria-label="Order"] button { font-size: 14px; }
 .proj-score.waiting { font-weight: 600; font-size: 13px; color: var(--muted); }
+.group-head { margin: 12px 0 2px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.group-head + .over-row { border-top: 0; }
