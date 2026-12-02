@@ -396,7 +396,7 @@ function ladderMatchup(g, away, home) {
         const line = lv * p[stat];
         const mark = actual === null ? '' : actual > line ? ' ✓' : ' ✗';
         const res = actual === null ? '' : actual > line ? ' hit' : ' miss';
-        return `<span class="cell${rateClass(r?.[i + 1] ?? 0, n)}${res}"><span class="lv">${levelName(lv)}</span><b>${one(line)}${mark}</b><span class="cnt">${n ? `${r[i + 1]}/${n}` : '—'}</span></span>`;
+        return `<span class="cell${rateClass(r?.[i + 1] ?? 0, n)}${res}"><span class="lv">${levelName(lv)}</span><b>${one(line)}${mark}</b><span class="cnt">${n ? `${r[i + 1]}/${n}` : '—'}</span>${n ? `<span class="pc">${pct(r[i + 1] / n)}</span>` : ''}</span>`;
       }).join('');
       return `<div class="over-row"><p class="who">${esc(p.name)}${tagOf(p)}<span class="mins">${Math.floor(p.min)} min · ${n} game${n === 1 ? '' : 's'} counted${got}</span></p><div class="over-grid">${cells}</div></div>`;
     }).join('');
