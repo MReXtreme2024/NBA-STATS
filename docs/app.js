@@ -397,7 +397,7 @@ function ladderMatchup(g, away, home) {
     return `<div class="panel" style="${colours(t)}"><p>${esc(t.code)} projected</p><h2 class="big">${one(side.score)}</h2><p class="small">${parts.join(' · ')}</p></div>`;
   };
   const outLine = (t, side) => (side.out.length ? `<p class="out-line"><b>${esc(t.code)} out:</b> ${side.out.map((o) => esc(o.name)).join(', ')}</p>` : '');
-  const order = readStored(ORDER_KEY, ['proj', 'min'], 'proj');
+  const order = readStored(ORDER_KEY, ['proj', 'min', 'games'], 'proj');
   const k = LADDER_STATS.indexOf(stat);
   const actualOf = (id) => (g.final ? g.final.actual[id]?.[k] ?? null : null);
   const block = (t, side) => {
@@ -415,7 +415,8 @@ function ladderMatchup(g, away, home) {
       }).join('');
       return `<div class="over-row"><p class="who">${esc(p.name)}${tagOf(p)}<span class="mins">${Math.floor(p.min)} min · ${n} game${n === 1 ? '' : 's'} counted${got}</span></p><div class="over-grid">${cells}</div></div>`;
     };
-    const sorted = overPlayers(side).sort((a, b) => (order === 'min' ? b.min - a.min || b[stat] - a[stat] : b[stat] - a[stat] || b.min - a.min) || a.name.localeCompare(b.name));
+    const games = (p) => overOf(p.id, stat)?.[0] ?? 0;
+    const sorted = overPlayers(side).sort((a, b) => (order === 'min' ? b.min - a.min || b[stat] - a[stat] : order === 'games' ? games(b) - games(a) || b[stat] - a[stat] : b[stat] - a[stat] || b.min - a.min) || a.name.localeCompare(b.name));
     const starters = sorted.filter((p) => p.starter).map(row).join('');
     const bench = sorted.filter((p) => !p.starter).map(row).join('');
     const startLabel = g.lineup?.confirmed ? 'Confirmed starters' : 'Starters';
@@ -430,7 +431,7 @@ function ladderMatchup(g, away, home) {
   return `${startedNote}${lineupNote}${teamAveragesBox(away, home)}<section class="matchup">${scoreBox(away, c.away)}${scoreBox(home, c.home)}</section>
     ${outLine(away, c.away)}${outLine(home, c.home)}
     ${ladderStatButtons(stat)}
-    <div class="switch" role="group" aria-label="Order"><button data-order="proj" aria-pressed="${order === 'proj'}">Highest projection</button><button data-order="min" aria-pressed="${order === 'min'}">Projected minutes</button></div>
+    <div class="switch three" role="group" aria-label="Order"><button data-order="proj" aria-pressed="${order === 'proj'}">Highest projection</button><button data-order="min" aria-pressed="${order === 'min'}">Projected minutes</button><button data-order="games" aria-pressed="${order === 'games'}">Most games counted</button></div>
     ${data.overRates ? `${block(away, c.away)}${block(home, c.home)}` : '<p class="message">Over rates appear after the next nightly update.</p>'}
     <p class="working">For each player: tonight's ${LADDER_UNITS[stat]} projection (Proj) and 90%, 80%, 75%, 70%, 60% and 50% of it, and under each, how many of his games this season he went over that share of Claude's projection for that game (e.g. 15/18 = over it in 15 of 18 games). Green = 90%+ of his games, yellow 80%+, red 70%+. Games counted: every finished game he played where Claude projected him 15+ minutes, using the projection saved before tip-off where there is one (from 24 Oct), otherwise one made from only the games before it. Players projected under ${MIN_LADDER_MINUTES} minutes and anyone ruled out are left off.</p>`;
 }
