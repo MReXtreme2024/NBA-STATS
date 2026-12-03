@@ -6,7 +6,7 @@
 export const MODEL = {
   shrinkGames: 8, // team ratings: league average counts as this many games
   recency: 0.7, // each older game counts this much of the next newer one (19 Nov 2026: 0.85 → 0.7, Nate approved)
-  priorMinuteGames: 1, // last season's minutes count as this many games (19 Nov 2026: 3 → 1)
+  priorMinuteGames: 0.2, // last season's minutes count as this many games (19 Nov 2026: 3 → 1; 3 Dec 2026: 1 → 0.2 with minutesRecency)
   priorRateMinutes: 200, // last season's per-minute rates count as this many minutes (19 Nov 2026: 400 → 200)
   leagueRateMinutes: 60, // league-average rates (no last season) count as this many minutes (tested: 60 beat 150)
   homeEdge: 1.2, // points added to the home team, taken from the away team
@@ -33,6 +33,12 @@ export const MODEL = {
   oppRebPower: 1, // team rebounds × (opponent's rebounds allowed ÷ league)^this (0 = ignore the opponent)
   oppAstPower: 0.5, // team assists × (opponent's assists allowed ÷ league)^this
   oppTpmPower: 1, // team 3PM × (opponent's 3PM allowed ÷ league)^this
+  // Tested 3 Dec 2026 on past seasons (off = as before):
+  minutesRecency: 0.1, // minutes only: each older game counts this much of the next newer one (null = same as recency). 3 Dec 2026, confirmed-lineup test on three seasons (real starters known, injured rotation players Out, no-shows score 0): 0.1 (with priorMinuteGames 0.2) beat 0.7/1 by 5.1% (2024-25), 5.1% (2025-26), 1.3% (2026-27) on PTS/REB/AST; minutes miss 8.8 → 7.1
+  teammateEffects: false, // when a key teammate is out: this player's minutes and rates from the games that teammate missed (tested 3 Dec 2026: 0.2–1.3% worse in every version, so off)
+  teammateRateMinutes: 150, // …his rates without that teammate are pulled toward his usual ones as if he'd also played this many usual minutes
+  teammateMinuteGames: 3, // …his minutes without that teammate are pulled toward his usual ones as if he'd also played this many usual games
+  keyTeammateMinutes: 20, // only teammates averaging at least this many minutes count as key
   newRoleShare: 0.25, // (tested: 0.25 beat 0, 0.15, 0.35, 0.5) a player new to a role (first start, or first game off the bench): this share of the way to the team's typical minutes in it
 };
 
@@ -96,8 +102,10 @@ export function allocate(team, lineup = null, { all = false, positionRates = nul
   const teamBenchMin = typical('benchMin', 'benchW');
   const out = [];
   const injured = [];
+  const isOutId = (c) => (confirmedLineup ? lineup.out?.includes(c.id) : /^out$/i.test(c.status));
+  const outIds = new Set(candidates.filter(isOutId).map((c) => c.id));
   for (const c of candidates) {
-    const isOut = confirmedLineup ? lineup.out?.includes(c.id) : /^out$/i.test(c.status);
+    const isOut = outIds.has(c.id);
     if (isOut) { injured.push({ id: c.id, name: c.name, status: 'Out' }); continue; }
     // His role: confirmed or projected starter, bench (with a lineup), or unknown (no lineup: the nightly figures).
     const role = !confirmedLineup ? null
@@ -129,6 +137,18 @@ export function allocate(team, lineup = null, { all = false, positionRates = nul
     const playsAs = pos || c.pos;
     if (MODEL.matchupWeight > 0 && team.oppMatchup?.[playsAs]) {
       rate = Object.fromEntries(Object.entries(rate).map(([s, v]) => [s, v * (team.oppMatchup[playsAs][s] ?? 1) ** MODEL.matchupWeight]));
+    }
+    // Key teammates out tonight: his minutes and rates as in the games they missed (shrunk), within limits.
+    if (MODEL.teammateEffects && c.without) {
+      let mMult = 1;
+      const rMult = { pts: 1, reb: 1, ast: 1, tpm: 1 };
+      for (const [xid, f] of Object.entries(c.without)) {
+        if (!outIds.has(xid)) continue;
+        mMult *= f[0];
+        STATS.forEach((st, i) => { rMult[st] *= f[i + 1]; });
+      }
+      minWhenPlaying *= clamp(mMult, [0.6, 1.8]);
+      rate = Object.fromEntries(Object.entries(rate).map(([st, v]) => [st, v * clamp(rMult[st] ?? 1, [0.7, 1.5])]));
     }
     const status = confirmedLineup ? '' : c.status; // a lineup replaces the injury report
     const starter = role ? role === 'confirmed' || role === 'projected' : c.starter;

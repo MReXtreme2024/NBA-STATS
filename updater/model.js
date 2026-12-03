@@ -284,7 +284,7 @@ export function prepareTeam(games, teamId, { injuries = {}, prior = {}, rates, b
     .sort((x, y) => y.start.localeCompare(x.start)); // newest first
   const players = new Map();
   mine.forEach((g, i) => {
-    const w = MODEL.recency ** i;
+    const w = (MODEL.minutesRecency ?? MODEL.recency) ** i; // weights his minutes (rates use plain totals)
     for (const p of g.teams.find((s) => s.id === teamId).players) {
       if (!p.played) continue;
       if (!players.has(p.id)) {
@@ -308,6 +308,40 @@ export function prepareTeam(games, teamId, { injuries = {}, prior = {}, rates, b
     }
   });
 
+  // Key teammates (3 Dec 2026): for each player, his minutes and per-minute rates in the games each key
+  // teammate missed (since that teammate's first game for the team) against the games they both played.
+  const without = {};
+  if (MODEL.teammateEffects) {
+    const chron = [...mine].reverse();
+    const playedIn = chron.map((g) => new Map(g.teams.find((s) => s.id === teamId).players.filter((p) => p.played).map((p) => [p.id, lineOf(p.stats)])));
+    for (const x of players.values()) {
+      if (x.gp < 3 || x.wMin / x.w < MODEL.keyTeammateMinutes) continue;
+      const first = playedIn.findIndex((m) => m.has(x.id));
+      const acc = {};
+      for (let i = first; i < chron.length; i++) {
+        const xIn = playedIn[i].has(x.id);
+        for (const [pid, l] of playedIn[i]) {
+          if (pid === x.id) continue;
+          const a = (acc[pid] ??= { w: { g: 0, min: 0, pts: 0, reb: 0, ast: 0, tpm: 0 }, o: { g: 0, min: 0, pts: 0, reb: 0, ast: 0, tpm: 0 } });
+          const t = xIn ? a.w : a.o;
+          t.g++;
+          for (const k of ['min', 'pts', 'reb', 'ast', 'tpm']) t[k] += l[k];
+        }
+      }
+      for (const [pid, a] of Object.entries(acc)) {
+        if (!a.o.g || !a.w.g || a.w.min <= 0) continue;
+        const avgMin = a.w.min / a.w.g;
+        const minRatio = avgMin > 0 ? (a.o.min + MODEL.teammateMinuteGames * avgMin) / (a.o.g + MODEL.teammateMinuteGames) / avgMin : 1;
+        const rates = ['pts', 'reb', 'ast', 'tpm'].map((k) => {
+          const withRate = a.w[k] / a.w.min;
+          if (withRate <= 0) return 1;
+          return (a.o[k] + MODEL.teammateRateMinutes * withRate) / (a.o.min + MODEL.teammateRateMinutes) / withRate;
+        });
+        (without[pid] ??= {})[x.id] = [minRatio, ...rates].map((v) => r(v, 3));
+      }
+    }
+  }
+
   const candidates = [];
   for (const pl of players.values()) {
     if (roster && !roster.includes(pl.id)) continue;
@@ -322,6 +356,7 @@ export function prepareTeam(games, teamId, { injuries = {}, prior = {}, rates, b
       wMin: r(pl.wMin), w: r(pl.w), startMin: r(pl.startMin), startW: r(pl.startW),
       benchMin: r(pl.benchMin), benchW: r(pl.benchW), roleMin: r(pl.roleMin), roleW: r(pl.roleW),
       priorMin: pr?.min ?? 0, kMin: pr ? MODEL.priorMinuteGames : 0, rate,
+      ...(without[pl.id] ? { without: without[pl.id] } : {}),
       ...(pRatings?.[pl.id] ? { rating: { off: pRatings[pl.id].off, def: pRatings[pl.id].def } } : {}),
     });
   }

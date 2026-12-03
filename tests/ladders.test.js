@@ -52,3 +52,11 @@ test('overRates: counts games over each share of that game\'s projection', async
   assert.deepEqual(r.a.reb, [1, 0, 1, 1, 1, 1, 1, 1]);
   assert.equal(r.b, undefined);
 });
+
+test('likelyRate: a player\'s record pulled toward the league rate with 40 games', async () => {
+  const { likelyRate, leagueOverRates, LIKELY_GAMES } = await import('../docs/ladders.js');
+  assert.equal(LIKELY_GAMES, 40);
+  assert.ok(Math.abs(likelyRate(17, 20, 0.69) - (17 + 40 * 0.69) / 60) < 1e-12); // 85% record → about 74%
+  const lg = leagueOverRates({ a: { pts: [10, 6, 8] }, b: { pts: [30, 12, 20] } });
+  assert.deepEqual(lg.pts, [18 / 40, 28 / 40]);
+});

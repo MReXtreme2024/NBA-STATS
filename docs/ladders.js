@@ -54,3 +54,21 @@ export function overRates(records) {
   }
   return out;
 }
+
+// The likely over rate (3 Dec 2026, Nate: "tune for what I bet on"). A player's own record flatters him: tested on
+// two past seasons (first half of the season → second half), the best guide to how often he'll go over next was
+// his record pulled toward the league's rate as if he'd had 40 more league-average games (Brier, every level and
+// stat; his raw record alone was worse than the league rate alone).
+export const LIKELY_GAMES = 40;
+// The league's over rate at each level, from every player's counted games: { stat: [rate at 100%, 90%, …] }.
+export function leagueOverRates(rates) {
+  const out = {};
+  for (const byStat of Object.values(rates ?? {})) {
+    for (const [s, row] of Object.entries(byStat)) {
+      const t = (out[s] ??= Array(row.length).fill(0));
+      row.forEach((v, i) => { t[i] += v; });
+    }
+  }
+  return Object.fromEntries(Object.entries(out).map(([s, t]) => [s, t.slice(1).map((h) => (t[0] ? h / t[0] : 0))]));
+}
+export const likelyRate = (hits, games, league) => (hits + LIKELY_GAMES * league) / (games + LIKELY_GAMES);
