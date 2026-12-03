@@ -22,7 +22,7 @@ export const MODEL = {
   usagePower: 1, // >1: points and assists a team gains (e.g. a star is out) go mostly to its main scorers
   starterRole: false, // true: a player's minutes come from games in his current role (starter or bench)
   minutesPower: 1, // >1: when sharing out the team's 240 minutes, the main players get a bigger share
-  playRateBonus: 10, // fringe players' chance to play = (games played + this) ÷ (team games + this) (5 Nov, 91 games: 10 beat 1, PTS/REB/AST misses −1.9%, both halves)
+  playRateBonus: 300, // fringe players' chance to play = (games played + this) ÷ (team games + this). 5 Nov (91 games): 10 beat 1. 3 Dec (three seasons, strict test: only players missing the last 2 games known Out, no-shows score 0): 300 beat 10 by 5.1% (2024-25), 4.6% (2025-26), 1.2% (2026-27 so far), both halves of each
   projectedStartShare: 0.85, // a projected (not yet confirmed) starter: this share starter minutes, the rest bench minutes
   positionWeight: 0.5, // moving a player to another position shifts his rates this far toward that position's (0 = not at all)
   matchupWeight: 0, // how much the opponent's record against his role (PG, SG, SF, PF, C) counts (0 = off, 1 = fully)
