@@ -413,6 +413,10 @@ function ladderMatchup(g, away, home) {
   const block = (t, side) => {
     // Confirmed starters first, then the bench under its own heading (2 Dec 2026, Nate's request).
     const best = teamBest(side);
+    // Gold on the likely number too (5 Dec 2026, Nate: "the highest likely percentage ONLY the percentage not the word
+    // likely"): Proj column, each team's highest likely rate among the same players; ties all gold.
+    const likelyPct = (p) => Math.floor(likelyOf(overOf(p.id, stat), stat, 0) * 100);
+    const bestLikely = Math.max(-1, ...overPlayers(side).filter(goldable).map(likelyPct));
     const row = (p) => {
       const r = overOf(p.id, stat);
       const n = r?.[0] ?? 0;
@@ -423,7 +427,8 @@ function ladderMatchup(g, away, home) {
         const mark = actual === null ? '' : actual >= line ? ' ✓' : ' ✗';
         const res = actual === null ? '' : actual >= line ? ' hit' : ' miss';
         const gold = i === 0 && goldable(p) && rawPct(r) === best ? ' gold' : '';
-        return `<span class="cell${rateClass(r?.[i + 1] ?? 0, n)}${res}${gold}"><span class="lv">${levelName(lv)}</span><b>${line}${mark}</b><span class="cnt">${n ? `${r[i + 1]}/${n}` : '—'}</span>${n ? `<span class="pc">${pct(r[i + 1] / n)}</span>` : ''}<span class="lk">likely ${pct(likelyOf(r, stat, i))}</span></span>`;
+        const lkGold = i === 0 && goldable(p) && likelyPct(p) === bestLikely ? ' gold' : '';
+        return `<span class="cell${rateClass(r?.[i + 1] ?? 0, n)}${res}${gold}"><span class="lv">${levelName(lv)}</span><b>${line}${mark}</b><span class="cnt">${n ? `${r[i + 1]}/${n}` : '—'}</span>${n ? `<span class="pc">${pct(r[i + 1] / n)}</span>` : ''}<span class="lk">likely <span class="lkn${lkGold}">${pct(likelyOf(r, stat, i))}</span></span></span>`;
       }).join('');
       // Average box (5 Dec 2026, Nate: "15 + 13 + 12 + 11 + 10 + 9 + 7 = 77, then 77 / 7 = 11… just the number"):
       // the seven whole-number figures added up and divided by 7, decimals dropped.

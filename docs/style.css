@@ -407,3 +407,6 @@ ul.ranking .rung { padding: 2px 6px; border-radius: 6px; }
 
 .over-grid .cell.avg { background: var(--surface); border-style: dashed; }
 .over-grid .cell { padding-left: 0; padding-right: 0; }
+.over-grid .cell .lkn { display: inline-block; }
+.over-grid .cell .lkn.gold { background: #f5c542; color: #3d2e00; border-radius: 4px; padding: 0 3px; }
+.over-grid .cell .lk { white-space: normal; }
