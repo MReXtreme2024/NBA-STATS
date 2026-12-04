@@ -431,16 +431,14 @@ function ladderMatchup(g, away, home) {
       const avg = Math.floor(figs.reduce((t, x) => t + x, 0) / figs.length);
       const avgMark = actual === null ? '' : actual >= avg ? ' ✓' : ' ✗';
       const avgCell = `<span class="cell avg${actual === null ? '' : actual >= avg ? ' hit' : ' miss'}"><span class="lv">Avg</span><b>${avg}${avgMark}</b></span>`;
-      return `<div class="over-row"><p class="who">${esc(p.name)}${tagOf(p)}<span class="mins">${Math.floor(p.min)} min · ${n} game${n === 1 ? '' : 's'} counted${got}</span></p><div class="over-grid">${cells}${avgCell}</div></div>`;
+      return `<div class="over-row"><p class="who">${esc(p.name)}${tagOf(p)}${p.starter ? '' : ' <span class="tag">Bench</span>'}<span class="mins">${Math.floor(p.min)} min · ${n} game${n === 1 ? '' : 's'} counted${got}</span></p><div class="over-grid">${cells}${avgCell}</div></div>`;
     };
     const games = (p) => overOf(p.id, stat)?.[0] ?? 0;
     const sorted = overPlayers(side).sort((a, b) => (order === 'min' ? b.min - a.min || b[stat] - a[stat] : order === 'games' ? games(b) - games(a) || b[stat] - a[stat] : b[stat] - a[stat] || b.min - a.min) || a.name.localeCompare(b.name));
-    const starters = sorted.filter((p) => p.starter).map(row).join('');
-    const bench = sorted.filter((p) => !p.starter).map(row).join('');
-    const startLabel = g.lineup?.confirmed ? 'Confirmed starters' : 'Starters';
-    return `<section class="stat"><h3>${pill(t)} ${esc(t.name)}</h3>
-      <h4 class="group-head">${startLabel}</h4>${starters || '<p class="none">No starters listed</p>'}
-      ${bench ? `<h4 class="group-head">Bench</h4>${bench}` : ''}</section>`;
+    // One list, starters and bench together (5 Dec 2026, Nate: "remove the bench section so those players will be
+    // ranked properly"); bench players keep a small "Bench" tag.
+    const rows = sorted.map(row).join('');
+    return `<section class="stat"><h3>${pill(t)} ${esc(t.name)}</h3>${rows || '<p class="none">No players projected 15+ minutes</p>'}</section>`;
   };
   const lineupNote = g.lineup?.confirmed ? `<p class="out-line"><b>Lineups confirmed</b> (RotoWire, ${clockText(g.lineup.at)}). Projections use the confirmed starters and who's out.</p>` : '';
   const startedNote = !g.started ? '' : g.final
