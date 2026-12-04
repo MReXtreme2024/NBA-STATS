@@ -406,7 +406,9 @@ function ladderMatchup(g, away, home) {
   // Gold (5 Dec 2026, Nate: "the gold in your projection box only… the highest % a player in a team has cleared that
   // line"): in the Proj column, each team's highest raw over rate (whole %, players with counted games); ties all gold.
   const rawPct = (r) => Math.floor((100 * r[1]) / r[0]);
-  const teamBest = (side) => Math.max(-1, ...overPlayers(side).map((p) => overOf(p.id, stat)).filter((r) => r?.[0]).map(rawPct));
+  // Only players whose projection is at least 1 (5 Dec 2026, Nate: 3PM gold went to players projected 0, who always clear it).
+  const goldable = (p) => overLine(1, p[stat]) >= 1 && overOf(p.id, stat)?.[0] > 0;
+  const teamBest = (side) => Math.max(-1, ...overPlayers(side).filter(goldable).map((p) => rawPct(overOf(p.id, stat))));
   const block = (t, side) => {
     // Confirmed starters first, then the bench under its own heading (2 Dec 2026, Nate's request).
     const best = teamBest(side);
@@ -419,7 +421,7 @@ function ladderMatchup(g, away, home) {
         const line = overLine(lv, p[stat]); // whole number; reaching it counts as over
         const mark = actual === null ? '' : actual >= line ? ' ✓' : ' ✗';
         const res = actual === null ? '' : actual >= line ? ' hit' : ' miss';
-        const gold = n && i === 0 && rawPct(r) === best ? ' gold' : '';
+        const gold = i === 0 && goldable(p) && rawPct(r) === best ? ' gold' : '';
         return `<span class="cell${rateClass(r?.[i + 1] ?? 0, n)}${res}${gold}"><span class="lv">${levelName(lv)}</span><b>${line}${mark}</b><span class="cnt">${n ? `${r[i + 1]}/${n}` : '—'}</span>${n ? `<span class="pc">${pct(r[i + 1] / n)}</span>` : ''}<span class="lk">likely ${pct(likelyOf(r, stat, i))}</span></span>`;
       }).join('');
       return `<div class="over-row"><p class="who">${esc(p.name)}${tagOf(p)}<span class="mins">${Math.floor(p.min)} min · ${n} game${n === 1 ? '' : 's'} counted${got}</span></p><div class="over-grid">${cells}</div></div>`;
