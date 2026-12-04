@@ -403,10 +403,10 @@ function ladderMatchup(g, away, home) {
   const order = readStored(ORDER_KEY, ['proj', 'min', 'games'], 'proj');
   const k = LADDER_STATS.indexOf(stat);
   const actualOf = (id) => (g.final ? g.final.actual[id]?.[k] ?? null : null);
-  // Gold (5 Dec 2026, Nate: "only gold in this column [Proj]. The highest for both teams"): in the Proj column, each
-  // team's highest likely rate (whole %, players with counted games); ties all gold.
-  const teamBest = (side) => Math.max(-1, ...overPlayers(side).map((p) => overOf(p.id, stat)).filter((r) => r?.[0])
-    .map((r) => Math.floor(likelyOf(r, stat, 0) * 100)));
+  // Gold (5 Dec 2026, Nate: "the gold in your projection box only… the highest % a player in a team has cleared that
+  // line"): in the Proj column, each team's highest raw over rate (whole %, players with counted games); ties all gold.
+  const rawPct = (r) => Math.floor((100 * r[1]) / r[0]);
+  const teamBest = (side) => Math.max(-1, ...overPlayers(side).map((p) => overOf(p.id, stat)).filter((r) => r?.[0]).map(rawPct));
   const block = (t, side) => {
     // Confirmed starters first, then the bench under its own heading (2 Dec 2026, Nate's request).
     const best = teamBest(side);
@@ -419,8 +419,7 @@ function ladderMatchup(g, away, home) {
         const line = overLine(lv, p[stat]); // whole number; reaching it counts as over
         const mark = actual === null ? '' : actual >= line ? ' ✓' : ' ✗';
         const res = actual === null ? '' : actual >= line ? ' hit' : ' miss';
-        const lk = n ? Math.floor(likelyOf(r, stat, i) * 100) : -1;
-        const gold = n && i === 0 && lk === best ? ' gold' : '';
+        const gold = n && i === 0 && rawPct(r) === best ? ' gold' : '';
         return `<span class="cell${rateClass(r?.[i + 1] ?? 0, n)}${res}${gold}"><span class="lv">${levelName(lv)}</span><b>${line}${mark}</b><span class="cnt">${n ? `${r[i + 1]}/${n}` : '—'}</span>${n ? `<span class="pc">${pct(r[i + 1] / n)}</span>` : ''}<span class="lk">likely ${pct(likelyOf(r, stat, i))}</span></span>`;
       }).join('');
       return `<div class="over-row"><p class="who">${esc(p.name)}${tagOf(p)}<span class="mins">${Math.floor(p.min)} min · ${n} game${n === 1 ? '' : 's'} counted${got}</span></p><div class="over-grid">${cells}</div></div>`;
