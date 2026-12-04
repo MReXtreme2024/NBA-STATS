@@ -405,6 +405,8 @@ function ladderMatchup(g, away, home) {
   const actualOf = (id) => (g.final ? g.final.actual[id]?.[k] ?? null : null);
   const block = (t, side) => {
     // Confirmed starters first, then the bench under its own heading (2 Dec 2026, Nate's request).
+    // Gold (4 Dec 2026, Nate's request): in each column, the team's highest likely rate (players with counted games).
+    const best = OVER_LEVELS.map((lv, i) => Math.max(-1, ...overPlayers(side).map((p) => overOf(p.id, stat)).filter((r) => r?.[0]).map((r) => Math.floor(likelyOf(r, stat, i) * 100))));
     const row = (p) => {
       const r = overOf(p.id, stat);
       const n = r?.[0] ?? 0;
@@ -414,7 +416,8 @@ function ladderMatchup(g, away, home) {
         const line = lv * p[stat];
         const mark = actual === null ? '' : actual > line ? ' ✓' : ' ✗';
         const res = actual === null ? '' : actual > line ? ' hit' : ' miss';
-        return `<span class="cell${rateClass(r?.[i + 1] ?? 0, n)}${res}"><span class="lv">${levelName(lv)}</span><b>${one(line)}${mark}</b><span class="cnt">${n ? `${r[i + 1]}/${n}` : '—'}</span>${n ? `<span class="pc">${pct(r[i + 1] / n)}</span>` : ''}<span class="lk">likely ${pct(likelyOf(r, stat, i))}</span></span>`;
+        const gold = n && Math.floor(likelyOf(r, stat, i) * 100) === best[i] ? ' gold' : '';
+        return `<span class="cell${rateClass(r?.[i + 1] ?? 0, n)}${res}${gold}"><span class="lv">${levelName(lv)}</span><b>${one(line)}${mark}</b><span class="cnt">${n ? `${r[i + 1]}/${n}` : '—'}</span>${n ? `<span class="pc">${pct(r[i + 1] / n)}</span>` : ''}<span class="lk">likely ${pct(likelyOf(r, stat, i))}</span></span>`;
       }).join('');
       return `<div class="over-row"><p class="who">${esc(p.name)}${tagOf(p)}<span class="mins">${Math.floor(p.min)} min · ${n} game${n === 1 ? '' : 's'} counted${got}</span></p><div class="over-grid">${cells}</div></div>`;
     };
