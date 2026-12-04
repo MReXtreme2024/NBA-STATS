@@ -403,19 +403,15 @@ function ladderMatchup(g, away, home) {
   const order = readStored(ORDER_KEY, ['proj', 'min', 'games'], 'proj');
   const k = LADDER_STATS.indexOf(stat);
   const actualOf = (id) => (g.final ? g.final.actual[id]?.[k] ?? null : null);
+  // A team's highest likely rate (whole %) for this stat over its listed players with counted games; -1 if none.
+  const teamBest = (side) => Math.max(-1, ...overPlayers(side).map((p) => overOf(p.id, stat)).filter((r) => r?.[0])
+    .flatMap((r) => OVER_LEVELS.map((lv, i) => Math.floor(likelyOf(r, stat, i) * 100))));
   const block = (t, side) => {
     // Confirmed starters first, then the bench under its own heading (2 Dec 2026, Nate's request).
-    // Gold (4 Dec 2026, Nate: "just the best ONE"): the team's single highest likely rate across every player and
-    // column (players with counted games); ties go to the higher level, then more games counted.
-    let best = null;
-    for (const p of overPlayers(side)) {
-      const r = overOf(p.id, stat);
-      if (!r?.[0]) continue;
-      OVER_LEVELS.forEach((lv, i) => {
-        const k = [Math.floor(likelyOf(r, stat, i) * 100), lv, r[0]];
-        if (!best || k[0] > best.k[0] || (k[0] === best.k[0] && (k[1] > best.k[1] || (k[1] === best.k[1] && k[2] > best.k[2])))) best = { id: p.id, i, k };
-      });
-    }
+    // Gold (4 Dec 2026, Nate): the team's highest likely rate across every player and column (ties: all of them).
+    // Red: when this team's best beats the other team's best, its boxes above the other team's best but below its own.
+    const mine = teamBest(side);
+    const theirs = teamBest(side === c.away ? c.home : c.away);
     const row = (p) => {
       const r = overOf(p.id, stat);
       const n = r?.[0] ?? 0;
@@ -425,7 +421,8 @@ function ladderMatchup(g, away, home) {
         const line = lv * p[stat];
         const mark = actual === null ? '' : actual > line ? ' ✓' : ' ✗';
         const res = actual === null ? '' : actual > line ? ' hit' : ' miss';
-        const gold = best && best.id === p.id && best.i === i ? ' gold' : '';
+        const lk = n ? Math.floor(likelyOf(r, stat, i) * 100) : -1;
+        const gold = n && lk === mine ? ' gold' : n && mine > theirs && lk > theirs && lk < mine ? ' redmark' : '';
         return `<span class="cell${rateClass(r?.[i + 1] ?? 0, n)}${res}${gold}"><span class="lv">${levelName(lv)}</span><b>${one(line)}${mark}</b><span class="cnt">${n ? `${r[i + 1]}/${n}` : '—'}</span>${n ? `<span class="pc">${pct(r[i + 1] / n)}</span>` : ''}<span class="lk">likely ${pct(likelyOf(r, stat, i))}</span></span>`;
       }).join('');
       return `<div class="over-row"><p class="who">${esc(p.name)}${tagOf(p)}<span class="mins">${Math.floor(p.min)} min · ${n} game${n === 1 ? '' : 's'} counted${got}</span></p><div class="over-grid">${cells}</div></div>`;
