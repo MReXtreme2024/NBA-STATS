@@ -427,7 +427,7 @@ function ladderMatchup(g, away, home) {
         const actual = actualOf(p.id);
         const line = overLine(1, p[stat]);
         const mark = actual === null ? '' : actual >= line ? ' ✓' : ' ✗';
-        return `<li>${pill(t)} <span class="gname">${esc(p.name)}</span><span class="gfig">${line}+ ${LADDER_UNITS[stat]} <span class="gavg">(${avgOf(p)} avg)</span>${mark}</span><span class="gstat"><span class="${isRaw ? 'gpct' : ''}">${r[1]}/${r[0]} · ${rawPct(r)}%</span> · likely <span class="${isLk ? 'gpct' : ''}">${likelyPct(p)}%</span></span></li>`;
+        return `<li>${pill(t)} <span class="gname">${esc(p.name)}</span><span class="gfig">${line}+ ${LADDER_UNITS[stat]} <span class="gavg">(${avgOf(p)} avg)</span>${mark}</span>${g.final ? `<span class="ggot">${actual === null ? "Didn't play" : `Got ${actual} ${LADDER_UNITS[stat]}`}</span>` : ''}<span class="gstat"><span class="${isRaw ? 'gpct' : ''}">${r[1]}/${r[0]} · ${rawPct(r)}%</span> · likely <span class="${isLk ? 'gpct' : ''}">${likelyPct(p)}%</span></span></li>`;
       });
     }).join('');
     return rows ? `<section class="stat gold-list"><h3>Gold · ${LADDER_NAMES[stat]}</h3><ul>${rows}</ul><p class="working">Highest cleared % and highest likely % on the projection in each team (players projected ${({ pts: '10+ points', reb: '6+ rebounds', ast: '4+ assists', tpm: '2+ 3-pointers' })[stat]}).</p></section>` : '';
