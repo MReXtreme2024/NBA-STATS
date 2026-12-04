@@ -425,7 +425,13 @@ function ladderMatchup(g, away, home) {
         const gold = i === 0 && goldable(p) && rawPct(r) === best ? ' gold' : '';
         return `<span class="cell${rateClass(r?.[i + 1] ?? 0, n)}${res}${gold}"><span class="lv">${levelName(lv)}</span><b>${line}${mark}</b><span class="cnt">${n ? `${r[i + 1]}/${n}` : '—'}</span>${n ? `<span class="pc">${pct(r[i + 1] / n)}</span>` : ''}<span class="lk">likely ${pct(likelyOf(r, stat, i))}</span></span>`;
       }).join('');
-      return `<div class="over-row"><p class="who">${esc(p.name)}${tagOf(p)}<span class="mins">${Math.floor(p.min)} min · ${n} game${n === 1 ? '' : 's'} counted${got}</span></p><div class="over-grid">${cells}</div></div>`;
+      // Average box (5 Dec 2026, Nate: "15 + 13 + 12 + 11 + 10 + 9 + 7 = 77, then 77 / 7 = 11… just the number"):
+      // the seven whole-number figures added up and divided by 7, decimals dropped.
+      const figs = OVER_LEVELS.map((lv) => overLine(lv, p[stat]));
+      const avg = Math.floor(figs.reduce((t, x) => t + x, 0) / figs.length);
+      const avgMark = actual === null ? '' : actual >= avg ? ' ✓' : ' ✗';
+      const avgCell = `<span class="cell avg${actual === null ? '' : actual >= avg ? ' hit' : ' miss'}"><span class="lv">Avg</span><b>${avg}${avgMark}</b></span>`;
+      return `<div class="over-row"><p class="who">${esc(p.name)}${tagOf(p)}<span class="mins">${Math.floor(p.min)} min · ${n} game${n === 1 ? '' : 's'} counted${got}</span></p><div class="over-grid">${cells}${avgCell}</div></div>`;
     };
     const games = (p) => overOf(p.id, stat)?.[0] ?? 0;
     const sorted = overPlayers(side).sort((a, b) => (order === 'min' ? b.min - a.min || b[stat] - a[stat] : order === 'games' ? games(b) - games(a) || b[stat] - a[stat] : b[stat] - a[stat] || b.min - a.min) || a.name.localeCompare(b.name));

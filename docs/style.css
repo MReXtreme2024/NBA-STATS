@@ -387,7 +387,7 @@ ul.ranking .rung { padding: 2px 6px; border-radius: 6px; }
 .over-row:first-of-type { border-top: 0; }
 .over-row .who { margin: 0 0 6px; font-weight: 600; font-size: 15px; }
 .over-row .who .mins { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
-.over-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.over-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; }
 .over-grid .cell { text-align: center; border: 1px solid var(--line); border-radius: 6px; padding: 3px 0; font-variant-numeric: tabular-nums; min-width: 0; }
 .over-grid .cell .lv { display: block; font-size: 10px; color: var(--muted); }
 .over-grid .cell b { display: block; font-size: 13px; white-space: nowrap; }
@@ -405,3 +405,5 @@ ul.ranking .rung { padding: 2px 6px; border-radius: 6px; }
 .over-grid .cell.gold { border: 2px solid #d4a017; }
 .over-grid .cell.gold .pc { background: #f5c542; color: #3d2e00; border-radius: 4px; margin: 1px 3px 0; }
 
+.over-grid .cell.avg { background: var(--surface); border-style: dashed; }
+.over-grid .cell { padding-left: 0; padding-right: 0; }
