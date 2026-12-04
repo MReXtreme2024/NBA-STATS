@@ -406,8 +406,9 @@ function ladderMatchup(g, away, home) {
   // Gold (5 Dec 2026, Nate: "the gold in your projection box only… the highest % a player in a team has cleared that
   // line"): in the Proj column, each team's highest raw over rate (whole %, players with counted games); ties all gold.
   const rawPct = (r) => Math.floor((100 * r[1]) / r[0]);
-  // Only players whose projection is at least 1 (5 Dec 2026, Nate: 3PM gold went to players projected 0, who always clear it).
-  const goldable = (p) => overLine(1, p[stat]) >= 1 && overOf(p.id, stat)?.[0] > 0;
+  // Only players projected at least 10 points, 6 rebounds, 4 assists or 2 3PM (5 Dec 2026, Nate), decimals dropped.
+  const GOLD_MIN = { pts: 10, reb: 6, ast: 4, tpm: 2 };
+  const goldable = (p) => overLine(1, p[stat]) >= GOLD_MIN[stat] && overOf(p.id, stat)?.[0] > 0;
   const teamBest = (side) => Math.max(-1, ...overPlayers(side).filter(goldable).map((p) => rawPct(overOf(p.id, stat))));
   const block = (t, side) => {
     // Confirmed starters first, then the bench under its own heading (2 Dec 2026, Nate's request).
