@@ -411,6 +411,8 @@ function ladderMatchup(g, away, home) {
   const goldable = (p) => overLine(1, p[stat]) >= GOLD_MIN[stat] && overOf(p.id, stat)?.[0] > 0;
   const teamBest = (side) => Math.max(-1, ...overPlayers(side).filter(goldable).map((p) => rawPct(overOf(p.id, stat))));
   const likelyPct = (p) => Math.floor(likelyOf(overOf(p.id, stat), stat, 0) * 100);
+  // The Avg box's number: the seven whole-number figures added up ÷ 7, decimals dropped.
+  const avgOf = (p) => Math.floor(OVER_LEVELS.reduce((t, lv) => t + overLine(lv, p[stat]), 0) / OVER_LEVELS.length);
   const teamBestLikely = (side) => Math.max(-1, ...overPlayers(side).filter(goldable).map(likelyPct));
   // Gold list at the top (5 Dec 2026, Nate: "under the points, rebounds, assists, 3pm… the list of the players with the
   // gold highlight"): each team's players with a gold Proj box, their figure, record and likely rate.
@@ -425,7 +427,7 @@ function ladderMatchup(g, away, home) {
         const actual = actualOf(p.id);
         const line = overLine(1, p[stat]);
         const mark = actual === null ? '' : actual >= line ? ' ✓' : ' ✗';
-        return `<li>${pill(t)} <span class="gname">${esc(p.name)}</span><span class="gfig">${line}+${mark}</span><span class="gstat"><span class="${isRaw ? 'gpct' : ''}">${r[1]}/${r[0]} · ${rawPct(r)}%</span> · likely <span class="${isLk ? 'gpct' : ''}">${likelyPct(p)}%</span></span></li>`;
+        return `<li>${pill(t)} <span class="gname">${esc(p.name)}</span><span class="gfig">${line}+ ${LADDER_UNITS[stat]} <span class="gavg">(${avgOf(p)} avg)</span>${mark}</span><span class="gstat"><span class="${isRaw ? 'gpct' : ''}">${r[1]}/${r[0]} · ${rawPct(r)}%</span> · likely <span class="${isLk ? 'gpct' : ''}">${likelyPct(p)}%</span></span></li>`;
       });
     }).join('');
     return rows ? `<section class="stat gold-list"><h3>Gold · ${LADDER_NAMES[stat]}</h3><ul>${rows}</ul><p class="working">Highest cleared % and highest likely % on the projection in each team (players projected ${({ pts: '10+ points', reb: '6+ rebounds', ast: '4+ assists', tpm: '2+ 3-pointers' })[stat]}).</p></section>` : '';
