@@ -1,5 +1,5 @@
 import { MODES, cut, hundredths, playerStat, show, teamAverage, working } from './calc.js';
-import { LADDER_STATS, LIKELY_GAMES, MIN_LADDER_MINUTES, OVER_LEVELS, leagueOverRates, likelyRate } from './ladders.js';
+import { LADDER_STATS, LIKELY_GAMES, MIN_LADDER_MINUTES, OVER_LEVELS, leagueOverRates, likelyRate, overLine } from './ladders.js';
 
 const app = document.getElementById('app');
 const TZ = 'Australia/Melbourne';
@@ -319,7 +319,7 @@ function overRankings(games) {
   const waitNote = waiting.length ? `<p class="out-line"><b>Waiting for confirmed lineups:</b> ${waiting.map((g) => `${esc(teamById(g.awayId).code)} @ ${esc(teamById(g.homeId).code)} (from ${checkFrom(g)})`).join(', ')}. Their players appear here once RotoWire confirms both lineups.</p>` : '';
   const ranked = all.filter((x) => x.r && x.r[0] >= MIN_RANK_GAMES)
     .sort((a, b) => likelyOf(b.r, stat, li) - likelyOf(a.r, stat, li) || b.r[0] - a.r[0] || b.p[stat] - a.p[stat]);
-  const items = ranked.map(({ p, g, team, opp, home, r }, i) => `<li><a href="#/game/${g.id}"><span class="rank">${i + 1}</span><span class="name">${pill(team)} ${esc(p.name)}${tagOf(p)}${p.starter ? '' : ' <span class="tag">Bench</span>'}<span class="mins">${home ? 'vs' : '@'} ${esc(opp.code)} · ${startText(g.start)} · ${Math.floor(p.min)} min · projected ${one(p[stat])}</span></span><span class="rung${rateClass(r[li + 1], r[0])}"><b>${r[li + 1]}/${r[0]}</b><small>${pct(r[li + 1] / r[0])} · likely ${pct(likelyOf(r, stat, li))} · ${one(level * p[stat])}</small></span></a></li>`).join('');
+  const items = ranked.map(({ p, g, team, opp, home, r }, i) => `<li><a href="#/game/${g.id}"><span class="rank">${i + 1}</span><span class="name">${pill(team)} ${esc(p.name)}${tagOf(p)}${p.starter ? '' : ' <span class="tag">Bench</span>'}<span class="mins">${home ? 'vs' : '@'} ${esc(opp.code)} · ${startText(g.start)} · ${Math.floor(p.min)} min · projected ${overLine(1, p[stat])}</span></span><span class="rung${rateClass(r[li + 1], r[0])}"><b>${r[li + 1]}/${r[0]}</b><small>${pct(r[li + 1] / r[0])} · likely ${pct(likelyOf(r, stat, li))} · ${overLine(level, p[stat])}</small></span></a></li>`).join('');
   const levelBtns = `<div class="switch overlv" role="group" aria-label="Level">${OVER_LEVELS.map((lv) => `<button data-over="${lv}" aria-pressed="${lv === level}">${levelName(lv)}</button>`).join('')}</div>`;
   return `${ladderStatButtons(stat)}${levelBtns}${waitNote}
     <section class="stat"><h3>${LADDER_NAMES[stat]} · over ${level === 1 ? 'his projection' : `${Math.round(level * 100)}% of his projection`}</h3>${items ? `<ul class="ranking">${items}</ul>` : '<p class="none">No players yet</p>'}</section>
@@ -416,12 +416,12 @@ function ladderMatchup(g, away, home) {
       const actual = actualOf(p.id);
       const got = !g.final ? '' : actual === null ? ' · didn\'t play' : ` · <b>got ${actual}</b>`;
       const cells = OVER_LEVELS.map((lv, i) => {
-        const line = lv * p[stat];
-        const mark = actual === null ? '' : actual > line ? ' ✓' : ' ✗';
-        const res = actual === null ? '' : actual > line ? ' hit' : ' miss';
+        const line = overLine(lv, p[stat]); // whole number; reaching it counts as over
+        const mark = actual === null ? '' : actual >= line ? ' ✓' : ' ✗';
+        const res = actual === null ? '' : actual >= line ? ' hit' : ' miss';
         const lk = n ? Math.floor(likelyOf(r, stat, i) * 100) : -1;
         const gold = n && i === 0 && lk === best ? ' gold' : '';
-        return `<span class="cell${rateClass(r?.[i + 1] ?? 0, n)}${res}${gold}"><span class="lv">${levelName(lv)}</span><b>${one(line)}${mark}</b><span class="cnt">${n ? `${r[i + 1]}/${n}` : '—'}</span>${n ? `<span class="pc">${pct(r[i + 1] / n)}</span>` : ''}<span class="lk">likely ${pct(likelyOf(r, stat, i))}</span></span>`;
+        return `<span class="cell${rateClass(r?.[i + 1] ?? 0, n)}${res}${gold}"><span class="lv">${levelName(lv)}</span><b>${line}${mark}</b><span class="cnt">${n ? `${r[i + 1]}/${n}` : '—'}</span>${n ? `<span class="pc">${pct(r[i + 1] / n)}</span>` : ''}<span class="lk">likely ${pct(likelyOf(r, stat, i))}</span></span>`;
       }).join('');
       return `<div class="over-row"><p class="who">${esc(p.name)}${tagOf(p)}<span class="mins">${Math.floor(p.min)} min · ${n} game${n === 1 ? '' : 's'} counted${got}</span></p><div class="over-grid">${cells}</div></div>`;
     };

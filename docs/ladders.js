@@ -41,8 +41,11 @@ export function ladderPicks(player, cal) {
 // Over rates (2 Dec 2026, Nate: "how many times a player has gone over your projection… the 90% mark of your
 // projection, then 80%, 75%, 70%, 60% and 50%", instead of the ladders). For every finished game, each player's
 // projection from before it and what he got (data/calibration, real pre-game projections where saved, else made
-// from only the earlier games). "Over" = more than that share of that game's projection.
+// from only the earlier games). "Over" = at least that share of that game's projection, decimals dropped (overLine).
 export const OVER_LEVELS = [1, 0.9, 0.8, 0.75, 0.7, 0.6, 0.5];
+// The figure for a level, as a whole number with the decimals dropped (5 Dec 2026, Nate: "if your projection is 15.8
+// and the player scores 15 points that is over… I don't want the decimal point"): reaching it counts as over.
+export const overLine = (lv, mu) => Math.floor(lv * mu + 1e-9);
 // records: [{ id, stat, mu, x }] → { playerId: { stat: [games, over at 100%, 90%, …, 50%] } }
 export function overRates(records) {
   const out = {};
@@ -50,7 +53,7 @@ export function overRates(records) {
     if (!Number.isFinite(r.mu) || !Number.isFinite(r.x)) continue;
     const row = ((out[r.id] ??= {})[r.stat] ??= Array(OVER_LEVELS.length + 1).fill(0));
     row[0]++;
-    OVER_LEVELS.forEach((lv, i) => { if (r.x > lv * r.mu) row[i + 1]++; });
+    OVER_LEVELS.forEach((lv, i) => { if (r.x >= overLine(lv, r.mu)) row[i + 1]++; });
   }
   return out;
 }
