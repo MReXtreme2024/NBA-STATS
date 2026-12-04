@@ -410,13 +410,32 @@ function ladderMatchup(g, away, home) {
   const GOLD_MIN = { pts: 10, reb: 6, ast: 4, tpm: 2 };
   const goldable = (p) => overLine(1, p[stat]) >= GOLD_MIN[stat] && overOf(p.id, stat)?.[0] > 0;
   const teamBest = (side) => Math.max(-1, ...overPlayers(side).filter(goldable).map((p) => rawPct(overOf(p.id, stat))));
+  const likelyPct = (p) => Math.floor(likelyOf(overOf(p.id, stat), stat, 0) * 100);
+  const teamBestLikely = (side) => Math.max(-1, ...overPlayers(side).filter(goldable).map(likelyPct));
+  // Gold list at the top (5 Dec 2026, Nate: "under the points, rebounds, assists, 3pm… the list of the players with the
+  // gold highlight"): each team's players with a gold Proj box, their figure, record and likely rate.
+  const goldList = () => {
+    const rows = [[away, c.away], [home, c.home]].flatMap(([t, side]) => {
+      const best = teamBest(side);
+      const bestLk = teamBestLikely(side);
+      return overPlayers(side).filter(goldable).filter((p) => rawPct(overOf(p.id, stat)) === best || likelyPct(p) === bestLk).map((p) => {
+        const r = overOf(p.id, stat);
+        const isRaw = rawPct(r) === best;
+        const isLk = likelyPct(p) === bestLk;
+        const actual = actualOf(p.id);
+        const line = overLine(1, p[stat]);
+        const mark = actual === null ? '' : actual >= line ? ' ✓' : ' ✗';
+        return `<li>${pill(t)} <span class="gname">${esc(p.name)}</span><span class="gfig">${line}+${mark}</span><span class="gstat"><span class="${isRaw ? 'gpct' : ''}">${r[1]}/${r[0]} · ${rawPct(r)}%</span> · likely <span class="${isLk ? 'gpct' : ''}">${likelyPct(p)}%</span></span></li>`;
+      });
+    }).join('');
+    return rows ? `<section class="stat gold-list"><h3>Gold · ${LADDER_NAMES[stat]}</h3><ul>${rows}</ul><p class="working">Highest cleared % and highest likely % on the projection in each team (players projected ${({ pts: '10+ points', reb: '6+ rebounds', ast: '4+ assists', tpm: '2+ 3-pointers' })[stat]}).</p></section>` : '';
+  };
   const block = (t, side) => {
     // Confirmed starters first, then the bench under its own heading (2 Dec 2026, Nate's request).
     const best = teamBest(side);
     // Gold on the likely number too (5 Dec 2026, Nate: "the highest likely percentage ONLY the percentage not the word
     // likely"): Proj column, each team's highest likely rate among the same players; ties all gold.
-    const likelyPct = (p) => Math.floor(likelyOf(overOf(p.id, stat), stat, 0) * 100);
-    const bestLikely = Math.max(-1, ...overPlayers(side).filter(goldable).map(likelyPct));
+    const bestLikely = teamBestLikely(side);
     const row = (p) => {
       const r = overOf(p.id, stat);
       const n = r?.[0] ?? 0;
@@ -453,6 +472,7 @@ function ladderMatchup(g, away, home) {
     ${outLine(away, c.away)}${outLine(home, c.home)}
     ${ladderStatButtons(stat)}
     <div class="switch three" role="group" aria-label="Order"><button data-order="proj" aria-pressed="${order === 'proj'}">Highest projection</button><button data-order="min" aria-pressed="${order === 'min'}">Projected minutes</button><button data-order="games" aria-pressed="${order === 'games'}">Most games counted</button></div>
+    ${data.overRates ? goldList() : ''}
     ${data.overRates ? `${block(away, c.away)}${block(home, c.home)}` : '<p class="message">Over rates appear after the next nightly update.</p>'}
     <p class="working">For each player: tonight's ${LADDER_UNITS[stat]} projection (Proj) and 90%, 80%, 75%, 70%, 60% and 50% of it, and under each, how many of his games this season he went over that share of Claude's projection for that game (e.g. 15/18 = over it in 15 of 18 games). "Likely" is how often he's likely to go over from here: his record pulled toward the league's rate as if he'd played ${LIKELY_GAMES} more average games, because on past seasons a player's own record flattered him (a player at 85% went on to about 77%). Green = 90%+ of his games, yellow 80%+, red 70%+. Games counted: every finished game he played where Claude projected him 15+ minutes, using the projection saved before tip-off where there is one (from 24 Oct), otherwise one made from only the games before it. Players projected under ${MIN_LADDER_MINUTES} minutes and anyone ruled out are left off.</p>`;
 }
