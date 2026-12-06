@@ -39,6 +39,7 @@ export const MODEL = {
   teammateRateMinutes: 150, // …his rates without that teammate are pulled toward his usual ones as if he'd also played this many usual minutes
   teammateMinuteGames: 3, // …his minutes without that teammate are pulled toward his usual ones as if he'd also played this many usual games
   keyTeammateMinutes: 20, // only teammates averaging at least this many minutes count as key
+  rateMinShare: 0, // rates only from games where he played at least this share of his usual minutes (0 = every game; tested 6 Dec 2026)
   newRoleShare: 0.25, // (tested: 0.25 beat 0, 0.15, 0.35, 0.5) a player new to a role (first start, or first game off the bench): this share of the way to the team's typical minutes in it
 };
 

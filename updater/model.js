@@ -305,6 +305,7 @@ export function prepareTeam(games, teamId, { injuries = {}, prior = {}, rates, b
         pl.roleW += w;
       }
       for (const k of Object.keys(pl.tot)) pl.tot[k] += l[k];
+      (pl.lines ??= []).push(l); // kept for rateMinShare
     }
   });
 
@@ -347,6 +348,12 @@ export function prepareTeam(games, teamId, { injuries = {}, prior = {}, rates, b
     if (roster && !roster.includes(pl.id)) continue;
     const pr = prior[pl.id];
     const rate = {};
+    // Rates from his fuller games only (6 Dec 2026, Nate: "use all games… they have gone over those minutes").
+    if (MODEL.rateMinShare > 0 && pl.lines.length >= 3) {
+      const usual = pl.wMin / pl.w;
+      const full = pl.lines.filter((l) => l.min >= MODEL.rateMinShare * usual);
+      if (full.length >= 3) pl.tot = full.reduce((t, l) => { for (const k of Object.keys(t)) t[k] += l[k]; return t; }, { min: 0, pts: 0, reb: 0, ast: 0, tpm: 0 });
+    }
     for (const s of ['pts', 'reb', 'ast', 'tpm']) {
       const [k, rt] = pr && pr.min > 0 ? [MODEL.priorRateMinutes, pr[s] / pr.min] : [MODEL.leagueRateMinutes, rates[s]];
       rate[s] = r((pl.tot[s] + k * rt) / (pl.tot.min + k), 5);
