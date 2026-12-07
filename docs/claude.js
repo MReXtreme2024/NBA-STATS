@@ -14,7 +14,7 @@ export const MODEL = {
   teamMinutes: 240, // regulation minutes per team
   maxMinutes: 42,
   showMinutes: 8, // players projected below this are left off
-  factorRange: [0.8, 1.2], // limits on the team scaling of player projections
+  factorRange: [0.9, 1.1], // (7 Dec 2026: [0.8, 1.2] → [0.9, 1.1], laptop test) limits on the team scaling of player projections
   // Improvements, each tested on finished games before being switched on (0 / false = off):
   blowoutFrom: 6, // a spread bigger than this many points counts as a likely blowout…
   blowoutPerPoint: 0, // …and starters lose this share of their minutes per point beyond it
@@ -34,13 +34,13 @@ export const MODEL = {
   oppAstPower: 0.5, // team assists × (opponent's assists allowed ÷ league)^this
   oppTpmPower: 1, // team 3PM × (opponent's 3PM allowed ÷ league)^this
   // Tested 3 Dec 2026 on past seasons (off = as before):
-  minutesRecency: 0.1, // minutes only: each older game counts this much of the next newer one (null = same as recency). 3 Dec 2026, confirmed-lineup test on three seasons (real starters known, injured rotation players Out, no-shows score 0): 0.1 (with priorMinuteGames 0.2) beat 0.7/1 by 5.1% (2024-25), 5.1% (2025-26), 1.3% (2026-27) on PTS/REB/AST; minutes miss 8.8 → 7.1
+  minutesRecency: 0.8, // 7 Dec 2026: 0.1 → 0.8 once weights count from each player's own last game (13 seasons, laptop test; 0.1 only won before because returning players were dropped). minutes only: each older game counts this much of the next newer one (null = same as recency). 3 Dec 2026, confirmed-lineup test on three seasons (real starters known, injured rotation players Out, no-shows score 0): 0.1 (with priorMinuteGames 0.2) beat 0.7/1 by 5.1% (2024-25), 5.1% (2025-26), 1.3% (2026-27) on PTS/REB/AST; minutes miss 8.8 → 7.1
   teammateEffects: false, // when a key teammate is out: this player's minutes and rates from the games that teammate missed (tested 3 Dec 2026: 0.2–1.3% worse in every version, so off)
   teammateRateMinutes: 150, // …his rates without that teammate are pulled toward his usual ones as if he'd also played this many usual minutes
   teammateMinuteGames: 3, // …his minutes without that teammate are pulled toward his usual ones as if he'd also played this many usual games
   keyTeammateMinutes: 20, // only teammates averaging at least this many minutes count as key
   rateMinShare: 0, // rates only from games where he played at least this share of his usual minutes (0 = every game; tested 6 Dec 2026)
-  newRoleShare: 0.25, // (tested: 0.25 beat 0, 0.15, 0.35, 0.5) a player new to a role (first start, or first game off the bench): this share of the way to the team's typical minutes in it
+  newRoleShare: 0.75, // (7 Dec 2026: 0.25 → 0.75, laptop test on 13 seasons; earlier: 0.25 beat 0, 0.15, 0.35, 0.5) a player new to a role (first start, or first game off the bench): this share of the way to the team's typical minutes in it
 };
 
 const STATS = ['pts', 'reb', 'ast', 'tpm'];

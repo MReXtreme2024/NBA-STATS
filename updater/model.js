@@ -284,17 +284,18 @@ export function prepareTeam(games, teamId, { injuries = {}, prior = {}, rates, b
     .sort((x, y) => y.start.localeCompare(x.start)); // newest first
   const players = new Map();
   mine.forEach((g, i) => {
-    const w = (MODEL.minutesRecency ?? MODEL.recency) ** i; // weights his minutes (rates use plain totals)
     for (const p of g.teams.find((s) => s.id === teamId).players) {
       if (!p.played) continue;
       if (!players.has(p.id)) {
         players.set(p.id, {
+          shift: i, // team games back of his latest game (7 Dec 2026: weights count from HIS last game, so a player back from injury keeps his minutes)
           id: p.id, name: p.name, gp: 0, wMin: 0, w: 0, starter: p.starter === true, roleMin: 0, roleW: 0,
           startMin: 0, startW: 0, benchMin: 0, benchW: 0,
           tot: { min: 0, pts: 0, reb: 0, ast: 0, tpm: 0 },
         });
       }
       const pl = players.get(p.id);
+      const w = (MODEL.minutesRecency ?? MODEL.recency) ** (i - pl.shift); // weights his minutes (rates use plain totals)
       const l = lineOf(p.stats);
       pl.gp++;
       pl.wMin += w * l.min;
@@ -360,8 +361,9 @@ export function prepareTeam(games, teamId, { injuries = {}, prior = {}, rates, b
     }
     candidates.push({
       id: pl.id, name: pl.name, pos: roles[pl.id] ?? '', status: injuries[pl.id] ?? '', starter: pl.starter, gp: pl.gp,
-      wMin: r(pl.wMin), w: r(pl.w), startMin: r(pl.startMin), startW: r(pl.startW),
-      benchMin: r(pl.benchMin), benchW: r(pl.benchW), roleMin: r(pl.roleMin), roleW: r(pl.roleW),
+      // Not rounded (7 Dec 2026): rounding old weights to 0 wiped out returning players' minutes.
+      wMin: pl.wMin, w: pl.w, startMin: pl.startMin, startW: pl.startW,
+      benchMin: pl.benchMin, benchW: pl.benchW, roleMin: pl.roleMin, roleW: pl.roleW,
       priorMin: pr?.min ?? 0, kMin: pr ? MODEL.priorMinuteGames : 0, rate,
       ...(without[pl.id] ? { without: without[pl.id] } : {}),
       ...(pRatings?.[pl.id] ? { rating: { off: pRatings[pl.id].off, def: pRatings[pl.id].def } } : {}),
