@@ -43,6 +43,7 @@ jobs:
       - name: Fetch new games, rebuild and check
         env:
           FROM: ${{ inputs.from }}
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
         run: |
           if [ -n "$FROM" ]; then node updater/update.js --from "$FROM"; else node updater/update.js; fi
 

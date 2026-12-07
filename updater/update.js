@@ -14,6 +14,7 @@ import { projectGame } from './model.js';
 import { loadPriors } from './priors.js';
 import { readLineup } from './lineups.js';
 import { snapshot } from './results.js';
+import { fetchEventProps, findEvent, hasKey, listEvents, summarise, summariseLadders } from './odds.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const config = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
@@ -120,6 +121,32 @@ async function main() {
     g.lineup = lineup?.confirmed ? { confirmed: true, at: lineup.confirmedAt } : { confirmed: false };
     writeJson(path.join(DATA_DIR, 'projections', config.season, `${g.id}.json`),
       snapshot(g, g.claude, appTeams, new Date().toISOString()));
+  }
+
+  // Bookmakers' player lines (7 Dec 2026): fetched once per game, after its lineup is confirmed (The Odds API,
+  // ODDS_API_KEY). A failure here never stops the update.
+  let events = null;
+  for (const g of upcoming) {
+    const file = path.join(DATA_DIR, 'odds', config.season, `${g.id}.json`);
+    const saved = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
+    const fresh = saved && (!g.lineup.confirmed || saved.at >= (g.lineup.at ?? ''));
+    const useSaved = () => { if (saved) { g.props = saved.props; if (saved.ladders) g.ladders = saved.ladders; } };
+    if (fresh || !g.lineup.confirmed || !hasKey()) { useSaved(); continue; }
+    try {
+      events ??= await listEvents();
+      const name = (id) => teams.find((t) => t.id === id)?.name ?? '';
+      const ev = findEvent(events, g.start, name(g.homeId), name(g.awayId));
+      if (!ev) { console.log(`Bookmaker lines: no Odds API event for ${g.id}`); useSaved(); continue; }
+      const { json, remaining } = await fetchEventProps(ev.id);
+      const players = [...g.claude.home.players, ...g.claude.away.players].map(({ id, name: n }) => ({ id, name: n }));
+      g.props = summarise(json, players);
+      g.ladders = summariseLadders(json, players);
+      writeJson(file, { at: new Date().toISOString(), eventId: ev.id, props: g.props, ladders: g.ladders });
+      console.log(`Bookmaker lines for ${g.id}: ${Object.keys(g.props).length} players (${remaining} credits left)`);
+    } catch (err) {
+      console.log(`Bookmaker lines skipped for ${g.id}: ${err.message}`);
+      useSaved();
+    }
   }
 
   // Today's (US date) games that haven't started, for the Upcoming games screen. Games that started in the

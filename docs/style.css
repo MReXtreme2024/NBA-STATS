@@ -487,3 +487,27 @@ ul.abars b { text-align: right; color: var(--text); }
   .track .band { background: #7c3a12; }
 }
 .min-hero .tag.back { display: inline-block; margin: 0; font-size: 13px; padding: 2px 10px; }
+/* Bookmakers' lines (7 Dec 2026) */
+.pstat .book { display: block; font-size: 11px; color: var(--muted); }
+.track .bookmark { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--muted); }
+.bookline { display: block !important; margin: 6px 0 0 !important; font-size: 13px !important; color: var(--muted); }
+.bookline b { font-size: 13px !important; color: var(--text); }
+.bookline .prices { display: block; font-size: 12px; }
+.bookline b.ok { color: #15803d; }
+.bookline b.no { color: #b91c1c; }
+
+/* Best bets (7 Dec 2026) */
+.switch.tabs.four button { font-size: 14px; padding-left: 2px; padding-right: 2px; }
+ul.bet-list { list-style: none; margin: 0 0 14px; padding: 0; }
+.card ul.bet-list { margin: 0; }
+ul.bet-list li a { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); text-decoration: none; }
+ul.bet-list li:last-child a { border-bottom: 0; }
+ul.bet-list .name { min-width: 0; font-weight: 600; }
+ul.bet-list .mins { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
+ul.bet-list .mins b.ok { color: #15803d; }
+ul.bet-list .mins b.no { color: #b91c1c; }
+.bet-fig { text-align: right; white-space: nowrap; }
+.bet-fig b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+.bet-fig small { display: block; font-size: 11px; color: var(--muted); }
+ul.rec { list-style: none; margin: 8px 0 0; padding: 0; font-size: 13px; }
+ul.rec li { display: grid; grid-template-columns: 92px 1fr; gap: 8px; padding: 3px 0; color: var(--muted); }

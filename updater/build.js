@@ -10,6 +10,7 @@ import { scoreResults } from './results.js';
 import { playerRatings, lineOf } from './model.js';
 import { updateCalibration } from './calibrate.js';
 import { LADDER_STATS, MIN_LADDER_MINUTES, SAFETY, ladderPicks } from '../docs/ladders.js';
+import { BET_STATS, bestBets, settle } from '../docs/bets.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -208,6 +209,47 @@ export function recordLadders(dir, data, games, now, timeZone) {
   return { season, games: [...days.values()].reduce((t, d) => t + d.games, 0), lastDate, lastDay: lastDate ? days.get(lastDate) : null };
 }
 
+// Claude's best bets (7 Dec 2026): for every upcoming game with a confirmed lineup and the bookmakers' ladders,
+// the picks (docs/bets.js) are re-made each run until tip-off and kept in data/bets/<season>/<gameId>.json;
+// the saved picks are attached to each game as `bets`. Finished games are settled at the price taken:
+// a $1 bet wins price − 1 or loses 1; a player who didn't play is a void (stake back).
+const CHANCE_BANDS = [[0, 0.5, 'Under 50%'], [0.5, 0.8, '50–80%'], [0.8, 1.01, '80%+']];
+export function recordBets(dir, data, games, now, timeZone) {
+  const code = (id) => data.teams.find((t) => t.id === id)?.code ?? '';
+  fs.mkdirSync(dir, { recursive: true });
+  for (const g of data.upcoming.games) {
+    if (!g.claude?.home || !g.ladders || !g.lineup?.confirmed || new Date(g.start) <= now) continue;
+    const bets = [g.claude.away, g.claude.home].flatMap((side) => bestBets(side.players, g.ladders, data.calibration).map((b) => ({ ...b, teamId: side.teamId })))
+      .sort((a, b) => b.value - a.value);
+    fs.writeFileSync(path.join(dir, `${g.id}.json`), JSON.stringify({ gameId: g.id, start: g.start, game: `${code(g.awayId)} @ ${code(g.homeId)}`, made: now.toISOString(), bets }) + '\n');
+  }
+  const saved = new Map(loadGames(dir).map((e) => [e.gameId, e]));
+  for (const g of [...data.upcoming.games, ...data.upcoming.earlier]) if (saved.has(g.id)) g.bets = saved.get(g.id).bets;
+  const byId = new Map(games.map((g) => [g.id, g]));
+  const blank = () => ({ bets: 0, won: 0, lost: 0, void: 0, profit: 0 });
+  const add = (r, res, price) => { r.bets++; if (res === 'W') { r.won++; r.profit += price - 1; } else if (res === 'L') { r.lost++; r.profit -= 1; } else r.void++; };
+  const season = { all: blank(), stats: Object.fromEntries(BET_STATS.map((st) => [st, blank()])), bands: CHANCE_BANDS.map(([, , label]) => ({ label, ...blank() })) };
+  const days = new Map();
+  for (const e of saved.values()) {
+    const g = byId.get(e.gameId);
+    if (!g) continue;
+    const day = dateIn(g.start, timeZone);
+    if (!days.has(day)) days.set(day, { games: 0, ...blank() });
+    const d = days.get(day);
+    d.games++;
+    const actual = new Map(g.teams.flatMap((t) => t.players.filter((p) => p.played).map((p) => [p.id, lineOf(p.stats)])));
+    for (const b of e.bets) {
+      const res = settle(b, actual.get(b.id)?.[b.stat] ?? null);
+      add(season.all, res, b.price);
+      add(season.stats[b.stat], res, b.price);
+      add(season.bands[CHANCE_BANDS.findIndex(([lo, hi]) => b.chance >= lo && b.chance < hi)], res, b.price);
+      add(d, res, b.price);
+    }
+  }
+  const lastDate = [...days.keys()].sort().at(-1) ?? null;
+  return { season, games: [...days.values()].reduce((t, d) => t + d.games, 0), lastDate, lastDay: lastDate ? days.get(lastDate) : null };
+}
+
 export function loadGames(gamesDir) {
   if (!fs.existsSync(gamesDir)) return [];
   return fs.readdirSync(gamesDir)
@@ -253,6 +295,7 @@ export function build(now = new Date()) {
   data.calibration = { ...calibration, history: history.slice(-30) };
   // How often each player has gone over his projection, and over 90% … 50% of it, in every finished game.
   data.overRates = overRates;
+  data.betRecord = recordBets(path.join(ROOT, 'data', 'bets', config.season), data, games, now, config.timeZone);
   data.ladderRecord = recordLadders(path.join(ROOT, 'data', 'ladders', config.season), data, games, now, config.timeZone);
   const file = path.join(ROOT, 'docs', 'data', 'app-data.json');
   const previous = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;

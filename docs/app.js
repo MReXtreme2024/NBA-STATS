@@ -1,6 +1,7 @@
 import { MODES, cut, hundredths, playerStat, show, teamAverage, working } from './calc.js';
 import { chanceOver } from './slips.js';
 import { MODEL } from './claude.js';
+import { BET_MINUTES, BET_STATS, MIN_BOOKS, MIN_VALUE, settle } from './bets.js';
 import { LADDER_STATS, LIKELY_GAMES, MIN_LADDER_MINUTES, OVER_LEVELS, leagueOverRates, likelyRate, overLine } from './ladders.js';
 
 const app = document.getElementById('app');
@@ -77,7 +78,7 @@ const readStored = (key, allowed, fallback) => {
 const store = (key, v) => { try { localStorage.setItem(key, v); } catch { /* private mode: not remembered */ } };
 function viewTabs(view) {
   const btn = (v, label) => `<button data-view="${v}" aria-pressed="${view === v}">${label}</button>`;
-  return `<div class="switch tabs three" role="group" aria-label="View">${btn('games', 'Games')}${btn('overs', 'Over rates')}${btn('diffs', 'Differences')}</div>`;
+  return `<div class="switch tabs four" role="group" aria-label="View">${btn('games', 'Games')}${btn('bets', 'Best bets')}${btn('overs', 'Over rates')}${btn('diffs', 'Differences')}</div>`;
 }
 
 // Team averages at the top of a game page (14 Nov 2026, Nate's request, replacing the ratings box): each
@@ -258,7 +259,7 @@ const pill = (t) => `<span class="pill" style="${colours(t)}">${esc(t.code)}</sp
 
 // 6. Upcoming games: today's (US date) games not yet started, from the nightly update.
 function upcomingPage() {
-  const view = readStored(VIEW_KEY, ['games', 'overs', 'diffs'], 'games');
+  const view = readStored(VIEW_KEY, ['games', 'bets', 'overs', 'diffs'], 'games');
   const games = data.upcoming?.games ?? [];
   const rows = games.map((g) => {
     const away = teamById(g.awayId);
@@ -280,7 +281,7 @@ function upcomingPage() {
       <span class="when">${status}${startText(g.start)}</span></a></li>`;
   }).join('');
   const earlierList = earlier ? `<h2 class="group">Earlier games <small>pre-game projections${data.upcoming.earlier.some((g) => g.final) ? ', checked' : ''}</small></h2><ul class="games-list">${earlier}</ul>` : '';
-  const body = !games.length && !earlier ? null : view === 'overs' ? (games.length ? overRankings(games) : '<p class="message">No games still to start.</p>') : view === 'diffs' ? differences(games) : `${games.length ? `<ul class="games-list">${rows}</ul>` : ''}${earlierList}`;
+  const body = !games.length && !earlier ? null : view === 'bets' ? betsPage(games) : view === 'overs' ? (games.length ? overRankings(games) : '<p class="message">No games still to start.</p>') : view === 'diffs' ? differences(games) : `${games.length ? `<ul class="games-list">${rows}</ul>` : ''}${earlierList}`;
   const shown = body !== null
     ? body
     : '<p class="message">No upcoming games right now. The list refreshes with each nightly update.</p>';
@@ -448,6 +449,9 @@ function likelyRange(mu, stat) {
   while (hi < 200 && chanceOver(mu, hi, cal) > 0.25) hi++;
   return [lo, Math.max(lo, hi)];
 }
+// Bookmakers' line for a player and stat (7 Dec 2026, The Odds API, saved once the lineup is confirmed).
+const propOf = (g, id, stat) => g.props?.[id]?.[stat] ?? null;
+const chanceOverLine = (mu, stat, line) => { const cal = data.calibration?.[stat]; return cal?.shape?.length ? chanceOver(mu, line, cal) : null; };
 const rangeText = (mu, stat) => { const r = likelyRange(mu, stat); return r ? `${r[0]}–${r[1]}` : ''; };
 
 // Projected score card: both teams' scores (whole numbers), the total and the margin, with the betting line.
@@ -484,7 +488,7 @@ function playersView(g, away, home) {
   const c = g.claude;
   const team = (t, side, where) => {
     const cards = byMinutes(side).map((p) => {
-      const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small><b>${one(p[s])}</b><span class="rng">${rangeText(p[s], s)}</span></span>`;
+      const stat = (s) => { const pr = propOf(g, p.id, s); return `<span class="pstat"><small>${SHORT[s]}</small><b>${one(p[s])}</b><span class="rng">${rangeText(p[s], s)}</span>${pr ? `<span class="book">Book ${pr.line}</span>` : ''}</span>`; };
       const actual = g.final ? g.final.actual[p.id] : undefined;
       const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast</p>` : '<p class="pgot">Didn\'t play</p>';
       return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${esc(p.name)}<span class="prole">${roleTag(p)}${tagOf(p)}${backTag(p)}</span></span><span class="pmin"><b>${Math.floor(p.min)}</b> MIN</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${got}</a>`;
@@ -494,6 +498,50 @@ function playersView(g, away, home) {
   return `<p class="legend"><span>Big number = projected minutes</span><span>Grey = likely range (middle half)</span></p>
     ${team(away, c.away, 'away')}${team(home, c.home, 'home')}
     <a class="upcoming-link" href="#/accuracy"><span>How accurate is it?</span><span class="gp">›</span></a>`;
+}
+
+// Claude's best bets (7 Dec 2026, Nate: "use the lines and suggest the best bets based on ladders"): picks made
+// by the nightly build from the bookmakers' ladders once a lineup is confirmed (docs/bets.js), settled after.
+const BET_CHANCE_KEY = 'betChance';
+const BET_UNITS = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: '3-pointers' };
+const money = (x) => `${x < 0 ? '−' : '+'}$${Math.abs(x).toFixed(2)}`;
+function betRow(g, b, withGame) {
+  const team = teamById(b.teamId);
+  const opp = teamById(b.teamId === g.homeId ? g.awayId : g.homeId);
+  const actual = g.final ? g.final.actual[b.id]?.[LADDER_STATS.indexOf(b.stat)] ?? null : undefined;
+  const res = actual === undefined ? null : settle(b, actual);
+  const mark = res === 'W' ? ' <b class="ok">✓</b>' : res === 'L' ? ' <b class="no">✗</b>' : res === 'V' ? ' <span class="tag">Void</span>' : '';
+  const got = res === null ? '' : res === 'V' ? " · didn't play" : ` · got ${actual}`;
+  const where = withGame ? ` · ${team.id === g.homeId ? 'vs' : '@'} ${esc(opp.code)} ${startText(g.start)}` : '';
+  return `<li><a href="#/game/${g.id}/player/${b.id}"><span class="name">${pill(team)} ${esc(b.name)}<span class="mins">${b.n}+ ${BET_UNITS[b.stat]}${mark} · projected ${one(b.proj)}${got}${where}</span></span><span class="bet-fig"><b>$${b.price.toFixed(2)}</b><small>${esc(b.book)}</small><small>Claude ${pct(b.chance)} · value +${Math.floor(b.value * 100)}%</small></span></a></li>`;
+}
+function betRecordCard() {
+  const r = data.betRecord;
+  if (!r?.season?.all?.bets) return '<section class="card"><h3 class="card-h">Claude\'s record</h3><p class="card-line">No settled bets yet. Each pick is scored after its game: $1 on every pick, at the price shown when it was made.</p></section>';
+  const line = (x) => { const settled = x.won + x.lost; return settled ? `${x.won} of ${settled} won (${pct(x.won / settled)}) · ${money(x.profit)} on $${settled} staked (${x.profit < 0 ? '−' : '+'}${Math.floor((Math.abs(x.profit) * 100) / settled)}%)` : 'none settled'; };
+  const bands = r.season.bands.filter((b) => b.won + b.lost).map((b) => `<li><span>Claude ${esc(b.label)}</span><span>${line(b)}</span></li>`).join('');
+  const stats = BET_STATS.filter((st) => r.season.stats[st].won + r.season.stats[st].lost).map((st) => `<li><span>${LADDER_NAMES[st]}</span><span>${line(r.season.stats[st])}</span></li>`).join('');
+  return `<section class="card"><h3 class="card-h">Claude's record · ${r.games} game${r.games === 1 ? '' : 's'}</h3><p class="card-line"><b>${line(r.season.all)}</b></p>
+    ${r.lastDay ? `<p class="card-small">Last day (${dateText(r.lastDate)}): ${line(r.lastDay)}</p>` : ''}<ul class="rec">${stats}${bands}</ul>
+    <p class="card-small">$1 on every pick at the price shown when it was made; voids (didn't play) left out.</p></section>`;
+}
+function betsPage(games) {
+  const min = Number(readStored(BET_CHANCE_KEY, ['0', '0.5', '0.8'], '0'));
+  const keep = (b) => b.chance >= min;
+  const rows = games.flatMap((g) => (g.bets ?? []).filter(keep).map((b) => ({ g, b }))).sort((x, y) => y.b.value - x.b.value);
+  const waiting = games.filter((g) => !lineupReady(g));
+  const earlier = (data.upcoming?.earlier ?? []).flatMap((g) => (g.bets ?? []).filter(keep).map((b) => ({ g, b })));
+  const sw = `<div class="switch three" role="group" aria-label="Chance"><button data-betchance="0" aria-pressed="${min === 0}">All picks</button><button data-betchance="0.5" aria-pressed="${min === 0.5}">Claude 50%+</button><button data-betchance="0.8" aria-pressed="${min === 0.8}">Claude 80%+</button></div>`;
+  const list = rows.length ? `<ul class="bet-list">${rows.map(({ g, b }) => betRow(g, b, true)).join('')}</ul>` : '<p class="message">No picks yet for today\'s games at this chance.</p>';
+  const wait = waiting.length ? `<p class="out-line">${waiting.length} game${waiting.length === 1 ? '' : 's'} still waiting for confirmed lineups; their picks appear then (from ${checkFrom(waiting[0])}).</p>` : '';
+  const done = earlier.length ? `<h2 class="group">Earlier games</h2><ul class="bet-list">${earlier.map(({ g, b }) => betRow(g, b, true)).join('')}</ul>` : '';
+  return `${betRecordCard()}${sw}${wait}${list}${done}
+    <p class="working">Picks come from the Australian bookmakers' ladders (e.g. 20+ points), taken when the lineup is confirmed. For each player projected ${BET_MINUTES}+ minutes, Claude's chance of reaching each rung (from his projection and how past results have landed) is set against the best price on offer: value = chance × price − 1, what $1 would return on average if Claude's chances are right. Each player and stat shows only his best-value rung, and only when it's at least ${Math.round(MIN_VALUE * 100)}% value and offered by ${MIN_BOOKS}+ bookmakers. Bookmakers' prices are sharp, so there are usually only a few picks a night; the record above shows how they've actually gone.</p>`;
+}
+function gameBetsCard(g) {
+  if (!g.bets) return '';
+  const rows = g.bets.slice(0, 8).map((b) => betRow(g, b, false)).join('');
+  return `<section class="card"><h3 class="card-h">Best bets</h3>${rows ? `<ul class="bet-list">${rows}</ul>` : '<p class="card-line">No ladder rung is good value tonight.</p>'}<p class="card-small">From the bookmakers' ladders at lineup confirmation. Value = Claude's chance × price − 1. More on the Upcoming games Best bets tab.</p></section>`;
 }
 
 const GAME_VIEW_KEY = 'gameView';
@@ -549,7 +597,7 @@ function ladderMatchup(g, away, home) {
     ${data.overRates ? goldList() : ''}
     ${data.overRates ? `${block(away, c.away)}${block(home, c.home)}` : '<p class="message">Over rates appear after the next nightly update.</p>'}
     <p class="working">For each player: tonight's ${LADDER_UNITS[stat]} projection (Proj) and 90%, 80%, 75%, 70%, 60% and 50% of it, and under each, how many of his games this season he went over that share of Claude's projection for that game (e.g. 15/18 = over it in 15 of 18 games). "Likely" is how often he's likely to go over from here: his record pulled toward the league's rate as if he'd played ${LIKELY_GAMES} more average games, because on past seasons a player's own record flattered him (a player at 85% went on to about 77%). Green = 90%+ of his games, yellow 80%+, red 70%+. Games counted: every finished game he played where Claude projected him 15+ minutes, using the projection saved before tip-off where there is one (from 24 Oct), otherwise one made from only the games before it. Players projected under ${MIN_LADDER_MINUTES} minutes and anyone ruled out are left off. Tap a name for his projection page.</p>`;
-  return `${startedNote}${lineupNote}${teamAveragesBox(away, home)}${scoreCard(g, away, home)}${changesCard(g, away, home)}
+  return `${startedNote}${lineupNote}${teamAveragesBox(away, home)}${scoreCard(g, away, home)}${changesCard(g, away, home)}${gameBetsCard(g)}
     ${viewSwitch}${view === 'players' ? playersView(g, away, home) : overs}`;
 }
 
@@ -582,13 +630,23 @@ function gamePlayerPage(g, p) {
   const at = side.teamId === g.homeId ? 'vs' : '@';
   const mins = Math.floor(p.min);
   const SCALE = { pts: 35, reb: 12, ast: 12 };
+  // The bookmakers' line under each bar: the line, Claude's chance he goes over it, and the best over / under prices.
+  const bookLine = (pr, s) => {
+    if (!pr) return '';
+    const c = chanceOverLine(p[s], s, pr.line);
+    const actual = g.final ? g.final.actual[p.id]?.[LADDER_STATS.indexOf(s)] : undefined;
+    const res = actual === undefined || actual === null ? '' : actual > pr.line ? ' · <b class="ok">went over ✓</b>' : ' · <b class="no">stayed under ✗</b>';
+    const price = (x, b) => (x ? `$${x.toFixed(2)} ${esc(b)}` : '—');
+    return `<p class="bookline"><span><b>Book ${pr.line}</b> (${pr.books} bookmaker${pr.books === 1 ? '' : 's'})${c === null ? '' : ` · Claude ${pct(c)} over`}${res}</span><span class="prices">Best over ${price(pr.over, pr.overBook)} · under ${price(pr.under, pr.underBook)}</span></p>`;
+  };
   const statRow = (s) => {
     const r = likelyRange(p[s], s);
-    const max = Math.max(SCALE[s], Math.ceil(((r?.[1] ?? p[s]) * 1.2) / 5) * 5);
+    const pr = propOf(g, p.id, s);
+    const max = Math.max(SCALE[s], Math.ceil((Math.max(r?.[1] ?? p[s], pr?.line ?? 0) * 1.2) / 5) * 5);
     const at100 = (x) => Math.min(100, (100 * x) / max);
     const band = r ? `<span class="band" style="left:${at100(r[0])}%;width:${Math.max(1, at100(r[1]) - at100(r[0]))}%"></span>` : '';
     return `<div class="prow"><p><span>${LONG[s]}</span><span><b>${one(p[s])}</b>${r ? ` <small>likely ${r[0]}–${r[1]}</small>` : ''}</span></p>
-      <div class="track">${band}<span class="mark" style="left:${at100(p[s])}%"></span></div><p class="ends"><span>0</span><span>${max}</span></p></div>`;
+      <div class="track">${band}${pr ? `<span class="bookmark" style="left:${at100(pr.line)}%"></span>` : ''}<span class="mark" style="left:${at100(p[s])}%"></span></div><p class="ends"><span>0</span><span>${max}</span></p>${bookLine(pr, s)}</div>`;
   };
   const why = [];
   const n = p.missed ?? 0;
@@ -610,7 +668,7 @@ function gamePlayerPage(g, p) {
   return `${bar(p.name, `#/game/${g.id}`, `${t.code} · ${roleTag(p)} · ${at} ${opp.code}, ${startText(g.start)}`)}${playerNav(g, p)}
     <section class="min-hero" style="${colours(t)}"><span><span class="mh-label">Projected minutes</span>${isBack(p) ? `<span class="tag back">Back from injury · missed ${n}</span>` : ''}</span><span class="pmin"><b>${mins}</b> MIN</span></section>
     <section class="card"><h3 class="card-h">Tonight's projection</h3>${['pts', 'reb', 'ast'].map(statRow).join('')}${got}
-      <p class="card-small">Likely = he lands inside the shaded band about half the time (learned nightly from every finished game).</p></section>
+      <p class="card-small">Likely = he lands inside the shaded band about half the time (learned nightly from every finished game).${Object.keys(g.props?.[p.id] ?? {}).length ? ' Grey line = the bookmakers\' line (the middle of the Australian bookmakers\' main lines, taken when the lineup was confirmed); "Claude N% over" = how often a player with this projection goes over it.' : ''}</p></section>
     <section class="card"><h3 class="card-h">Why ${mins} minutes?</h3><ol class="why">${why.map((x) => `<li>${x}</li>`).join('')}</ol></section>
     ${overs ? `<h2 class="group">Over rates</h2>${overs}` : ''}`;
 }
@@ -781,6 +839,8 @@ app.addEventListener('click', (e) => {
   if (ladderBtn) { store(LADDER_KEY, ladderBtn.dataset.ladder); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const gviewBtn = e.target.closest('[data-gview]');
   if (gviewBtn) { store(GAME_VIEW_KEY, gviewBtn.dataset.gview); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  const betBtn = e.target.closest('[data-betchance]');
+  if (betBtn) { store(BET_CHANCE_KEY, betBtn.dataset.betchance); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const orderBtn = e.target.closest('[data-order]');
   if (orderBtn) { store(ORDER_KEY, orderBtn.dataset.order); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const overBtn = e.target.closest('[data-over]');
