@@ -504,7 +504,7 @@ function ladderMatchup(g, away, home) {
     return `${teamAveragesBox(away, home)}<p class="message">Projections for this game appear once both lineups are confirmed. RotoWire's lineups are checked from ${checkFrom(g)} (30 minutes before tip-off), then every 5 minutes until both teams are confirmed. Then the projections are worked out again with the confirmed starters and who's out. Close and reopen the app after that time to see them.</p>`;
   }
   const stat = readStored(LADDER_KEY, LADDER_STATS, 'pts');
-  const view = readStored(GAME_VIEW_KEY, ['players', 'overs'], 'overs');
+  const view = readStored(GAME_VIEW_KEY, ['players', 'overs'], 'players');
   const order = readStored(ORDER_KEY, ['proj', 'min', 'games'], 'proj');
   const T = overTools(g, stat);
   // Gold list at the top (5 Dec 2026, Nate: "under the points, rebounds, assists, 3pm… the list of the players with the
