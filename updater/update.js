@@ -10,11 +10,11 @@ import {
 } from './espn.js';
 import { checkGame } from './checks.js';
 import { build, buildAppData, loadGames } from './build.js';
-import { projectGame } from './model.js';
+import { blendMarket, projectGame } from './model.js';
 import { loadPriors } from './priors.js';
 import { readLineup } from './lineups.js';
 import { snapshot } from './results.js';
-import { fetchEventProps, findEvent, hasKey, listEvents, summarise, summariseLadders } from './odds.js';
+import { fetchEventProps, findEvent, hasKey, listEvents, marketMedians, summarise, summariseLadders } from './odds.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const config = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
@@ -119,8 +119,6 @@ async function main() {
     if (lineup?.confirmed) extras.lineups = { [g.homeId]: lineup.home, [g.awayId]: lineup.away };
     g.claude = projectGame(allGames, g, { extras, prior, rosters, positions });
     g.lineup = lineup?.confirmed ? { confirmed: true, at: lineup.confirmedAt } : { confirmed: false };
-    writeJson(path.join(DATA_DIR, 'projections', config.season, `${g.id}.json`),
-      snapshot(g, g.claude, appTeams, new Date().toISOString()));
   }
 
   // Bookmakers' player lines (7 Dec 2026): fetched once per game, after its lineup is confirmed (The Odds API,
@@ -130,7 +128,7 @@ async function main() {
     const file = path.join(DATA_DIR, 'odds', config.season, `${g.id}.json`);
     const saved = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
     const fresh = saved && (!g.lineup.confirmed || saved.at >= (g.lineup.at ?? ''));
-    const useSaved = () => { if (saved) { g.props = saved.props; if (saved.ladders) g.ladders = saved.ladders; } };
+    const useSaved = () => { if (saved) { g.props = saved.props; g.market = saved.market; } };
     if (fresh || !g.lineup.confirmed || !hasKey()) { useSaved(); continue; }
     try {
       events ??= await listEvents();
@@ -140,13 +138,28 @@ async function main() {
       const { json, remaining } = await fetchEventProps(ev.id);
       const players = [...g.claude.home.players, ...g.claude.away.players].map(({ id, name: n }) => ({ id, name: n }));
       g.props = summarise(json, players);
-      g.ladders = summariseLadders(json, players);
-      writeJson(file, { at: new Date().toISOString(), eventId: ev.id, props: g.props, ladders: g.ladders });
+      g.market = marketMedians(json, players);
+      writeJson(file, { at: new Date().toISOString(), eventId: ev.id, props: g.props, market: g.market, ladders: summariseLadders(json, players) });
       console.log(`Bookmaker lines for ${g.id}: ${Object.keys(g.props).length} players (${remaining} credits left)`);
     } catch (err) {
       console.log(`Bookmaker lines skipped for ${g.id}: ${err.message}`);
       useSaved();
     }
+  }
+
+  // The bookmakers' figures mixed into the projections (8 Dec 2026, MODEL.marketBlend): each player's 50/50
+  // point from the ladders, or the middle of the main lines for files saved before ladders' points were kept.
+  // Then both formulas' projections are saved per game, to be scored once the game is played.
+  for (const g of upcoming) {
+    if (g.lineup.confirmed && (g.market || g.props)) {
+      const market = {};
+      for (const [id, stats] of Object.entries(g.props ?? {})) for (const [stat, pr] of Object.entries(stats)) if (pr.books >= 2) (market[id] ??= {})[stat] = pr.line;
+      for (const [id, stats] of Object.entries(g.market ?? {})) Object.assign((market[id] ??= {}), stats);
+      blendMarket(g.claude, market);
+    }
+    delete g.market;
+    writeJson(path.join(DATA_DIR, 'projections', config.season, `${g.id}.json`),
+      snapshot(g, g.claude, appTeams, new Date().toISOString()));
   }
 
   // Today's (US date) games that haven't started, for the Upcoming games screen. Games that started in the

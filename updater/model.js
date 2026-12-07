@@ -387,6 +387,24 @@ export function projectPlayers(games, teamId, {
 // The whole projection for one upcoming game.
 //   extras: { line: { spread, overUnder } | null, injuries: { teamId: { playerId: status } },
 //             lineups: { teamId: { starters: [playerId], out: [playerId] } } (optional, confirmed before tip-off) }
+// Mix the bookmakers' figures into a projectGame() result (MODEL.marketBlend), in place. market:
+// { playerId: { pts, reb, ast, tpm } } (the 50/50 points from updater/odds.js). Each changed player keeps his
+// formula-only figures as `own`. Team scores are left as they are.
+export function blendMarket(claude, market) {
+  for (const side of [claude?.home, claude?.away]) {
+    for (const p of side?.players ?? []) {
+      const m = market?.[p.id];
+      if (!m) continue;
+      for (const [stat, w] of Object.entries(MODEL.marketBlend)) {
+        if (!Number.isFinite(m[stat]) || !Number.isFinite(p[stat])) continue;
+        (p.own ??= {})[stat] = p[stat];
+        p[stat] = (1 - w) * p[stat] + w * m[stat];
+      }
+    }
+  }
+  return claude;
+}
+
 export function projectGame(games, game, { extras = {}, prior = {}, rosters = {}, positions = {}, before = null } = {}) {
   const ratings = teamRatings(games, before);
   const rates = leagueRates(games, before);

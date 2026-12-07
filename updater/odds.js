@@ -115,3 +115,35 @@ export function summariseLadders(event, players) {
   return Object.fromEntries(Object.entries(rungs).map(([id, stats]) => [id, Object.fromEntries(Object.entries(stats).map(([stat, byN]) => [stat,
     Object.values(byN).sort((a, b) => a.n - b.n).map(({ n, price, book, bookSet }) => ({ n, price, book, books: bookSet.size }))]))]));
 }
+
+// Each player's 50/50 point per stat from the ladders (8 Dec 2026): at every line, the middle bookmaker's
+// chance (1 ÷ price); the point where that chance crosses 50%, found between the two lines either side of it.
+// Needs 2+ bookmakers at some line. { playerId: { stat: number } }.
+export function marketMedians(event, players) {
+  const at = {};
+  for (const b of event.bookmakers ?? []) {
+    for (const m of b.markets ?? []) {
+      const stat = ALT_MARKETS[m.key];
+      if (!stat) continue;
+      for (const o of m.outcomes ?? []) {
+        if (o.name !== 'Over' || !Number.isFinite(o.point) || !Number.isFinite(o.price) || o.price <= 1 || !o.description) continue;
+        const p = matchPlayer(o.description, players);
+        if (!p) continue;
+        (((at[p.id] ??= {})[stat] ??= {})[o.point] ??= []).push(1 / o.price);
+      }
+    }
+  }
+  const out = {};
+  for (const [id, stats] of Object.entries(at)) {
+    for (const [stat, byLine] of Object.entries(stats)) {
+      const lines = Object.entries(byLine).map(([x, cs]) => [Number(x), [...cs].sort((a, b) => a - b)[cs.length >> 1], cs.length]).sort((a, b) => a[0] - b[0]);
+      if (Math.max(...lines.map((l) => l[2])) < 2) continue;
+      for (let i = 0; i + 1 < lines.length; i++) {
+        const [x0, c0] = lines[i];
+        const [x1, c1] = lines[i + 1];
+        if (c0 >= 0.5 && c1 < 0.5) { (out[id] ??= {})[stat] = x0 + ((x1 - x0) * (c0 - 0.5)) / (c0 - c1); break; }
+      }
+    }
+  }
+  return out;
+}

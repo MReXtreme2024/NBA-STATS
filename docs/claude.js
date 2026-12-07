@@ -4,6 +4,10 @@
 // Ordinary decimals (exempt from the whole-number rules in calc.js).
 
 export const MODEL = {
+  // Bookmakers' figures mixed into each player's projection once his game's lineup is confirmed (8 Dec 2026, Nate
+  // approved): the share given to the point the Australian bookmakers' ladders make him 50/50 to reach. Tested on
+  // 23 Nov–6 Dec (88 games): misses PTS −5%, REB −2 to −3%, AST −3 to −4%, 3PM about 0, in both weeks.
+  marketBlend: { pts: 0.75, reb: 0.6, ast: 0.75, tpm: 0.4 },
   shrinkGames: 8, // team ratings: league average counts as this many games
   recency: 0.7, // each older game counts this much of the next newer one (19 Nov 2026: 0.85 → 0.7, Nate approved)
   priorMinuteGames: 0.2, // last season's minutes count as this many games (19 Nov 2026: 3 → 1; 3 Dec 2026: 1 → 0.2 with minutesRecency)
