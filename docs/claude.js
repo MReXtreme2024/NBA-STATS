@@ -153,7 +153,7 @@ export function allocate(team, lineup = null, { all = false, positionRates = nul
     }
     const status = confirmedLineup ? '' : c.status; // a lineup replaces the injury report
     const starter = role ? role === 'confirmed' || role === 'projected' : c.starter;
-    out.push({ id: c.id, name: c.name, status, role, starter, min: minWhenPlaying * playRate, rate });
+    out.push({ id: c.id, name: c.name, status, role, starter, missed: c.missed ?? 0, min: minWhenPlaying * playRate, rate });
   }
 
   // Share the team's 240 minutes among the available players (absorbs injured players' minutes), capped.
@@ -195,7 +195,7 @@ export function allocate(team, lineup = null, { all = false, positionRates = nul
   return {
     players: out
       .filter((p) => all || p.min >= MODEL.showMinutes)
-      .map(({ id, name, status, role, starter, min, pts, reb, ast, tpm }) => ({ id, name, status, role, starter, min, pts, reb, ast, tpm }))
+      .map(({ id, name, status, role, starter, missed, min, pts, reb, ast, tpm }) => ({ id, name, status, role, starter, missed, min, pts, reb, ast, tpm }))
       .sort((x, y) => y.pts - x.pts),
     out: injured,
   };

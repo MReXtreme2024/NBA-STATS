@@ -364,6 +364,7 @@ export function prepareTeam(games, teamId, { injuries = {}, prior = {}, rates, b
       // Not rounded (7 Dec 2026): rounding old weights to 0 wiped out returning players' minutes.
       wMin: pl.wMin, w: pl.w, startMin: pl.startMin, startW: pl.startW,
       benchMin: pl.benchMin, benchW: pl.benchW, roleMin: pl.roleMin, roleW: pl.roleW,
+      missed: pl.shift, // team games in a row he'd missed before this one ("Back from injury" on game pages)
       priorMin: pr?.min ?? 0, kMin: pr ? MODEL.priorMinuteGames : 0, rate,
       ...(without[pl.id] ? { without: without[pl.id] } : {}),
       ...(pRatings?.[pl.id] ? { rating: { off: pRatings[pl.id].off, def: pRatings[pl.id].def } } : {}),

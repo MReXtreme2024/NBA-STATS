@@ -1,4 +1,6 @@
 import { MODES, cut, hundredths, playerStat, show, teamAverage, working } from './calc.js';
+import { chanceOver } from './slips.js';
+import { MODEL } from './claude.js';
 import { LADDER_STATS, LIKELY_GAMES, MIN_LADDER_MINUTES, OVER_LEVELS, leagueOverRates, likelyRate, overLine } from './ladders.js';
 
 const app = document.getElementById('app');
@@ -284,7 +286,8 @@ function upcomingPage() {
     : '<p class="message">No upcoming games right now. The list refreshes with each nightly update.</p>';
   const results = data.results?.games
     ? `<a class="upcoming-link" href="#/results"><span>How did the projections go?</span><span class="gp">${data.results.games} games scored ›</span></a>` : '';
-  return `${bar('Upcoming games', '#/', 'Melbourne times · tap a game for over rates')}${viewTabs(view)}${shown}${results}`;
+  const accuracy = '<a class="upcoming-link" href="#/accuracy"><span>How accurate is it?</span><span class="gp">new minutes model ›</span></a>';
+  return `${bar('Upcoming games', '#/', 'Melbourne times · tap a game for over rates')}${viewTabs(view)}${shown}${results}${accuracy}`;
 }
 
 // Over rates (2 Dec 2026, Nate's request, replacing the ladders): for each player projected 15+ minutes, how many
@@ -387,20 +390,8 @@ function differences(games) {
 
 // A game's over rates: team averages, projected scores, then each team's players with, for the chosen stat, his
 // projection and 90% … 50% of it for tonight, and how many of his past games he went over each.
-function ladderMatchup(g, away, home) {
-  const c = g.claude;
-  if (!c) return '<p class="message">Claude\'s projections aren\'t ready for this game yet. They appear after the next nightly update.</p>';
-  if (!lineupReady(g)) {
-    return `${teamAveragesBox(away, home)}<p class="message">Projections for this game appear once both lineups are confirmed. RotoWire's lineups are checked from ${checkFrom(g)} (30 minutes before tip-off), then every 5 minutes until both teams are confirmed. Then the projections are worked out again with the confirmed starters and who's out. Close and reopen the app after that time to see them.</p>`;
-  }
-  const stat = readStored(LADDER_KEY, LADDER_STATS, 'pts');
-  const scoreBox = (t, side) => {
-    const parts = [`Stats model ${one(side.model)}`];
-    if (side.market !== null) parts.push(`Betting market ${one(side.market)}`);
-    return `<div class="panel" style="${colours(t)}"><p>${esc(t.code)} projected</p><h2 class="big">${one(side.score)}</h2><p class="small">${parts.join(' · ')}</p></div>`;
-  };
-  const outLine = (t, side) => (side.out.length ? `<p class="out-line"><b>${esc(t.code)} out:</b> ${side.out.map((o) => esc(o.name)).join(', ')}</p>` : '');
-  const order = readStored(ORDER_KEY, ['proj', 'min', 'games'], 'proj');
+// Over-rate helpers for one game and stat, shared by the game page and the player page.
+function overTools(g, stat) {
   const k = LADDER_STATS.indexOf(stat);
   const actualOf = (id) => (g.final ? g.final.actual[id]?.[k] ?? null : null);
   // Gold (5 Dec 2026, Nate: "the gold in your projection box only… the highest % a player in a team has cleared that
@@ -414,50 +405,132 @@ function ladderMatchup(g, away, home) {
   // The Avg box's number: the seven whole-number figures added up ÷ 7, decimals dropped.
   const avgOf = (p) => Math.floor(OVER_LEVELS.reduce((t, lv) => t + overLine(lv, p[stat]), 0) / OVER_LEVELS.length);
   const teamBestLikely = (side) => Math.max(-1, ...overPlayers(side).filter(goldable).map(likelyPct));
+  // One player's 8-box grid. Gold on the likely number too (5 Dec 2026, Nate: "the highest likely percentage ONLY
+  // the percentage not the word likely"): Proj column, each team's highest likely rate among the same players.
+  const grid = (p, side) => {
+    const best = teamBest(side);
+    const bestLikely = teamBestLikely(side);
+    const r = overOf(p.id, stat);
+    const n = r?.[0] ?? 0;
+    const actual = actualOf(p.id);
+    const cells = OVER_LEVELS.map((lv, i) => {
+      const line = overLine(lv, p[stat]); // whole number; reaching it counts as over
+      const mark = actual === null ? '' : actual >= line ? ' ✓' : ' ✗';
+      const res = actual === null ? '' : actual >= line ? ' hit' : ' miss';
+      const gold = i === 0 && goldable(p) && rawPct(r) === best ? ' gold' : '';
+      const lkGold = i === 0 && goldable(p) && likelyPct(p) === bestLikely ? ' gold' : '';
+      return `<span class="cell${rateClass(r?.[i + 1] ?? 0, n)}${res}${gold}"><span class="lv">${levelName(lv)}</span><b>${line}${mark}</b><span class="cnt">${n ? `${r[i + 1]}/${n}` : '—'}</span>${n ? `<span class="pc">${pct(r[i + 1] / n)}</span>` : ''}<span class="lk">likely <span class="lkn${lkGold}">${pct(likelyOf(r, stat, i))}</span></span></span>`;
+    }).join('');
+    // Average box (5 Dec 2026, Nate: "15 + 13 + 12 + 11 + 10 + 9 + 7 = 77, then 77 / 7 = 11… just the number").
+    const avg = avgOf(p);
+    const avgMark = actual === null ? '' : actual >= avg ? ' ✓' : ' ✗';
+    const avgCell = `<span class="cell avg${actual === null ? '' : actual >= avg ? ' hit' : ' miss'}"><span class="lv">Avg</span><b>${avg}${avgMark}</b></span>`;
+    return `<div class="over-grid">${cells}${avgCell}</div>`;
+  };
+  return { actualOf, rawPct, goldable, teamBest, teamBestLikely, likelyPct, avgOf, grid };
+}
+
+// "Back from injury" (7 Dec 2026, Nate's laptop designs): a player who missed the team's last 3+ games before this one.
+const BACK_GAMES = 3;
+const isBack = (p) => (p.missed ?? 0) >= BACK_GAMES;
+const backTag = (p) => (isBack(p) ? ` <span class="tag back">Back from injury · missed ${p.missed}</span>` : '');
+const roleTag = (p) => (p.starter ? 'Starter' : 'Bench');
+const sideOf = (g, teamId) => (g.claude?.home.teamId === teamId ? g.claude.home : g.claude?.away);
+
+// The middle half of where his result lands ("likely 11–21"): from the nightly calibration, the highest figure he
+// reaches at least 75% of the time and the lowest he stays at or under 75% of the time. null before calibration.
+function likelyRange(mu, stat) {
+  const cal = data.calibration?.[stat];
+  if (!cal?.shape?.length) return null;
+  let lo = 0;
+  while (lo < 200 && chanceOver(mu, lo, cal) >= 0.75) lo++; // chanceOver(mu, n) = chance of n + 1 or more
+  let hi = 0;
+  while (hi < 200 && chanceOver(mu, hi, cal) > 0.25) hi++;
+  return [lo, Math.max(lo, hi)];
+}
+const rangeText = (mu, stat) => { const r = likelyRange(mu, stat); return r ? `${r[0]}–${r[1]}` : ''; };
+
+// Projected score card: both teams' scores (whole numbers), the total and the margin, with the betting line.
+function scoreCard(g, away, home) {
+  const c = g.claude;
+  const a = Math.floor(c.away.score);
+  const h = Math.floor(c.home.score);
+  const line = c.line;
+  const book = Number.isFinite(line?.overUnder) && Number.isFinite(line?.spread);
+  const fav = (x) => (x > 0 ? home.code : x < 0 ? away.code : null);
+  const margin = h === a ? 'Level' : `${esc(fav(h - a))} by ${Math.abs(h - a)}`;
+  const bookMargin = !book ? '' : line.spread === 0 ? ' (book even)' : ` (book ${esc(line.spread < 0 ? home.code : away.code)} −${Math.abs(line.spread)})`;
+  const box = (t, side, v) => `<div class="score-box" style="${colours(t)}"><span>${esc(t.code)} · ${side}</span><b>${v}</b></div>`;
+  const parts = [`Stats model ${one(c.away.model)} – ${one(c.home.model)}`];
+  if (c.away.market !== null) parts.push(`betting market ${one(c.away.market)} – ${one(c.home.market)}`);
+  return `<section class="card"><h3 class="card-h">Projected score</h3>
+    <div class="score-pair">${box(away, 'away', a)}${box(home, 'home', h)}</div>
+    <p class="card-line">Total ${a + h}${book ? ` (book ${line.overUnder})` : ''} · ${margin}${bookMargin}</p>
+    <p class="card-small">${parts.join(' · ')}</p></section>`;
+}
+
+// Changes tonight: players back from injury, and who's out.
+function changesCard(g, away, home) {
+  const c = g.claude;
+  const back = [[away, c.away], [home, c.home]].flatMap(([t, side]) => side.players.filter(isBack).map((p) => `<span class="chip back">Back: ${esc(p.name)} · ${esc(t.code)} · missed ${p.missed}</span>`));
+  const outs = [[away, c.away], [home, c.home]].filter(([, side]) => side.out.length).map(([t, side]) => `<span class="chip">Out ${esc(t.code)}: ${side.out.map((o) => esc(o.name)).join(', ')}</span>`);
+  const chips = [...back, ...outs];
+  return chips.length ? `<section class="card"><h3 class="card-h">Changes tonight</h3><div class="chips">${chips.join('')}</div></section>` : '';
+}
+
+// Players view (7 Dec 2026): each team's players projected 15+ minutes, by projected minutes, with PTS/REB/AST and
+// the likely range; tapping one opens his projection page.
+function playersView(g, away, home) {
+  const c = g.claude;
+  const team = (t, side, where) => {
+    const cards = overPlayers(side).sort((x, y) => y.min - x.min || y.pts - x.pts).map((p) => {
+      const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small><b>${one(p[s])}</b><span class="rng">${rangeText(p[s], s)}</span></span>`;
+      const actual = g.final ? g.final.actual[p.id] : undefined;
+      const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast</p>` : '<p class="pgot">Didn\'t play</p>';
+      return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${esc(p.name)}<span class="prole">${roleTag(p)}${tagOf(p)}${backTag(p)}</span></span><span class="pmin"><b>${Math.floor(p.min)}</b> MIN</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${got}</a>`;
+    }).join('');
+    return `<section class="team-card"><h3 class="team-head" style="${colours(t)}"><span>${esc(t.name)}</span><small>${where} · ${Math.floor(side.score)}</small></h3>${cards || '<p class="none">No players projected 15+ minutes</p>'}</section>`;
+  };
+  return `<p class="legend"><span>Big number = projected minutes</span><span>Grey = likely range (middle half)</span></p>
+    ${team(away, c.away, 'away')}${team(home, c.home, 'home')}
+    <a class="upcoming-link" href="#/accuracy"><span>How accurate is it?</span><span class="gp">›</span></a>`;
+}
+
+const GAME_VIEW_KEY = 'gameView';
+function ladderMatchup(g, away, home) {
+  const c = g.claude;
+  if (!c) return '<p class="message">Claude\'s projections aren\'t ready for this game yet. They appear after the next nightly update.</p>';
+  if (!lineupReady(g)) {
+    return `${teamAveragesBox(away, home)}<p class="message">Projections for this game appear once both lineups are confirmed. RotoWire's lineups are checked from ${checkFrom(g)} (30 minutes before tip-off), then every 5 minutes until both teams are confirmed. Then the projections are worked out again with the confirmed starters and who's out. Close and reopen the app after that time to see them.</p>`;
+  }
+  const stat = readStored(LADDER_KEY, LADDER_STATS, 'pts');
+  const view = readStored(GAME_VIEW_KEY, ['players', 'overs'], 'overs');
+  const order = readStored(ORDER_KEY, ['proj', 'min', 'games'], 'proj');
+  const T = overTools(g, stat);
   // Gold list at the top (5 Dec 2026, Nate: "under the points, rebounds, assists, 3pm… the list of the players with the
   // gold highlight"): each team's players with a gold Proj box, their figure, record and likely rate.
   const goldList = () => {
     const rows = [[away, c.away], [home, c.home]].flatMap(([t, side]) => {
-      const best = teamBest(side);
-      const bestLk = teamBestLikely(side);
-      return overPlayers(side).filter(goldable).filter((p) => rawPct(overOf(p.id, stat)) === best || likelyPct(p) === bestLk).map((p) => {
+      const best = T.teamBest(side);
+      const bestLk = T.teamBestLikely(side);
+      return overPlayers(side).filter(T.goldable).filter((p) => T.rawPct(overOf(p.id, stat)) === best || T.likelyPct(p) === bestLk).map((p) => {
         const r = overOf(p.id, stat);
-        const isRaw = rawPct(r) === best;
-        const isLk = likelyPct(p) === bestLk;
-        const actual = actualOf(p.id);
+        const isRaw = T.rawPct(r) === best;
+        const isLk = T.likelyPct(p) === bestLk;
+        const actual = T.actualOf(p.id);
         const line = overLine(1, p[stat]);
         const mark = actual === null ? '' : actual >= line ? ' ✓' : ' ✗';
-        return `<li>${pill(t)} <span class="gname">${esc(p.name)}</span><span class="gfig">${line}+ ${LADDER_UNITS[stat]} <span class="gavg">(${avgOf(p)} avg)</span>${mark}</span>${g.final ? `<span class="ggot">${actual === null ? "Didn't play" : `Got ${actual} ${LADDER_UNITS[stat]}`}</span>` : ''}<span class="gstat"><span class="${isRaw ? 'gpct' : ''}">${r[1]}/${r[0]} · ${rawPct(r)}%</span> · likely <span class="${isLk ? 'gpct' : ''}">${likelyPct(p)}%</span></span></li>`;
+        return `<li>${pill(t)} <span class="gname">${esc(p.name)}</span><span class="gfig">${line}+ ${LADDER_UNITS[stat]} <span class="gavg">(${T.avgOf(p)} avg)</span>${mark}</span>${g.final ? `<span class="ggot">${actual === null ? "Didn't play" : `Got ${actual} ${LADDER_UNITS[stat]}`}</span>` : ''}<span class="gstat"><span class="${isRaw ? 'gpct' : ''}">${r[1]}/${r[0]} · ${T.rawPct(r)}%</span> · likely <span class="${isLk ? 'gpct' : ''}">${T.likelyPct(p)}%</span></span></li>`;
       });
     }).join('');
     return rows ? `<section class="stat gold-list"><h3>Gold · ${LADDER_NAMES[stat]}</h3><ul>${rows}</ul><p class="working">Highest cleared % and highest likely % on the projection in each team (players projected ${({ pts: '10+ points', reb: '6+ rebounds', ast: '4+ assists', tpm: '2+ 3-pointers' })[stat]}).</p></section>` : '';
   };
   const block = (t, side) => {
-    // Confirmed starters first, then the bench under its own heading (2 Dec 2026, Nate's request).
-    const best = teamBest(side);
-    // Gold on the likely number too (5 Dec 2026, Nate: "the highest likely percentage ONLY the percentage not the word
-    // likely"): Proj column, each team's highest likely rate among the same players; ties all gold.
-    const bestLikely = teamBestLikely(side);
     const row = (p) => {
-      const r = overOf(p.id, stat);
-      const n = r?.[0] ?? 0;
-      const actual = actualOf(p.id);
+      const n = overOf(p.id, stat)?.[0] ?? 0;
+      const actual = T.actualOf(p.id);
       const got = !g.final ? '' : actual === null ? ' · didn\'t play' : ` · <b>got ${actual}</b>`;
-      const cells = OVER_LEVELS.map((lv, i) => {
-        const line = overLine(lv, p[stat]); // whole number; reaching it counts as over
-        const mark = actual === null ? '' : actual >= line ? ' ✓' : ' ✗';
-        const res = actual === null ? '' : actual >= line ? ' hit' : ' miss';
-        const gold = i === 0 && goldable(p) && rawPct(r) === best ? ' gold' : '';
-        const lkGold = i === 0 && goldable(p) && likelyPct(p) === bestLikely ? ' gold' : '';
-        return `<span class="cell${rateClass(r?.[i + 1] ?? 0, n)}${res}${gold}"><span class="lv">${levelName(lv)}</span><b>${line}${mark}</b><span class="cnt">${n ? `${r[i + 1]}/${n}` : '—'}</span>${n ? `<span class="pc">${pct(r[i + 1] / n)}</span>` : ''}<span class="lk">likely <span class="lkn${lkGold}">${pct(likelyOf(r, stat, i))}</span></span></span>`;
-      }).join('');
-      // Average box (5 Dec 2026, Nate: "15 + 13 + 12 + 11 + 10 + 9 + 7 = 77, then 77 / 7 = 11… just the number"):
-      // the seven whole-number figures added up and divided by 7, decimals dropped.
-      const figs = OVER_LEVELS.map((lv) => overLine(lv, p[stat]));
-      const avg = Math.floor(figs.reduce((t, x) => t + x, 0) / figs.length);
-      const avgMark = actual === null ? '' : actual >= avg ? ' ✓' : ' ✗';
-      const avgCell = `<span class="cell avg${actual === null ? '' : actual >= avg ? ' hit' : ' miss'}"><span class="lv">Avg</span><b>${avg}${avgMark}</b></span>`;
-      return `<div class="over-row"><p class="who">${esc(p.name)}${tagOf(p)}${p.starter ? '' : ' <span class="tag">Bench</span>'}<span class="mins">${Math.floor(p.min)} min · ${n} game${n === 1 ? '' : 's'} counted${got}</span></p><div class="over-grid">${cells}${avgCell}</div></div>`;
+      return `<div class="over-row"><p class="who"><a href="#/game/${g.id}/player/${p.id}">${esc(p.name)}</a>${tagOf(p)}${p.starter ? '' : ' <span class="tag">Bench</span>'}${backTag(p)}<span class="mins">${Math.floor(p.min)} min · ${n} game${n === 1 ? '' : 's'} counted${got}</span></p>${T.grid(p, side)}</div>`;
     };
     const games = (p) => overOf(p.id, stat)?.[0] ?? 0;
     const sorted = overPlayers(side).sort((a, b) => (order === 'min' ? b.min - a.min || b[stat] - a[stat] : order === 'games' ? games(b) - games(a) || b[stat] - a[stat] : b[stat] - a[stat] || b.min - a.min) || a.name.localeCompare(b.name));
@@ -470,13 +543,83 @@ function ladderMatchup(g, away, home) {
   const startedNote = !g.started ? '' : g.final
     ? `<p class="out-line"><b>Final: ${esc(away.code)} ${g.final.score[g.awayId]} – ${esc(home.code)} ${g.final.score[g.homeId]}.</b> Figures are from Claude's projection before tip-off: ✓ = he went over it, ✗ = he didn't.</p>`
     : '<p class="out-line"><b>This game has started.</b> Figures are from Claude\'s projection before tip-off; each is ticked or crossed once the result is in (after the next update).</p>';
-  return `${startedNote}${lineupNote}${teamAveragesBox(away, home)}<section class="matchup">${scoreBox(away, c.away)}${scoreBox(home, c.home)}</section>
-    ${outLine(away, c.away)}${outLine(home, c.home)}
-    ${ladderStatButtons(stat)}
+  const viewSwitch = `<div class="switch" role="group" aria-label="View"><button data-gview="players" aria-pressed="${view === 'players'}">Players</button><button data-gview="overs" aria-pressed="${view === 'overs'}">Over rates</button></div>`;
+  const overs = `${ladderStatButtons(stat)}
     <div class="switch three" role="group" aria-label="Order"><button data-order="proj" aria-pressed="${order === 'proj'}">Highest projection</button><button data-order="min" aria-pressed="${order === 'min'}">Projected minutes</button><button data-order="games" aria-pressed="${order === 'games'}">Most games counted</button></div>
     ${data.overRates ? goldList() : ''}
     ${data.overRates ? `${block(away, c.away)}${block(home, c.home)}` : '<p class="message">Over rates appear after the next nightly update.</p>'}
-    <p class="working">For each player: tonight's ${LADDER_UNITS[stat]} projection (Proj) and 90%, 80%, 75%, 70%, 60% and 50% of it, and under each, how many of his games this season he went over that share of Claude's projection for that game (e.g. 15/18 = over it in 15 of 18 games). "Likely" is how often he's likely to go over from here: his record pulled toward the league's rate as if he'd played ${LIKELY_GAMES} more average games, because on past seasons a player's own record flattered him (a player at 85% went on to about 77%). Green = 90%+ of his games, yellow 80%+, red 70%+. Games counted: every finished game he played where Claude projected him 15+ minutes, using the projection saved before tip-off where there is one (from 24 Oct), otherwise one made from only the games before it. Players projected under ${MIN_LADDER_MINUTES} minutes and anyone ruled out are left off.</p>`;
+    <p class="working">For each player: tonight's ${LADDER_UNITS[stat]} projection (Proj) and 90%, 80%, 75%, 70%, 60% and 50% of it, and under each, how many of his games this season he went over that share of Claude's projection for that game (e.g. 15/18 = over it in 15 of 18 games). "Likely" is how often he's likely to go over from here: his record pulled toward the league's rate as if he'd played ${LIKELY_GAMES} more average games, because on past seasons a player's own record flattered him (a player at 85% went on to about 77%). Green = 90%+ of his games, yellow 80%+, red 70%+. Games counted: every finished game he played where Claude projected him 15+ minutes, using the projection saved before tip-off where there is one (from 24 Oct), otherwise one made from only the games before it. Players projected under ${MIN_LADDER_MINUTES} minutes and anyone ruled out are left off. Tap a name for his projection page.</p>`;
+  return `${startedNote}${lineupNote}${teamAveragesBox(away, home)}${scoreCard(g, away, home)}${changesCard(g, away, home)}
+    ${viewSwitch}${view === 'players' ? playersView(g, away, home) : overs}`;
+}
+
+// A player's projection page (7 Dec 2026, Nate's laptop designs): projected minutes, PTS/REB/AST with the likely
+// range on a bar, why he gets those minutes, then his over-rate grids for all four stats.
+function gamePlayerPage(g, p) {
+  const side = g.claude.home.players.some((x) => x.id === p.id) ? g.claude.home : g.claude.away;
+  const t = teamById(side.teamId);
+  const opp = teamById(side.teamId === g.homeId ? g.awayId : g.homeId);
+  const at = side.teamId === g.homeId ? 'vs' : '@';
+  const mins = Math.floor(p.min);
+  const SCALE = { pts: 35, reb: 12, ast: 12 };
+  const statRow = (s) => {
+    const r = likelyRange(p[s], s);
+    const max = Math.max(SCALE[s], Math.ceil(((r?.[1] ?? p[s]) * 1.2) / 5) * 5);
+    const at100 = (x) => Math.min(100, (100 * x) / max);
+    const band = r ? `<span class="band" style="left:${at100(r[0])}%;width:${Math.max(1, at100(r[1]) - at100(r[0]))}%"></span>` : '';
+    return `<div class="prow"><p><span>${LONG[s]}</span><span><b>${one(p[s])}</b>${r ? ` <small>likely ${r[0]}–${r[1]}</small>` : ''}</span></p>
+      <div class="track">${band}<span class="mark" style="left:${at100(p[s])}%"></span></div><p class="ends"><span>0</span><span>${max}</span></p></div>`;
+  };
+  const why = [];
+  const n = p.missed ?? 0;
+  if (isBack(p)) why.push(`Based on his own last games before he missed ${n}, not the team's last ${n} games without him.`);
+  else if (n > 0) why.push(`Based on his own recent games (he missed the team's last ${n === 1 ? 'game' : `${n} games`}).`);
+  else why.push(`Based on his recent games for ${esc(t.name)}.`);
+  why.push(`Recent games count most, but older ones still count (each game back counts ${MODEL.minutesRecency} of the one after it).`);
+  if (p.role === 'confirmed') why.push('Confirmed starter, so he gets a starter\'s share. The other players\' minutes are scaled so the team adds up to 240.');
+  else if (p.starter) why.push('Expected starter, from his recent games. The team\'s minutes are scaled to add up to 240.');
+  else why.push('Coming off the bench, so his minutes come mostly from his bench games. The team\'s minutes are scaled to add up to 240.');
+  if (p.status) why.push(`Listed ${esc(p.status === 'Day-To-Day' ? 'game-time decision' : p.status)} on the injury report.`);
+  const overs = !data.overRates ? '' : LADDER_STATS.map((s) => {
+    const r = overOf(p.id, s);
+    const nG = r?.[0] ?? 0;
+    return `<section class="stat"><h3>${LADDER_NAMES[s]} <span class="proj">· ${nG} game${nG === 1 ? '' : 's'} counted</span></h3>${overTools(g, s).grid(p, side)}</section>`;
+  }).join('');
+  const actual = g.final ? g.final.actual[p.id] : undefined;
+  const got = !g.final ? '' : `<p class="card-line">${actual ? `Got ${actual[0]} points, ${actual[1]} rebounds, ${actual[2]} assists, ${actual[3]} 3-pointers.` : 'Didn\'t play.'}</p>`;
+  return `${bar(p.name, `#/game/${g.id}`, `${t.code} · ${roleTag(p)} · ${at} ${opp.code}, ${startText(g.start)}`)}
+    <section class="min-hero" style="${colours(t)}"><span><span class="mh-label">Projected minutes</span>${isBack(p) ? `<span class="tag back">Back from injury · missed ${n}</span>` : ''}</span><span class="pmin"><b>${mins}</b> MIN</span></section>
+    <section class="card"><h3 class="card-h">Tonight's projection</h3>${['pts', 'reb', 'ast'].map(statRow).join('')}${got}
+      <p class="card-small">Likely = he lands inside the shaded band about half the time (learned nightly from every finished game).</p></section>
+    <section class="card"><h3 class="card-h">Why ${mins} minutes?</h3><ol class="why">${why.map((x) => `<li>${x}</li>`).join('')}</ol></section>
+    ${overs ? `<h2 class="group">Over rates</h2>${overs}` : ''}`;
+}
+
+// How accurate is it? (7 Dec 2026): the laptop test of the new minutes model against the formula before it, 13
+// seasons, each game projected only from earlier games with the real starters (a fixed snapshot of that test).
+const ACCURACY = {
+  tiles: [['Minutes', 5.93, 6.80, 1], ['Points', 4.76, 5.02, 2], ['Rebounds', 1.95, 2.06, 2], ['Assists', 1.36, 1.41, 2]],
+  // points miss change, 1st half / 2nd half of each season (%)
+  seasons: [['2014-15', 4.6, 4.1], ['2015-16', 4.6, 4.2], ['2016-17', 3.8, 4.0], ['2017-18', 3.6, 3.8], ['2018-19', 4.1, 4.4],
+    ['2019-20', 3.5, 3.8], ['2020-21', 4.4, 5.1], ['2021-22', 5.1, 4.8], ['2022-23', 5.2, 5.0], ['2023-24', 5.2, 5.0],
+    ['2024-25', 4.9, 4.6], ['2025-26', 4.6, 5.3], ['2026-27', 3.8, 4.8]],
+};
+function accuracyPage() {
+  const tile = ([name, now, was, d]) => `<div class="tile"><small>${name}</small><b>${now.toFixed(d)}</b><span>was ${was.toFixed(d)} · <em>−${Math.floor((100 * (was - now)) / was)}%</em></span></div>`;
+  const top = Math.max(...ACCURACY.seasons.map(([, a, b]) => (a + b) / 2));
+  const bars = ACCURACY.seasons.map(([season, a, b]) => {
+    const v = (a + b) / 2;
+    return `<li><span>${season}</span><span class="abar"><span style="width:${(100 * v) / top}%"></span></span><b>−${(Math.floor(v * 10) / 10).toFixed(1)}%</b></li>`;
+  }).join('');
+  return `${bar('How accurate is it?', '#/upcoming', 'New minutes model vs the formula before it, 13 seasons')}
+    <section class="card"><h3 class="card-h">Average miss, per player per game</h3><div class="tiles">${ACCURACY.tiles.map(tile).join('')}</div>
+      <p class="card-small">2025-26, second half of the season. Each game projected only from earlier games, with the real starters.</p></section>
+    <section class="card"><h3 class="card-h">Points miss, how much smaller <em class="win">26 of 26 half-seasons better</em></h3><ul class="abars">${bars}</ul>
+      <p class="card-small">Average of the two halves of each season. Rebounds: 3.7–5.8% smaller. Assists: 2.2–4.8% smaller. Minutes: 10–14% smaller.</p></section>
+    <section class="card"><h3 class="card-h">Where it improved most</h3>
+      <h4>Players back from injury</h4><p>Points miss 7.2 → 4.8. Minutes miss 13.5 → 6.8. The old formula gave them almost no minutes.</p>
+      <h4>Players changing role</h4><p>A new starter or someone moved to the bench is projected closer to his new role's minutes.</p></section>
+    <p class="working">Tested on Nate's laptop on 7 Dec 2026 and re-checked here on 2024-25 to 2026-27 (points 2–4% smaller, rebounds 2–5%, assists 1–3%, minutes 10–14%, better in every half).</p>`;
 }
 
 // Players to project for an upcoming game: those on the current roster (when known) who have played for this team.
@@ -584,6 +727,11 @@ function render() {
     html = resultsPage(); title = 'How did the projections go?';
   } else if (parts[0] === 'upcoming') {
     html = upcomingPage(); title = 'Upcoming games';
+  } else if (parts[0] === 'accuracy') {
+    html = accuracyPage(); title = 'How accurate is it?';
+  } else if (game && parts[2] === 'player' && [game.claude?.home, game.claude?.away].some((x) => x?.players.some((p) => p.id === parts[3]))) {
+    const p = [...game.claude.home.players, ...game.claude.away.players].find((x) => x.id === parts[3]);
+    html = gamePlayerPage(game, p); title = p.name;
   } else if (game) {
     html = matchupPage(game); title = `${teamById(game.awayId).code} @ ${teamById(game.homeId).code}`;
   } else if (team && parts.length === 2) {
@@ -611,6 +759,8 @@ app.addEventListener('click', (e) => {
   if (projSortBtn) { projectionSort = projSortBtn.dataset.psort; render(); return; }
   const ladderBtn = e.target.closest('[data-ladder]');
   if (ladderBtn) { store(LADDER_KEY, ladderBtn.dataset.ladder); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  const gviewBtn = e.target.closest('[data-gview]');
+  if (gviewBtn) { store(GAME_VIEW_KEY, gviewBtn.dataset.gview); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const orderBtn = e.target.closest('[data-order]');
   if (orderBtn) { store(ORDER_KEY, orderBtn.dataset.order); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const overBtn = e.target.closest('[data-over]');
