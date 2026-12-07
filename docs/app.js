@@ -483,7 +483,7 @@ function changesCard(g, away, home) {
 function playersView(g, away, home) {
   const c = g.claude;
   const team = (t, side, where) => {
-    const cards = overPlayers(side).sort((x, y) => y.min - x.min || y.pts - x.pts).map((p) => {
+    const cards = byMinutes(side).map((p) => {
       const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small><b>${one(p[s])}</b><span class="rng">${rangeText(p[s], s)}</span></span>`;
       const actual = g.final ? g.final.actual[p.id] : undefined;
       const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast</p>` : '<p class="pgot">Didn\'t play</p>';
@@ -553,6 +553,26 @@ function ladderMatchup(g, away, home) {
     ${viewSwitch}${view === 'players' ? playersView(g, away, home) : overs}`;
 }
 
+// Players in the Players view's order (away team then home, each by projected minutes), for swiping between them.
+const byMinutes = (side) => overPlayers(side).sort((x, y) => y.min - x.min || y.pts - x.pts);
+const gamePlayers = (g) => [...byMinutes(g.claude.away), ...byMinutes(g.claude.home)];
+function neighbourPlayer(g, pid, step) {
+  const list = gamePlayers(g);
+  const i = list.findIndex((p) => p.id === pid);
+  return i === -1 || list.length < 2 ? null : list[(i + step + list.length) % list.length];
+}
+function playerNav(g, p) {
+  const list = gamePlayers(g);
+  const i = list.findIndex((x) => x.id === p.id);
+  if (i === -1 || list.length < 2) return '';
+  const prev = neighbourPlayer(g, p.id, -1);
+  const next = neighbourPlayer(g, p.id, 1);
+  return `<nav class="game-nav" aria-label="Other players">
+    <a href="#/game/${g.id}/player/${prev.id}" data-replace aria-label="Previous player">‹</a>
+    <span>Player ${i + 1} of ${list.length} · swipe for more</span>
+    <a href="#/game/${g.id}/player/${next.id}" data-replace aria-label="Next player">›</a></nav>`;
+}
+
 // A player's projection page (7 Dec 2026, Nate's laptop designs): projected minutes, PTS/REB/AST with the likely
 // range on a bar, why he gets those minutes, then his over-rate grids for all four stats.
 function gamePlayerPage(g, p) {
@@ -587,7 +607,7 @@ function gamePlayerPage(g, p) {
   }).join('');
   const actual = g.final ? g.final.actual[p.id] : undefined;
   const got = !g.final ? '' : `<p class="card-line">${actual ? `Got ${actual[0]} points, ${actual[1]} rebounds, ${actual[2]} assists, ${actual[3]} 3-pointers.` : 'Didn\'t play.'}</p>`;
-  return `${bar(p.name, `#/game/${g.id}`, `${t.code} · ${roleTag(p)} · ${at} ${opp.code}, ${startText(g.start)}`)}
+  return `${bar(p.name, `#/game/${g.id}`, `${t.code} · ${roleTag(p)} · ${at} ${opp.code}, ${startText(g.start)}`)}${playerNav(g, p)}
     <section class="min-hero" style="${colours(t)}"><span><span class="mh-label">Projected minutes</span>${isBack(p) ? `<span class="tag back">Back from injury · missed ${n}</span>` : ''}</span><span class="pmin"><b>${mins}</b> MIN</span></section>
     <section class="card"><h3 class="card-h">Tonight's projection</h3>${['pts', 'reb', 'ast'].map(statRow).join('')}${got}
       <p class="card-small">Likely = he lands inside the shaded band about half the time (learned nightly from every finished game).</p></section>
@@ -792,12 +812,19 @@ app.addEventListener('touchstart', (e) => {
 }, { passive: true });
 app.addEventListener('touchend', (e) => {
   const m = /^#\/game\/([^/]+)$/.exec(location.hash);
-  if (!touch || !m) return;
+  const pm = /^#\/game\/([^/]+)\/player\/([^/]+)$/.exec(location.hash);
+  if (!touch || (!m && !pm)) return;
   const t = e.changedTouches[0];
   const dx = t.clientX - touch.x;
   const dy = t.clientY - touch.y;
   touch = null;
   if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy)) return; // not a clear sideways swipe
+  if (pm) { // player page: next / previous player in the same game (7 Dec 2026, Nate's request)
+    const g = todaysGames().find((x) => x.id === pm[1]);
+    const p = g?.claude && neighbourPlayer(g, pm[2], dx < 0 ? 1 : -1);
+    if (p) location.replace(`#/game/${g.id}/player/${p.id}`);
+    return;
+  }
   openGame(neighbourGame(m[1], dx < 0 ? 1 : -1));
 }, { passive: true });
 
