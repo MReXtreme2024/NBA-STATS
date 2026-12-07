@@ -9,8 +9,8 @@
       "note": "",
       "claude": {
         "line": {
-          "spread": -2.5,
-          "overUnder": 235.5
+          "spread": -4.5,
+          "overUnder": 233.5
         },
         "positionRates": {
           "PG": {
@@ -61,178 +61,218 @@
         },
         "home": {
           "teamId": "11",
-          "score": 118.81703531401067,
-          "model": 117.17035314010667,
+          "score": 118.82024520833954,
+          "model": 117.20245208339539,
           "market": 119,
           "players": [
             {
               "id": "3149673",
               "name": "Pascal Siakam",
               "status": "",
-              "role": null,
+              "role": "confirmed",
               "starter": true,
               "missed": 0,
-              "min": 27.37990490749376,
-              "pts": 20.17890092517017,
-              "reb": 5.319514524611008,
-              "ast": 3.0028340090097014,
-              "tpm": 1.6296793199989361
+              "min": 27.794972752891045,
+              "pts": 22.88012967232487,
+              "reb": 6.18702026405829,
+              "ast": 3.4325467424855347,
+              "tpm": 1.7323490537940516,
+              "own": {
+                "pts": 20.360518689299475,
+                "reb": 5.37501334671289,
+                "ast": 3.0571100468652146,
+                "tpm": 1.654384573224828
+              }
             },
             {
               "id": "4395712",
               "name": "Andrew Nembhard",
               "status": "",
-              "role": null,
+              "role": "confirmed",
               "starter": true,
               "missed": 0,
-              "min": 27.567938293147606,
-              "pts": 13.453767877801168,
-              "reb": 2.144257254451662,
-              "ast": 6.294979751009548,
-              "tpm": 1.8886243165869563
+              "min": 28.249874161129657,
+              "pts": 15.125730395170672,
+              "reb": 2.5872035628242505,
+              "ast": 6.492305282210323,
+              "tpm": 1.8905579454040138,
+              "own": {
+                "pts": 13.702921580682684,
+                "reb": 2.1870683130012205,
+                "ast": 6.469221128841291,
+                "tpm": 1.9353423790306705
+              }
             },
             {
               "id": "3133603",
               "name": "Kelly Oubre Jr.",
               "status": "",
-              "role": null,
+              "role": "bench",
               "starter": false,
               "missed": 0,
-              "min": 23.29485713465418,
-              "pts": 11.783629593459525,
-              "reb": 3.4689117339620057,
-              "ast": 1.0394243833563714,
-              "tpm": 1.3373344532433618
+              "min": 23.377475726174193,
+              "pts": 12.05925195017059,
+              "reb": 3.940477144224098,
+              "ast": 1.2459016205357119,
+              "tpm": 1.3764092930760352,
+              "own": {
+                "pts": 11.753674467349027,
+                "reb": 3.4650064198822794,
+                "ast": 1.0461064821428472,
+                "tpm": 1.3420775039639343
+              }
             },
             {
               "id": "4396909",
               "name": "Aaron Nesmith",
               "status": "",
-              "role": null,
+              "role": "confirmed",
               "starter": true,
               "missed": 0,
-              "min": 26.645200214576285,
-              "pts": 11.25483765342608,
-              "reb": 3.599639257779152,
-              "ast": 1.9428720651303495,
-              "tpm": 1.6545337073241144
+              "min": 27.2426671216673,
+              "pts": 12.730180522859406,
+              "reb": 4.078620808998494,
+              "ast": 2.048035474044217,
+              "tpm": 1.828925003080399,
+              "own": {
+                "pts": 11.43738875810429,
+                "reb": 3.663218689162902,
+                "ast": 1.9921418961768687,
+                "tpm": 1.691633414919931
+              }
             },
             {
               "id": "4017837",
               "name": "Ivica Zubac",
               "status": "",
-              "role": null,
+              "role": "confirmed",
               "starter": true,
               "missed": 0,
-              "min": 22.36602639354572,
-              "pts": 10.100889613172708,
-              "reb": 8.77958309316098,
-              "ast": 1.631725153971721,
-              "tpm": 0
+              "min": 22.991585456204167,
+              "pts": 12.230101156206919,
+              "reb": 10.283642823283085,
+              "ast": 1.965124139640668,
+              "tpm": 0,
+              "own": {
+                "pts": 10.320404624827672,
+                "reb": 8.98312021610245,
+                "ast": 1.682180232032059
+              }
             },
             {
               "id": "4278355",
               "name": "Obi Toppin",
               "status": "",
-              "role": null,
+              "role": "bench",
               "starter": false,
               "missed": 0,
-              "min": 16.116025448058686,
-              "pts": 9.821757256857888,
-              "reb": 3.5472675994383582,
-              "ast": 1.4646866187074101,
-              "tpm": 1.3104262612325477
+              "min": 16.309529115292726,
+              "pts": 9.917344978510434,
+              "reb": 3.651133066819705,
+              "ast": 1.4865298042279418,
+              "tpm": 1.2962570065171608,
+              "own": {
+                "pts": 9.879379914041733,
+                "reb": 3.573145167049263,
+                "tpm": 1.3261604314226823
+              }
             },
             {
               "id": "4396993",
               "name": "Tyrese Haliburton",
               "status": "",
-              "role": null,
+              "role": "confirmed",
               "starter": true,
               "missed": 1,
-              "min": 13.958970276499958,
-              "pts": 8.82330562725108,
-              "reb": 2.158243534189217,
-              "ast": 3.318246975962146,
-              "tpm": 1.1296575875663122
+              "min": 14.913957210502659,
+              "pts": 12.515071783382709,
+              "reb": 2.660133437070186,
+              "ast": 6.318157474037187,
+              "tpm": 1.5375424475951753,
+              "own": {
+                "pts": 9.369746592990289,
+                "reb": 2.295161178882361,
+                "ast": 3.555442396148746,
+                "tpm": 1.2069418151743487
+              }
             },
             {
               "id": "2530530",
               "name": "T.J. McConnell",
               "status": "",
-              "role": null,
+              "role": "bench",
               "starter": false,
               "missed": 1,
-              "min": 12.503143825308674,
-              "pts": 7.157888148733976,
-              "reb": 1.8217530028824627,
-              "ast": 3.6500387980325426,
-              "tpm": 0.1471620028238831
+              "min": 12.653267948030466,
+              "pts": 7.199882317818823,
+              "reb": 1.8350428196726942,
+              "ast": 3.704472609063686,
+              "tpm": 0.14892896374831857
             },
             {
               "id": "4065731",
               "name": "Jay Huff",
               "status": "",
-              "role": null,
+              "role": "bench",
               "starter": false,
               "missed": 0,
-              "min": 13.196742471605507,
-              "pts": 6.414486746472655,
-              "reb": 2.5384924779799976,
-              "ast": 0.707979922713011,
-              "tpm": 0.9537285784229299
+              "min": 12.970813483784639,
+              "pts": 6.266418521016244,
+              "reb": 2.4834166256618215,
+              "ast": 0.697857650234343,
+              "tpm": 0.9374006904731157
             },
             {
               "id": "5105854",
               "name": "Braden Smith",
               "status": "",
-              "role": null,
-              "starter": true,
+              "role": "bench",
+              "starter": false,
               "missed": 0,
-              "min": 17.636328715616376,
-              "pts": 5.979041792794046,
-              "reb": 2.061695817287783,
-              "ast": 3.3742465009299205,
-              "tpm": 0.772118471169685
+              "min": 14.326597656306351,
+              "pts": 4.82751332362005,
+              "reb": 1.6669888701918463,
+              "ast": 2.7488884408738206,
+              "tpm": 0.627218445393092
             },
             {
               "id": "5106060",
               "name": "Jarace Walker",
               "status": "",
-              "role": null,
+              "role": "bench",
               "starter": false,
               "missed": 2,
-              "min": 11.18760414152129,
-              "pts": 4.248376830942632,
-              "reb": 2.738902289478872,
-              "ast": 1.0729074410536357,
-              "tpm": 0.6672510862086127
+              "min": 10.91736499238016,
+              "pts": 4.1206030818914146,
+              "reb": 2.6602993526837047,
+              "ast": 1.0499978880313918,
+              "tpm": 0.6511334828755374
             },
             {
               "id": "4398207",
               "name": "Jalen Slawson",
               "status": "",
-              "role": null,
+              "role": "bench",
               "starter": false,
               "missed": 0,
-              "min": 12.932894028046663,
-              "pts": 4.164810721399078,
-              "reb": 2.9960957391964054,
-              "ast": 1.3136503568262552,
-              "tpm": 0.5092973668244776
+              "min": 12.854852724541239,
+              "pts": 4.11456253693027,
+              "reb": 2.964150866292712,
+              "ast": 1.3094731677462899,
+              "tpm": 0.5062241002924339
             },
             {
               "id": "2580365",
               "name": "Larry Nance Jr.",
               "status": "",
-              "role": null,
+              "role": "bench",
               "starter": false,
               "missed": 0,
-              "min": 8.775454228862934,
-              "pts": 3.037354464101719,
-              "reb": 1.9247813845829127,
-              "ast": 0.5000548616257344,
-              "tpm": 0.5570746099024478
+              "min": 8.880820318064163,
+              "pts": 3.055174130221908,
+              "reb": 1.9388228006924955,
+              "ast": 0.5075122869708052,
+              "tpm": 0.5637633546110312
             }
           ],
           "out": [
@@ -716,12 +756,12 @@
               }
             ],
             "expected": {
-              "pts": 118.81703531401067,
+              "pts": 118.82024520833954,
               "reb": 44.28939939065308,
-              "ast": 29.817786950841274,
+              "ast": 29.818592491435517,
               "tpm": 13.091165371185328
             },
-            "spread": 2.118900134426454,
+            "spread": 3.9400678827265665,
             "backToBack": false,
             "oppMatchup": {
               "PG": {
@@ -759,168 +799,197 @@
         },
         "away": {
           "teamId": "14",
-          "score": 116.69813517958421,
-          "model": 118.48135179584213,
-          "market": 116.5,
+          "score": 114.88017732561298,
+          "model": 118.30177325612975,
+          "market": 114.5,
           "players": [
-            {
-              "id": "3032977",
-              "name": "Giannis Antetokounmpo",
-              "status": "Day-To-Day",
-              "role": null,
-              "starter": true,
-              "missed": 0,
-              "min": 28.049357246063057,
-              "pts": 24.24342053955425,
-              "reb": 10.917325970589573,
-              "ast": 4.488340450572808,
-              "tpm": 0.46190667461225693
-            },
             {
               "id": "4066261",
               "name": "Bam Adebayo",
               "status": "",
-              "role": null,
+              "role": "confirmed",
               "starter": true,
               "missed": 0,
-              "min": 30.078213515905475,
-              "pts": 16.82251948256915,
-              "reb": 8.225097444041154,
-              "ast": 3.2295283694876917,
-              "tpm": 0.9634559779345453
+              "min": 33.98524881475857,
+              "pts": 22.382086251225434,
+              "reb": 10.603828347819125,
+              "ast": 4.780203721171276,
+              "tpm": 1.1004523265591357,
+              "own": {
+                "pts": 20.82834500490173,
+                "reb": 10.048758369547814,
+                "ast": 3.7799057937760128,
+                "tpm": 0.9916629685076503
+              }
             },
             {
               "id": "4278053",
               "name": "Davion Mitchell",
               "status": "",
-              "role": null,
+              "role": "confirmed",
               "starter": true,
               "missed": 0,
-              "min": 31.393352332450313,
-              "pts": 13.186888354635432,
-              "reb": 2.305869056130499,
-              "ast": 7.510182636318312,
-              "tpm": 1.9407256350764694
+              "min": 35.47121871395449,
+              "pts": 15.98174679892719,
+              "reb": 3.03328803226929,
+              "ast": 9.0387176876863,
+              "tpm": 1.9723195260864936,
+              "own": {
+                "pts": 16.32698719570876,
+                "reb": 2.817124190262266,
+                "ast": 8.790070750745201,
+                "tpm": 1.997544037730363
+              }
             },
             {
               "id": "6475",
               "name": "Klay Thompson",
               "status": "",
-              "role": null,
+              "role": "confirmed",
               "starter": true,
               "missed": 0,
-              "min": 22.893962057875175,
-              "pts": 12.833820836888773,
-              "reb": 1.8776883081232787,
-              "ast": 1.7977567288331069,
-              "tpm": 3.4158640392643416
+              "min": 25.94862971482977,
+              "pts": 15.968208838308017,
+              "reb": 2.496070552148214,
+              "ast": 2.2661381654597976,
+              "tpm": 3.5943937662050294,
+              "own": {
+                "pts": 15.93950201989873,
+                "reb": 2.301176380370534,
+                "ast": 2.1107065079930365,
+                "tpm": 3.52685699385426
+              }
             },
             {
               "id": "4601025",
               "name": "Pelle Larsson",
-              "status": "Day-To-Day",
-              "role": null,
+              "status": "",
+              "role": "confirmed",
               "starter": true,
               "missed": 0,
-              "min": 22.0579158629149,
-              "pts": 8.481542003035182,
-              "reb": 2.566470912229962,
-              "ast": 2.6380072419298783,
-              "tpm": 0.980439291119815
+              "min": 24.843250803957567,
+              "pts": 12.156881643272824,
+              "reb": 3.5541819415573963,
+              "ast": 3.4561845736040344,
+              "tpm": 1.1183563948455135,
+              "own": {
+                "pts": 10.46752657309129,
+                "reb": 3.1254548538934896,
+                "ast": 3.077679470886723,
+                "tpm": 1.0059084568179946
+              }
             },
             {
               "id": "5107157",
               "name": "Ryan Conwell",
               "status": "",
-              "role": null,
+              "role": "bench",
               "starter": false,
               "missed": 0,
-              "min": 20.348771729374338,
-              "pts": 7.822783116198251,
-              "reb": 2.368851560620561,
-              "ast": 1.6634247954859431,
-              "tpm": 1.5628870999272515
+              "min": 22.991992856617415,
+              "pts": 9.685566172862817,
+              "reb": 2.8940711168410043,
+              "ast": 1.9469062669870314,
+              "tpm": 1.6086435669627086
             },
             {
               "id": "3059319",
               "name": "Andrew Wiggins",
               "status": "",
-              "role": null,
+              "role": "bench",
               "starter": false,
               "missed": 0,
-              "min": 20.158464567855237,
-              "pts": 7.6057864357617575,
-              "reb": 2.5160911235379384,
-              "ast": 1.3490113256904392,
-              "tpm": 1.0695653606628959
+              "min": 22.681465650783952,
+              "pts": 9.75685354707627,
+              "reb": 3.3433402125839216,
+              "ast": 1.6486529159148378,
+              "tpm": 1.1320435778830296,
+              "own": {
+                "pts": 9.377414188305082,
+                "reb": 3.0610679227641517,
+                "ast": 1.572290235087923,
+                "tpm": 1.0962631059955255
+              }
             },
             {
               "id": "3064482",
               "name": "Bobby Portis",
               "status": "",
-              "role": null,
-              "starter": false,
+              "role": "confirmed",
+              "starter": true,
               "missed": 0,
-              "min": 14.783861124862502,
-              "pts": 6.389297595711122,
-              "reb": 4.280081105811054,
-              "ast": 0.9780193454862551,
-              "tpm": 1.069282007854656
+              "min": 19.443847202650673,
+              "pts": 10.752039428206292,
+              "reb": 6.98489777438888,
+              "ast": 2.0348486387335085,
+              "tpm": 1.3975014768570873,
+              "own": {
+                "pts": 9.20815771282516,
+                "reb": 6.086663040623362,
+                "ast": 1.3324325296175785,
+                "tpm": 1.2810922050182223
+              }
             },
             {
               "id": "3899664",
               "name": "Simone Fontecchio",
               "status": "",
-              "role": null,
+              "role": "bench",
               "starter": false,
               "missed": 4,
-              "min": 10.101969448776472,
-              "pts": 4.625617259388769,
-              "reb": 1.8879852517036053,
-              "ast": 0.755174797256648,
-              "tpm": 0.9795697607958442
-            },
-            {
-              "id": "4431772",
-              "name": "Myron Gardner",
-              "status": "",
-              "role": null,
-              "starter": false,
-              "missed": 0,
-              "min": 10.108298742009623,
-              "pts": 3.6180772234944767,
-              "reb": 2.558824838095638,
-              "ast": 0.9042170246532598,
-              "tpm": 0.6487006501400064
+              "min": 11.414173420047375,
+              "pts": 5.727082214944392,
+              "reb": 2.306587578896594,
+              "ast": 0.8838719667035607,
+              "tpm": 1.0082485127484786
             },
             {
               "id": "4997528",
               "name": "Nikola Jovic",
               "status": "",
-              "role": null,
+              "role": "bench",
               "starter": false,
               "missed": 0,
-              "min": 9.777930277930272,
-              "pts": 3.3704879539279338,
-              "reb": 1.9886709457586484,
-              "ast": 1.233420120056832,
-              "tpm": 0.4757121237751747
+              "min": 11.048042903648431,
+              "pts": 4.173077998929747,
+              "reb": 2.4295972110271338,
+              "ast": 1.4436200350524568,
+              "tpm": 0.48963949326392364
+            },
+            {
+              "id": "4431772",
+              "name": "Myron Gardner",
+              "status": "",
+              "role": "bench",
+              "starter": false,
+              "missed": 0,
+              "min": 10.076908443257643,
+              "pts": 3.9523225759224068,
+              "reb": 2.7581808407293793,
+              "ast": 0.933738744966976,
+              "tpm": 0.5890977734994947
             },
             {
               "id": "2528210",
               "name": "Tim Hardaway Jr.",
               "status": "",
-              "role": null,
+              "role": "bench",
               "starter": false,
               "missed": 2,
-              "min": 8.27468538072406,
-              "pts": 3.248430991405369,
-              "reb": 0.7875081034908907,
-              "ast": 0.4175021075762576,
-              "tpm": 0.6865312685102775
+              "min": 8.566732395409874,
+              "pts": 3.685213579812915,
+              "reb": 0.881559597149653,
+              "ast": 0.4477399424864314,
+              "tpm": 0.6474672963739247
             }
           ],
-          "out": [],
+          "out": [
+            {
+              "id": "3032977",
+              "name": "Giannis Antetokounmpo",
+              "status": "Out"
+            }
+          ],
           "inputs": {
             "teamGames": 21,
             "candidates": [
@@ -928,7 +997,7 @@
                 "id": "3032977",
                 "name": "Giannis Antetokounmpo",
                 "pos": "PF",
-                "status": "Day-To-Day",
+                "status": "Out",
                 "starter": true,
                 "gp": 20,
                 "wMin": 151.28375759787573,
@@ -1044,7 +1113,7 @@
                 "id": "4601025",
                 "name": "Pelle Larsson",
                 "pos": "PG",
-                "status": "Day-To-Day",
+                "status": "",
                 "starter": true,
                 "gp": 18,
                 "wMin": 114.27193223937819,
@@ -1390,12 +1459,12 @@
               }
             ],
             "expected": {
-              "pts": 116.69813517958421,
+              "pts": 114.88017732561298,
               "reb": 44.67960619873151,
-              "ast": 28.1772843351133,
+              "ast": 27.738330316852675,
               "tpm": 14.671879585627288
             },
-            "spread": 2.118900134426454,
+            "spread": 3.9400678827265665,
             "backToBack": false,
             "oppMatchup": {
               "PG": {
@@ -1433,7 +1502,412 @@
         }
       },
       "lineup": {
-        "confirmed": false
+        "confirmed": true,
+        "at": "2026-12-07T23:41:20.051Z"
+      },
+      "props": {
+        "6475": {
+          "ast": {
+            "line": 2.5,
+            "books": 2,
+            "over": 2.43,
+            "overBook": "Unibet",
+            "under": 1.6,
+            "underBook": "SportsBet"
+          },
+          "pts": {
+            "line": 15.5,
+            "books": 6,
+            "over": 1.94,
+            "overBook": "Bet Right",
+            "under": 1.87,
+            "underBook": "Unibet"
+          },
+          "reb": {
+            "line": 2.5,
+            "books": 5,
+            "over": 1.98,
+            "overBook": "Ladbrokes",
+            "under": 1.8,
+            "underBook": "SportsBet"
+          },
+          "tpm": {
+            "line": 3.5,
+            "books": 4,
+            "over": 1.93,
+            "overBook": "Unibet",
+            "under": 1.89,
+            "underBook": "SportsBet"
+          }
+        },
+        "3059319": {
+          "pts": {
+            "line": 9.5,
+            "books": 5,
+            "over": 1.96,
+            "overBook": "SportsBet",
+            "under": 1.83,
+            "underBook": "Ladbrokes"
+          },
+          "reb": {
+            "line": 3.5,
+            "books": 5,
+            "over": 2.1,
+            "overBook": "Ladbrokes",
+            "under": 1.8,
+            "underBook": "PointsBet (AU)"
+          },
+          "tpm": {
+            "line": 1.5,
+            "books": 3,
+            "over": 2.55,
+            "overBook": "Unibet",
+            "under": 1.53,
+            "underBook": "PointsBet (AU)"
+          }
+        },
+        "3064482": {
+          "pts": {
+            "line": 10.5,
+            "books": 5,
+            "over": 1.9,
+            "overBook": "PointsBet (AU)",
+            "under": 1.96,
+            "underBook": "SportsBet"
+          },
+          "reb": {
+            "line": 7.5,
+            "books": 5,
+            "over": 2.05,
+            "overBook": "SportsBet",
+            "under": 1.74,
+            "underBook": "SportsBet"
+          },
+          "tpm": {
+            "line": 1.5,
+            "books": 5,
+            "over": 2,
+            "overBook": "Ladbrokes",
+            "under": 1.87,
+            "underBook": "PointsBet (AU)"
+          }
+        },
+        "3133603": {
+          "pts": {
+            "line": 11.5,
+            "books": 6,
+            "over": 1.9,
+            "overBook": "PointsBet (AU)",
+            "under": 1.93,
+            "underBook": "SportsBet"
+          },
+          "reb": {
+            "line": 4.5,
+            "books": 6,
+            "over": 2.2,
+            "overBook": "PointsBet (AU)",
+            "under": 1.68,
+            "underBook": "Ladbrokes"
+          },
+          "tpm": {
+            "line": 1.5,
+            "books": 3,
+            "over": 2.15,
+            "overBook": "PointsBet (AU)",
+            "under": 1.69,
+            "underBook": "PointsBet (AU)"
+          }
+        },
+        "3149673": {
+          "ast": {
+            "line": 3.5,
+            "books": 6,
+            "over": 2.14,
+            "overBook": "Unibet",
+            "under": 1.8,
+            "underBook": "SportsBet"
+          },
+          "pts": {
+            "line": 22.5,
+            "books": 6,
+            "over": 1.83,
+            "overBook": "PointsBet (AU)",
+            "under": 2,
+            "underBook": "PointsBet (AU)"
+          },
+          "reb": {
+            "line": 6.5,
+            "books": 6,
+            "over": 2,
+            "overBook": "SportsBet",
+            "under": 1.85,
+            "underBook": "Bet Right"
+          },
+          "tpm": {
+            "line": 1.5,
+            "books": 5,
+            "over": 1.8,
+            "overBook": "Unibet",
+            "under": 2.15,
+            "underBook": "PointsBet (AU)"
+          }
+        },
+        "4017837": {
+          "pts": {
+            "line": 12.5,
+            "books": 6,
+            "over": 2,
+            "overBook": "PointsBet (AU)",
+            "under": 1.83,
+            "underBook": "PointsBet (AU)"
+          },
+          "reb": {
+            "line": 10.5,
+            "books": 6,
+            "over": 1.83,
+            "overBook": "Bet Right",
+            "under": 1.96,
+            "underBook": "SportsBet"
+          },
+          "ast": {
+            "line": 1.5,
+            "books": 1,
+            "over": 1.56,
+            "overBook": "Unibet",
+            "under": 2.23,
+            "underBook": "Unibet"
+          }
+        },
+        "4066261": {
+          "ast": {
+            "line": 4.5,
+            "books": 6,
+            "over": 1.78,
+            "overBook": "Ladbrokes",
+            "under": 2.25,
+            "underBook": "PointsBet (AU)"
+          },
+          "pts": {
+            "line": 22.5,
+            "books": 6,
+            "over": 1.96,
+            "overBook": "SportsBet",
+            "under": 1.86,
+            "underBook": "Bet Right"
+          },
+          "reb": {
+            "line": 10.5,
+            "books": 6,
+            "over": 1.92,
+            "overBook": "Ladbrokes",
+            "under": 1.88,
+            "underBook": "Unibet"
+          },
+          "tpm": {
+            "line": 1.5,
+            "books": 3,
+            "over": 2.5,
+            "overBook": "PointsBet (AU)",
+            "under": 1.52,
+            "underBook": "SportsBet"
+          }
+        },
+        "4278053": {
+          "ast": {
+            "line": 8.5,
+            "books": 6,
+            "over": 1.87,
+            "overBook": "PointsBet (AU)",
+            "under": 1.97,
+            "underBook": "Unibet"
+          },
+          "pts": {
+            "line": 15.5,
+            "books": 6,
+            "over": 2.05,
+            "overBook": "SportsBet",
+            "under": 1.83,
+            "underBook": "PointsBet (AU)"
+          },
+          "reb": {
+            "line": 2.5,
+            "books": 6,
+            "over": 1.7,
+            "overBook": "Ladbrokes",
+            "under": 2.35,
+            "underBook": "PointsBet (AU)"
+          },
+          "tpm": {
+            "line": 1.5,
+            "books": 5,
+            "over": 1.69,
+            "overBook": "PointsBet (AU)",
+            "under": 2.15,
+            "underBook": "SportsBet"
+          }
+        },
+        "4278355": {
+          "pts": {
+            "line": 9.5,
+            "books": 5,
+            "over": 2,
+            "overBook": "PointsBet (AU)",
+            "under": 1.85,
+            "underBook": "Ladbrokes"
+          },
+          "reb": {
+            "line": 3.5,
+            "books": 5,
+            "over": 1.96,
+            "overBook": "SportsBet",
+            "under": 1.83,
+            "underBook": "PointsBet (AU)"
+          },
+          "tpm": {
+            "line": 1.5,
+            "books": 3,
+            "over": 2.45,
+            "overBook": "PointsBet (AU)",
+            "under": 1.53,
+            "underBook": "PointsBet (AU)"
+          }
+        },
+        "4395712": {
+          "ast": {
+            "line": 6.5,
+            "books": 6,
+            "over": 2.1,
+            "overBook": "PointsBet (AU)",
+            "under": 1.73,
+            "underBook": "Ladbrokes"
+          },
+          "pts": {
+            "line": 14.5,
+            "books": 6,
+            "over": 1.89,
+            "overBook": "Unibet",
+            "under": 1.96,
+            "underBook": "SportsBet"
+          },
+          "reb": {
+            "line": 2.5,
+            "books": 5,
+            "over": 1.8,
+            "overBook": "SportsBet",
+            "under": 1.96,
+            "underBook": "SportsBet"
+          },
+          "tpm": {
+            "line": 1.5,
+            "books": 5,
+            "over": 1.78,
+            "overBook": "SportsBet",
+            "under": 2.06,
+            "underBook": "Unibet"
+          }
+        },
+        "4396909": {
+          "pts": {
+            "line": 12.5,
+            "books": 6,
+            "over": 1.9,
+            "overBook": "PointsBet (AU)",
+            "under": 1.91,
+            "underBook": "Ladbrokes"
+          },
+          "reb": {
+            "line": 4.5,
+            "books": 6,
+            "over": 2.2,
+            "overBook": "Bet Right",
+            "under": 1.69,
+            "underBook": "PointsBet (AU)"
+          },
+          "tpm": {
+            "line": 1.5,
+            "books": 5,
+            "over": 1.6,
+            "overBook": "Ladbrokes",
+            "under": 2.35,
+            "underBook": "PointsBet (AU)"
+          },
+          "ast": {
+            "line": 1.5,
+            "books": 1,
+            "over": 1.54,
+            "overBook": "Unibet",
+            "under": 2.28,
+            "underBook": "Unibet"
+          }
+        },
+        "4396993": {
+          "ast": {
+            "line": 6.5,
+            "books": 5,
+            "over": 1.8,
+            "overBook": "Ladbrokes",
+            "under": 2.1,
+            "underBook": "PointsBet (AU)"
+          },
+          "pts": {
+            "line": 12.5,
+            "books": 5,
+            "over": 1.9,
+            "overBook": "SportsBet",
+            "under": 1.92,
+            "underBook": "Ladbrokes"
+          },
+          "reb": {
+            "line": 2.5,
+            "books": 5,
+            "over": 1.8,
+            "overBook": "SportsBet",
+            "under": 2,
+            "underBook": "PointsBet (AU)"
+          },
+          "tpm": {
+            "line": 1.5,
+            "books": 5,
+            "over": 1.62,
+            "overBook": "Ladbrokes",
+            "under": 2.3,
+            "underBook": "SportsBet"
+          }
+        },
+        "4601025": {
+          "ast": {
+            "line": 3.5,
+            "books": 6,
+            "over": 2,
+            "overBook": "PointsBet (AU)",
+            "under": 1.85,
+            "underBook": "Bet Right"
+          },
+          "pts": {
+            "line": 12.5,
+            "books": 5,
+            "over": 2,
+            "overBook": "PointsBet (AU)",
+            "under": 1.85,
+            "underBook": "Ladbrokes"
+          },
+          "reb": {
+            "line": 3.5,
+            "books": 6,
+            "over": 1.88,
+            "overBook": "SportsBet",
+            "under": 1.92,
+            "underBook": "Unibet"
+          },
+          "tpm": {
+            "line": 1.5,
+            "books": 2,
+            "over": 2.4,
+            "overBook": "SportsBet",
+            "under": 1.54,
+            "underBook": "Unibet"
+          }
+        }
       }
     },
     {
@@ -1445,7 +1919,7 @@
       "claude": {
         "line": {
           "spread": -6.5,
-          "overUnder": 208.5
+          "overUnder": 207.5
         },
         "positionRates": {
           "PG": {
@@ -1496,9 +1970,9 @@
         },
         "home": {
           "teamId": "28",
-          "score": 108.03817948678677,
+          "score": 107.58817948678677,
           "model": 112.88179486786771,
-          "market": 107.5,
+          "market": 107,
           "players": [
             {
               "id": "4433134",
@@ -1508,9 +1982,9 @@
               "starter": true,
               "missed": 1,
               "min": 30.806394675129116,
-              "pts": 22.649314177897434,
+              "pts": 22.55497538555134,
               "reb": 5.77281526393234,
-              "ast": 4.447220465191583,
+              "ast": 4.428696928245267,
               "tpm": 1.0471093550076387
             },
             {
@@ -1521,9 +1995,9 @@
               "starter": true,
               "missed": 1,
               "min": 28.319491843733662,
-              "pts": 15.575606903547603,
+              "pts": 15.510731475806306,
               "reb": 3.100328598093195,
-              "ast": 5.4611422641571625,
+              "ast": 5.4383955460011855,
               "tpm": 2.566567226305738
             },
             {
@@ -1534,9 +2008,9 @@
               "starter": true,
               "missed": 0,
               "min": 25.64162074899722,
-              "pts": 9.758704502565687,
+              "pts": 9.718057603043546,
               "reb": 2.9886300883970773,
-              "ast": 1.518144927868679,
+              "ast": 1.511821559400364,
               "tpm": 2.038149866854793
             },
             {
@@ -1547,9 +2021,9 @@
               "starter": true,
               "missed": 0,
               "min": 23.927007029896807,
-              "pts": 9.523467099294448,
+              "pts": 9.483800009243133,
               "reb": 6.446130748790463,
-              "ast": 1.7786270016704253,
+              "ast": 1.7712186747756762,
               "tpm": 0
             },
             {
@@ -1560,9 +2034,9 @@
               "starter": true,
               "missed": 0,
               "min": 23.67293119750694,
-              "pts": 9.145147646072022,
+              "pts": 9.107056330017999,
               "reb": 4.327512423364051,
-              "ast": 1.143951275164226,
+              "ast": 1.1391864959327613,
               "tpm": 1.4048701019160494
             },
             {
@@ -1573,9 +2047,9 @@
               "starter": false,
               "missed": 1,
               "min": 21.040203255565366,
-              "pts": 8.758432188588912,
+              "pts": 8.721951617520542,
               "reb": 4.331262096187739,
-              "ast": 1.3958423818761654,
+              "ast": 1.3900284272646746,
               "tpm": 0.3939146853506948
             },
             {
@@ -1586,9 +2060,9 @@
               "starter": true,
               "missed": 0,
               "min": 18.9489267906842,
-              "pts": 8.174356111588617,
+              "pts": 8.140308330816222,
               "reb": 2.550441444479118,
-              "ast": 0.4691181071170683,
+              "ast": 0.46716413909201004,
               "tpm": 1.843218955710224
             },
             {
@@ -1599,9 +2073,9 @@
               "starter": true,
               "missed": 0,
               "min": 20.65501932175446,
-              "pts": 7.141045585263962,
+              "pts": 7.111301743516223,
               "reb": 1.4960633387108184,
-              "ast": 4.960646955138773,
+              "ast": 4.93998489714764,
               "tpm": 1.0142440687754308
             },
             {
@@ -1612,9 +2086,9 @@
               "starter": false,
               "missed": 0,
               "min": 13.011501456911402,
-              "pts": 4.898521552944961,
+              "pts": 4.878118259319536,
               "reb": 1.7460109381477373,
-              "ast": 0.8427867440008175,
+              "ast": 0.8392763735317672,
               "tpm": 0.6619601366203676
             },
             {
@@ -1625,9 +2099,9 @@
               "starter": false,
               "missed": 0,
               "min": 10.026359276814759,
-              "pts": 3.6031003736747738,
+              "pts": 3.5880927608488657,
               "reb": 1.3233913611871277,
-              "ast": 1.2611952415586023,
+              "ast": 1.2559421184367825,
               "tpm": 0.5171495851388285
             },
             {
@@ -1638,9 +2112,9 @@
               "starter": false,
               "missed": 0,
               "min": 8.675806901085634,
-              "pts": 3.5225117490452584,
+              "pts": 3.5078398034923044,
               "reb": 1.1899105699222428,
-              "ast": 1.0737735043446894,
+              "ast": 1.0693010291581355,
               "tpm": 0.2717002447212988
             },
             {
@@ -1651,9 +2125,9 @@
               "starter": false,
               "missed": 0,
               "min": 8.077564450615649,
-              "pts": 2.2970044647100076,
+              "pts": 2.287436995005967,
               "reb": 1.3292033237017868,
-              "ast": 1.2196899368041547,
+              "ast": 1.2146096913375137,
               "tpm": 0.03172059559756765
             }
           ],
@@ -2143,9 +2617,9 @@
               }
             ],
             "expected": {
-              "pts": 108.03817948678677,
+              "pts": 107.58817948678677,
               "reb": 37.67057905906978,
-              "ast": 26.203077535947244,
+              "ast": 26.09393662902722,
               "tpm": 12.538592025571212
             },
             "spread": 6.784039855620932,
@@ -2186,9 +2660,9 @@
         },
         "away": {
           "teamId": "30",
-          "score": 101.25413963116584,
+          "score": 100.80413963116584,
           "model": 103.5413963116584,
-          "market": 101,
+          "market": 100.5,
           "players": [
             {
               "id": "4433287",
@@ -2198,9 +2672,9 @@
               "starter": true,
               "missed": 0,
               "min": 24.72756303551183,
-              "pts": 14.992048897155943,
+              "pts": 14.92542029285102,
               "reb": 3.255940066516203,
-              "ast": 2.1798766795749143,
+              "ast": 2.1701887348708073,
               "tpm": 2.04187851765739
             },
             {
@@ -2211,9 +2685,9 @@
               "starter": true,
               "missed": 0,
               "min": 20.3706668703315,
-              "pts": 14.048669441331521,
+              "pts": 13.986233463191489,
               "reb": 2.316485658491839,
-              "ast": 3.0648019299459506,
+              "ast": 3.0511811449242274,
               "tpm": 1.714008281136563
             },
             {
@@ -2224,9 +2698,9 @@
               "starter": true,
               "missed": 0,
               "min": 25.601958009294673,
-              "pts": 13.35778077903997,
+              "pts": 13.298415291639019,
               "reb": 5.907881068804328,
-              "ast": 1.8409093431486638,
+              "ast": 1.8327278583478004,
               "tpm": 1.7053208210411093
             },
             {
@@ -2237,9 +2711,9 @@
               "starter": true,
               "missed": 0,
               "min": 20.35461147214998,
-              "pts": 10.656233769792678,
+              "pts": 10.60887466710439,
               "reb": 2.2400676702555,
-              "ast": 2.3184692142682852,
+              "ast": 2.3081653279262437,
               "tpm": 2.102305691289539
             },
             {
@@ -2250,9 +2724,9 @@
               "starter": false,
               "missed": 11,
               "min": 20.627308350880533,
-              "pts": 7.616235606243328,
+              "pts": 7.582387054121963,
               "reb": 2.2455938652141407,
-              "ast": 3.4086899457553277,
+              "ast": 3.3935408320383242,
               "tpm": 0.6356511341407346
             },
             {
@@ -2263,9 +2737,9 @@
               "starter": true,
               "missed": 0,
               "min": 24.094937207010368,
-              "pts": 7.2759877925299605,
+              "pts": 7.243651391089335,
               "reb": 7.732190800109416,
-              "ast": 1.7336676441208114,
+              "ast": 1.7259627696070763,
               "tpm": 0
             },
             {
@@ -2276,9 +2750,9 @@
               "starter": false,
               "missed": 0,
               "min": 15.869029905534694,
-              "pts": 6.406447284665853,
+              "pts": 6.37797534970496,
               "reb": 1.812497538801252,
-              "ast": 2.296149288182792,
+              "ast": 2.285944597456605,
               "tpm": 1.0538781450564647
             },
             {
@@ -2289,9 +2763,9 @@
               "starter": false,
               "missed": 0,
               "min": 15.873959319137843,
-              "pts": 5.82254997873887,
+              "pts": 5.796673036818502,
               "reb": 2.5878433632496693,
-              "ast": 0.8530359957342013,
+              "ast": 0.8492448796427637,
               "tpm": 1.1110660346244152
             },
             {
@@ -2302,9 +2776,9 @@
               "starter": false,
               "missed": 0,
               "min": 13.855963155837404,
-              "pts": 3.9486358177352336,
+              "pts": 3.9310870426979516,
               "reb": 3.556481806541877,
-              "ast": 0.797566220489385,
+              "ast": 0.7940216266532457,
               "tpm": 0
             },
             {
@@ -2315,9 +2789,9 @@
               "starter": false,
               "missed": 2,
               "min": 14.33374912573841,
-              "pts": 3.942755978397472,
+              "pts": 3.9252333349110744,
               "reb": 2.1802478475886597,
-              "ast": 0.7761347441855218,
+              "ast": 0.7726853974609758,
               "tpm": 1.0089382672116012
             },
             {
@@ -2328,9 +2802,9 @@
               "starter": false,
               "missed": 0,
               "min": 17.54783919882795,
-              "pts": 3.6034203009260457,
+              "pts": 3.5874057543472744,
               "reb": 2.4661266029837297,
-              "ast": 1.6772013513217143,
+              "ast": 1.6697474278491133,
               "tpm": 0.591449920196496
             },
             {
@@ -2341,9 +2815,9 @@
               "starter": false,
               "missed": 0,
               "min": 8.973477979098194,
-              "pts": 3.225135566086814,
+              "pts": 3.2108022162600744,
               "reb": 2.076966065845929,
-              "ast": 0.24832903363659034,
+              "ast": 0.24722539416522132,
               "tpm": 0.5329438306566209
             },
             {
@@ -2354,9 +2828,9 @@
               "starter": false,
               "missed": 2,
               "min": 8.460202243297916,
-              "pts": 3.0916094245722636,
+              "pts": 3.0778695000010283,
               "reb": 2.404648316773058,
-              "ast": 0.5981790582249515,
+              "ast": 0.5955205933248323,
               "tpm": 0.16545617527217735
             }
           ],
@@ -2836,9 +3310,9 @@
               }
             ],
             "expected": {
-              "pts": 101.25413963116584,
+              "pts": 100.80413963116584,
               "reb": 42.97376589353703,
-              "ast": 22.329984962230114,
+              "ast": 22.230744642085114,
               "tpm": 12.735402499736088
             },
             "spread": 6.784039855620932,
@@ -2890,8 +3364,8 @@
       "note": "",
       "claude": {
         "line": {
-          "spread": -3.5,
-          "overUnder": 229.5
+          "spread": -1.5,
+          "overUnder": 227.5
         },
         "positionRates": {
           "PG": {
@@ -2942,9 +3416,9 @@
         },
         "home": {
           "teamId": "4",
-          "score": 116.87358088712179,
-          "model": 120.23580887121787,
-          "market": 116.5,
+          "score": 115.04144068347833,
+          "model": 119.91440683478326,
+          "market": 114.5,
           "players": [
             {
               "id": "4711294",
@@ -2953,11 +3427,11 @@
               "role": null,
               "starter": true,
               "missed": 0,
-              "min": 26.440440747994817,
-              "pts": 16.489003989536084,
-              "reb": 4.482133857379143,
-              "ast": 1.792802048069552,
-              "tpm": 2.1089859561497675
+              "min": 29.469208794149676,
+              "pts": 17.90958877499651,
+              "reb": 5.1481739671315445,
+              "ast": 2.111910848232737,
+              "tpm": 2.287694931794181
             },
             {
               "id": "4397189",
@@ -2966,11 +3440,11 @@
               "role": null,
               "starter": true,
               "missed": 0,
-              "min": 23.293814707719417,
-              "pts": 13.73123645346717,
-              "reb": 6.704288696695555,
-              "ast": 2.023579444984557,
-              "tpm": 2.1070984876088694
+              "min": 25.962134889376873,
+              "pts": 14.914230017161731,
+              "reb": 7.700538545862248,
+              "ast": 2.3837653391379168,
+              "tpm": 2.2856475249812807
             },
             {
               "id": "2990984",
@@ -2979,11 +3453,11 @@
               "role": null,
               "starter": true,
               "missed": 0,
-              "min": 21.377191627286912,
-              "pts": 12.094889882674108,
-              "reb": 3.136344728363014,
-              "ast": 2.2284053654513065,
-              "tpm": 2.692409006675628
+              "min": 23.825961507273355,
+              "pts": 13.136906523585212,
+              "reb": 3.6024020692568324,
+              "ast": 2.6250491350253493,
+              "tpm": 2.920555455065077
             },
             {
               "id": "4395626",
@@ -2992,24 +3466,11 @@
               "role": null,
               "starter": false,
               "missed": 0,
-              "min": 18.92051320375277,
-              "pts": 11.700684029268572,
-              "reb": 2.112650733014293,
-              "ast": 4.165571961253986,
-              "tpm": 0.34386131791051744
-            },
-            {
-              "id": "4871145",
-              "name": "Josh Giddey",
-              "status": "",
-              "role": null,
-              "starter": true,
-              "missed": 0,
-              "min": 24.66657100144051,
-              "pts": 10.957202894114404,
-              "reb": 5.429358928427259,
-              "ast": 7.981136946441971,
-              "tpm": 1.140542251343438
+              "min": 21.087869124728616,
+              "pts": 12.708738471004834,
+              "reb": 2.4265882839352115,
+              "ast": 4.907020618109601,
+              "tpm": 0.372999067125175
             },
             {
               "id": "4432822",
@@ -3018,11 +3479,11 @@
               "role": null,
               "starter": true,
               "missed": 0,
-              "min": 22.32656436846216,
-              "pts": 7.618981469340407,
-              "reb": 2.2292373765819793,
-              "ast": 1.6147059275031674,
-              "tpm": 0.9763517703146355
+              "min": 24.884085454594064,
+              "pts": 8.275383102993871,
+              "reb": 2.5604995731623847,
+              "ast": 1.902114608063716,
+              "tpm": 1.0590848128143968
             },
             {
               "id": "4683750",
@@ -3031,11 +3492,11 @@
               "role": null,
               "starter": false,
               "missed": 0,
-              "min": 16.342242362962914,
-              "pts": 7.492164679893824,
-              "reb": 1.7696751171281175,
-              "ast": 1.1293510387360715,
-              "tpm": 1.382646889053202
+              "min": 18.214255841982325,
+              "pts": 8.137640608044206,
+              "reb": 2.0326468727122577,
+              "ast": 1.3303692466983892,
+              "tpm": 1.4998081287950404
             },
             {
               "id": "4278067",
@@ -3044,10 +3505,10 @@
               "role": null,
               "starter": false,
               "missed": 0,
-              "min": 16.957247354677925,
-              "pts": 7.446602636417411,
-              "reb": 3.6563531514921968,
-              "ast": 1.6748302524797836,
+              "min": 18.89971001738855,
+              "pts": 8.088153236767633,
+              "reb": 4.199683166124423,
+              "ast": 1.972940728715191,
               "tpm": 0
             },
             {
@@ -3057,11 +3518,11 @@
               "role": null,
               "starter": false,
               "missed": 4,
-              "min": 12.944086164380602,
-              "pts": 6.942806398867804,
-              "reb": 1.6155329704519632,
-              "ast": 1.9374919597000253,
-              "tpm": 1.2311756943574068
+              "min": 14.426838851259484,
+              "pts": 7.540953209001871,
+              "reb": 1.8555993743539723,
+              "ast": 2.2823547599469536,
+              "tpm": 1.3355017314916662
             },
             {
               "id": "4431687",
@@ -3070,11 +3531,11 @@
               "role": null,
               "starter": false,
               "missed": 0,
-              "min": 15.010432382638903,
-              "pts": 5.607723018329584,
-              "reb": 2.141616534162898,
-              "ast": 1.0688715104739397,
-              "tpm": 0.9798945989759716
+              "min": 16.72988624472903,
+              "pts": 6.090847772618602,
+              "reb": 2.4598583709418382,
+              "ast": 1.2591246985507962,
+              "tpm": 1.062927849866929
             },
             {
               "id": "4066650",
@@ -3083,11 +3544,11 @@
               "role": null,
               "starter": false,
               "missed": 0,
-              "min": 9.63438848483254,
-              "pts": 4.542597844328336,
-              "reb": 2.4287369113773307,
-              "ast": 0.9308114865592861,
-              "tpm": 0.44432793667156184
+              "min": 10.738013354978328,
+              "pts": 4.933958376972598,
+              "reb": 2.789644517104072,
+              "ast": 1.096490757716902,
+              "tpm": 0.4819789177893953
             },
             {
               "id": "5044385",
@@ -3096,11 +3557,11 @@
               "role": null,
               "starter": false,
               "missed": 0,
-              "min": 8.113041372873147,
-              "pts": 3.9933836565150123,
-              "reb": 1.8905830220933513,
-              "ast": 0.5719764030279251,
-              "tpm": 0.34985484132452577
+              "min": 9.042395036130598,
+              "pts": 4.3374274852721415,
+              "reb": 2.1715215579779947,
+              "ast": 0.6737850237222355,
+              "tpm": 0.37950046325720455
             },
             {
               "id": "5242496",
@@ -3109,14 +3570,19 @@
               "role": null,
               "starter": false,
               "missed": 0,
-              "min": 12.287471136241118,
-              "pts": 3.3510979001504406,
-              "reb": 1.5459020654864981,
-              "ast": 0.3314719148550571,
-              "tpm": 0.37458861338643207
+              "min": 13.695008185271574,
+              "pts": 3.6398065871374246,
+              "reb": 1.7756213942985908,
+              "ast": 0.3904720733784632,
+              "tpm": 0.4063300990000028
             }
           ],
           "out": [
+            {
+              "id": "4871145",
+              "name": "Josh Giddey",
+              "status": "Out"
+            },
             {
               "id": "2595516",
               "name": "Norman Powell",
@@ -3251,7 +3717,7 @@
                 "id": "4871145",
                 "name": "Josh Giddey",
                 "pos": "PG",
-                "status": "",
+                "status": "Out",
                 "starter": true,
                 "gp": 20,
                 "wMin": 125.10489969156298,
@@ -3626,12 +4092,12 @@
               }
             ],
             "expected": {
-              "pts": 116.87358088712179,
+              "pts": 115.04144068347833,
               "reb": 41.966367917291414,
-              "ast": 28.705105913786632,
+              "ast": 28.255117317601787,
               "tpm": 14.600345161662135
             },
-            "spread": 3.634618158458238,
+            "spread": 1.867440116651366,
             "backToBack": false,
             "oppMatchup": {
               "PG": {
@@ -3669,8 +4135,8 @@
         },
         "away": {
           "teamId": "17",
-          "score": 113.23896272866355,
-          "model": 115.38962728663546,
+          "score": 113.17400056682696,
+          "model": 114.74000566826963,
           "market": 113,
           "players": [
             {
@@ -3681,9 +4147,9 @@
               "starter": true,
               "missed": 0,
               "min": 31.336204599664885,
-              "pts": 20.64123735290704,
+              "pts": 20.629396027544146,
               "reb": 6.805146552538271,
-              "ast": 2.0785898152040456,
+              "ast": 2.0773973838649247,
               "tpm": 3.2419827705078728
             },
             {
@@ -3694,9 +4160,9 @@
               "starter": true,
               "missed": 0,
               "min": 30.632087366824567,
-              "pts": 20.58703582966806,
+              "pts": 20.57522559826823,
               "reb": 5.858069535002777,
-              "ast": 4.404505939089221,
+              "ast": 4.401979191927902,
               "tpm": 1.5242338298819518
             },
             {
@@ -3707,9 +4173,9 @@
               "starter": true,
               "missed": 0,
               "min": 23.275660027428923,
-              "pts": 12.486266655613809,
+              "pts": 12.479103618654877,
               "reb": 2.4169624536704504,
-              "ast": 3.4877507568266077,
+              "ast": 3.485749927574457,
               "tpm": 2.0473289087026543
             },
             {
@@ -3720,9 +4186,9 @@
               "starter": true,
               "missed": 0,
               "min": 23.115067143649313,
-              "pts": 9.824709399534745,
+              "pts": 9.819073226731403,
               "reb": 7.670210579862086,
-              "ast": 3.605611938629784,
+              "ast": 3.603543495572437,
               "tpm": 0.2688572692584328
             },
             {
@@ -3733,9 +4199,9 @@
               "starter": false,
               "missed": 0,
               "min": 18.642555153629598,
-              "pts": 8.648025118660094,
+              "pts": 8.643063978132242,
               "reb": 2.1142348003090676,
-              "ast": 2.505814326380646,
+              "ast": 2.504376807775033,
               "tpm": 1.641926481651975
             },
             {
@@ -3746,9 +4212,9 @@
               "starter": true,
               "missed": 0,
               "min": 20.928948816367274,
-              "pts": 8.5109760343115,
+              "pts": 8.50609351517493,
               "reb": 4.972874586503069,
-              "ast": 1.9528117425312346,
+              "ast": 1.9516914667056895,
               "tpm": 1.575569000764278
             },
             {
@@ -3759,9 +4225,9 @@
               "starter": false,
               "missed": 0,
               "min": 20.95084098316234,
-              "pts": 8.480818599716915,
+              "pts": 8.475953381093344,
               "reb": 3.8374831080843324,
-              "ast": 1.2563552263537585,
+              "ast": 1.2556344889894098,
               "tpm": 1.4025981711808164
             },
             {
@@ -3772,9 +4238,9 @@
               "starter": false,
               "missed": 0,
               "min": 12.784614422862038,
-              "pts": 4.930585857222681,
+              "pts": 4.927757312093974,
               "reb": 2.5850157899727164,
-              "ast": 1.7718048537696804,
+              "ast": 1.770788416751185,
               "tpm": 0
             },
             {
@@ -3785,9 +4251,9 @@
               "starter": false,
               "missed": 0,
               "min": 17.4162521916541,
-              "pts": 4.779091848864557,
+              "pts": 4.776350211793386,
               "reb": 1.6523227597563974,
-              "ast": 1.312803704146125,
+              "ast": 1.31205058380103,
               "tpm": 0.9933654660878707
             },
             {
@@ -3798,9 +4264,9 @@
               "starter": false,
               "missed": 3,
               "min": 10.484080054863725,
-              "pts": 3.52048802999147,
+              "pts": 3.5184684202419882,
               "reb": 2.063019704473246,
-              "ast": 0.820309981989016,
+              "ast": 0.819839392109684,
               "tpm": 0.3195298429506983
             },
             {
@@ -3811,9 +4277,9 @@
               "starter": false,
               "missed": 3,
               "min": 8.947584216213265,
-              "pts": 3.3987843386751546,
+              "pts": 3.3968345470757235,
               "reb": 1.0254741474767357,
-              "ast": 1.4499888477018332,
+              "ast": 1.4491570279119315,
               "tpm": 0.16751639093427514
             }
           ],
@@ -4327,12 +4793,12 @@
               }
             ],
             "expected": {
-              "pts": 113.23896272866355,
+              "pts": 113.17400056682696,
               "reb": 44.072006483212796,
-              "ast": 26.5117108498878,
+              "ast": 26.496501791015348,
               "tpm": 14.233394371573716
             },
-            "spread": 3.634618158458238,
+            "spread": 1.867440116651366,
             "backToBack": false,
             "oppMatchup": {
               "PG": {
@@ -4381,8 +4847,8 @@
       "note": "",
       "claude": {
         "line": {
-          "spread": 3.5,
-          "overUnder": 232.5
+          "spread": 2.5,
+          "overUnder": 234.5
         },
         "positionRates": {
           "PG": {
@@ -4433,9 +4899,9 @@
         },
         "home": {
           "teamId": "3",
-          "score": 114.5679925717531,
+          "score": 115.9179925717531,
           "model": 115.17992571753105,
-          "market": 114.5,
+          "market": 116,
           "players": [
             {
               "id": "4395628",
@@ -4445,9 +4911,9 @@
               "starter": true,
               "missed": 0,
               "min": 26.2029264729358,
-              "pts": 18.353871196538968,
+              "pts": 18.570142124912003,
               "reb": 4.563718925280314,
-              "ast": 2.685237137654922,
+              "ast": 2.71687834960654,
               "tpm": 0.26719124124452637
             },
             {
@@ -4458,9 +4924,9 @@
               "starter": true,
               "missed": 0,
               "min": 25.50273863008651,
-              "pts": 14.300870007126848,
+              "pts": 14.469382818395058,
               "reb": 3.8114786444879374,
-              "ast": 2.603525744356883,
+              "ast": 2.634204118621673,
               "tpm": 2.201319890333177
             },
             {
@@ -4471,9 +4937,9 @@
               "starter": true,
               "missed": 0,
               "min": 26.044744408371518,
-              "pts": 13.92216226165191,
+              "pts": 14.086212609670874,
               "reb": 3.8154045339177958,
-              "ast": 4.856730666372576,
+              "ast": 4.913959446003124,
               "tpm": 1.0359557535873856
             },
             {
@@ -4484,9 +4950,9 @@
               "starter": false,
               "missed": 0,
               "min": 24.492319662568967,
-              "pts": 13.039155265801204,
+              "pts": 13.192800792913038,
               "reb": 3.788395752371248,
-              "ast": 2.2464318472367086,
+              "ast": 2.27290244278171,
               "tpm": 1.8419938848628243
             },
             {
@@ -4497,9 +4963,9 @@
               "starter": false,
               "missed": 0,
               "min": 17.029417764888493,
-              "pts": 9.937149779629523,
+              "pts": 10.054243148391294,
               "reb": 1.3136910310601662,
-              "ast": 2.3505681197516726,
+              "ast": 2.3782657942105967,
               "tpm": 1.7063306306240622
             },
             {
@@ -4510,9 +4976,9 @@
               "starter": false,
               "missed": 0,
               "min": 16.920108703199855,
-              "pts": 9.178691831859233,
+              "pts": 9.286847990441217,
               "reb": 5.248724968042961,
-              "ast": 1.9622291063900963,
+              "ast": 1.9853508285584205,
               "tpm": 0.4053719643112621
             },
             {
@@ -4523,9 +4989,9 @@
               "starter": true,
               "missed": 0,
               "min": 16.722346266305326,
-              "pts": 7.12457785384183,
+              "pts": 7.208529574447065,
               "reb": 1.7031248631805553,
-              "ast": 1.2882080968057346,
+              "ast": 1.3033875626552267,
               "tpm": 0.907956512875314
             },
             {
@@ -4536,9 +5002,9 @@
               "starter": true,
               "missed": 2,
               "min": 21.75864712837541,
-              "pts": 5.991510652017537,
+              "pts": 6.062110993340249,
               "reb": 2.522250812386663,
-              "ast": 1.8210731329942886,
+              "ast": 1.8425315584616169,
               "tpm": 1.0050101522125319
             },
             {
@@ -4549,9 +5015,9 @@
               "starter": false,
               "missed": 0,
               "min": 14.701625288890392,
-              "pts": 5.485150317524244,
+              "pts": 5.549784014619182,
               "reb": 2.9810974211888484,
-              "ast": 1.7900949600181206,
+              "ast": 1.8111883574127814,
               "tpm": 0.22672846520526763
             },
             {
@@ -4562,9 +5028,9 @@
               "starter": false,
               "missed": 5,
               "min": 11.311121614252047,
-              "pts": 5.1724486132342395,
+              "pts": 5.233397622386975,
               "reb": 2.0119379305715475,
-              "ast": 0.5827016921301529,
+              "ast": 0.5895678967892164,
               "tpm": 0.9626556272241489
             },
             {
@@ -4575,9 +5041,9 @@
               "starter": true,
               "missed": 0,
               "min": 15.531734738759875,
-              "pts": 4.069968317360745,
+              "pts": 4.117926364849409,
               "reb": 5.380134846122142,
-              "ast": 1.077059249050138,
+              "ast": 1.0897506644583907,
               "tpm": 0
             },
             {
@@ -4588,9 +5054,9 @@
               "starter": true,
               "missed": 1,
               "min": 10.315996898132806,
-              "pts": 2.9164712115705713,
+              "pts": 2.950837146132569,
               "reb": 3.8430368377015984,
-              "ast": 0.5967758115307285,
+              "ast": 0.6038078571089203,
               "tpm": 0
             }
           ],
@@ -5104,12 +5570,12 @@
               }
             ],
             "expected": {
-              "pts": 114.5679925717531,
+              "pts": 115.9179925717531,
               "reb": 43.666881963847075,
-              "ast": 25.158929460551818,
+              "ast": 25.455387083744206,
               "tpm": 10.974367582402873
             },
-            "spread": 3.1614797353746553,
+            "spread": 2.2614797353746496,
             "backToBack": false,
             "oppMatchup": {
               "PG": {
@@ -5147,9 +5613,9 @@
         },
         "away": {
           "teamId": "9",
-          "score": 117.72947230712775,
+          "score": 118.17947230712775,
           "model": 115.29472307127746,
-          "market": 118,
+          "market": 118.5,
           "players": [
             {
               "id": "5175737",
@@ -5161,7 +5627,7 @@
               "min": 32.05942809120341,
               "pts": 21.00581817677784,
               "reb": 7.349251226468819,
-              "ast": 3.7536571253024666,
+              "ast": 3.768004813041859,
               "tpm": 2.1342602468875933
             },
             {
@@ -5174,7 +5640,7 @@
               "min": 32.35201074660306,
               "pts": 17.72207561487094,
               "reb": 4.735449551230428,
-              "ast": 3.9643727613169886,
+              "ast": 3.979525872153489,
               "tpm": 2.8249128743718863
             },
             {
@@ -5187,7 +5653,7 @@
               "min": 24.491844489907947,
               "pts": 12.233651830864531,
               "reb": 3.901681491871596,
-              "ast": 3.394751714982506,
+              "ast": 3.4077275505299283,
               "tpm": 2.3546459292597506
             },
             {
@@ -5200,7 +5666,7 @@
               "min": 20.460872128053428,
               "pts": 11.781943075752748,
               "reb": 7.719280426711966,
-              "ast": 1.045475236993206,
+              "ast": 1.0494713804178502,
               "tpm": 0
             },
             {
@@ -5213,7 +5679,7 @@
               "min": 14.581707032393435,
               "pts": 10.124852023063479,
               "reb": 2.0295146228659715,
-              "ast": 2.5590188678807135,
+              "ast": 2.568800263040136,
               "tpm": 0.5538569782113999
             },
             {
@@ -5226,7 +5692,7 @@
               "min": 18.608174050886973,
               "pts": 8.47252494345745,
               "reb": 3.723581915602723,
-              "ast": 1.9244988072477898,
+              "ast": 1.9318548621615692,
               "tpm": 0.8944949266261369
             },
             {
@@ -5239,7 +5705,7 @@
               "min": 15.513818495326316,
               "pts": 6.639216194167374,
               "reb": 2.3513024816448453,
-              "ast": 1.2518187977040196,
+              "ast": 1.2566036527443722,
               "tpm": 1.1833009919125195
             },
             {
@@ -5252,7 +5718,7 @@
               "min": 11.223509599008636,
               "pts": 6.592442621246495,
               "reb": 0.8074680450238696,
-              "ast": 1.2236284919452343,
+              "ast": 1.2283055945482162,
               "tpm": 1.643604416207622
             },
             {
@@ -5265,7 +5731,7 @@
               "min": 16.90911829620521,
               "pts": 6.092067867111702,
               "reb": 2.103309959518409,
-              "ast": 1.114555417164046,
+              "ast": 1.1188156073092579,
               "tpm": 0.939673521956716
             },
             {
@@ -5278,7 +5744,7 @@
               "min": 24.459445380713507,
               "pts": 5.400987972296873,
               "reb": 4.489078503371922,
-              "ast": 5.582915894917907,
+              "ast": 5.604255599441164,
               "tpm": 0.9295812216940169
             },
             {
@@ -5291,7 +5757,7 @@
               "min": 15.985411595848703,
               "pts": 5.216103745371815,
               "reb": 3.7898607298585802,
-              "ast": 2.0100699956854746,
+              "ast": 2.0177531312702395,
               "tpm": 1.0446626332003086
             },
             {
@@ -5304,7 +5770,7 @@
               "min": 8.217724643988566,
               "pts": 4.24883482585534,
               "reb": 1.8903465459484747,
-              "ast": 0.9699395472961998,
+              "ast": 0.9736469689615637,
               "tpm": 0.4101219838075374
             }
           ],
@@ -5760,12 +6226,12 @@
               }
             ],
             "expected": {
-              "pts": 117.72947230712775,
+              "pts": 118.17947230712775,
               "reb": 45.884109684752914,
-              "ast": 29.147121329445834,
+              "ast": 29.25853102441188,
               "tpm": 15.221729351295048
             },
-            "spread": 3.1614797353746553,
+            "spread": 2.2614797353746496,
             "backToBack": false,
             "oppMatchup": {
               "PG": {
