@@ -23,8 +23,8 @@ test('50/50 point: where the middle bookmaker chance crosses 50%', () => {
   ] };
   const m = marketMedians(ev, players);
   assert.ok(Math.abs(m[1].pts - 22) < 1e-9);
-  // only one bookmaker: no figure
-  assert.deepEqual(marketMedians({ bookmakers: [ev.bookmakers[0]] }, players), {});
+  // one bookmaker (Sportsbet only, 8 Dec 2026): its own 50/50 point. 19.5: 0.667, 24.5: 0.25 → 19.5 + 5 × 0.167 / 0.417
+  assert.ok(Math.abs(marketMedians({ bookmakers: [ev.bookmakers[0]] }, players)[1].pts - 21.5) < 1e-9);
   // every rung above 50%: no crossing, no figure
   const high = { bookmakers: ['A', 'B'].map((title) => ({ title, markets: [{ key: 'player_points_alternate', outcomes: [over('Joe Bloggs', 9.5, 1.1), over('Joe Bloggs', 14.5, 1.5)] }] })) };
   assert.deepEqual(marketMedians(high, players), {});

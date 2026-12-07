@@ -128,7 +128,7 @@ async function main() {
     const file = path.join(DATA_DIR, 'odds', config.season, `${g.id}.json`);
     const saved = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
     const fresh = saved && (!g.lineup.confirmed || saved.at >= (g.lineup.at ?? ''));
-    const useSaved = () => { if (saved) { g.props = saved.props; g.market = saved.market; if (saved.sportsbet) g.sportsbet = saved.sportsbet; } };
+    const useSaved = () => { if (saved) { g.props = saved.props; g.market = saved.market; if (saved.sportsbet) g.sportsbet = saved.sportsbet; if (saved.source) g.oddsSource = saved.source; } };
     if (fresh || !g.lineup.confirmed || !hasKey()) { useSaved(); continue; }
     try {
       events ??= await listEvents();
@@ -140,7 +140,8 @@ async function main() {
       g.props = summarise(json, players);
       g.market = marketMedians(json, players);
       g.sportsbet = sportsbetLadders(json, players);
-      writeJson(file, { at: new Date().toISOString(), eventId: ev.id, props: g.props, market: g.market, sportsbet: g.sportsbet, ladders: summariseLadders(json, players) });
+      g.oddsSource = 'sportsbet';
+      writeJson(file, { at: new Date().toISOString(), eventId: ev.id, source: 'sportsbet', props: g.props, market: g.market, sportsbet: g.sportsbet, ladders: summariseLadders(json, players) });
       console.log(`Bookmaker lines for ${g.id}: ${Object.keys(g.props).length} players (${remaining} credits left)`);
     } catch (err) {
       console.log(`Bookmaker lines skipped for ${g.id}: ${err.message}`);
@@ -154,7 +155,7 @@ async function main() {
   for (const g of upcoming) {
     if (g.lineup.confirmed && (g.market || g.props)) {
       const market = {};
-      for (const [id, stats] of Object.entries(g.props ?? {})) for (const [stat, pr] of Object.entries(stats)) if (pr.books >= 2) (market[id] ??= {})[stat] = pr.line;
+      for (const [id, stats] of Object.entries(g.props ?? {})) for (const [stat, pr] of Object.entries(stats)) if (pr.books >= (g.oddsSource === 'sportsbet' ? 1 : 2)) (market[id] ??= {})[stat] = pr.line;
       for (const [id, stats] of Object.entries(g.market ?? {})) Object.assign((market[id] ??= {}), stats);
       blendMarket(g.claude, market);
     }

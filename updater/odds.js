@@ -1,5 +1,6 @@
 // Bookmakers' player lines (7 Dec 2026, Nate bought The Odds API Starter plan: "Where do I put the odds api key").
-// Once a game's lineup is confirmed, update.js asks The Odds API for Australian bookmakers' points, rebounds,
+// Sportsbet only (8 Dec 2026, Nate: "please only use Sportsbet odds"; same credits as all Australian bookmakers).
+// Once a game's lineup is confirmed, update.js asks The Odds API for Sportsbet's points, rebounds,
 // assists and 3PM over/under lines and ladders for that game (1 credit per market = 8 per game), saves them in
 // data/odds/<season>/<gameId>.json and attaches summaries to the game as `props` (main lines) and `ladders`. The key comes from the
 // ODDS_API_KEY environment variable (a GitHub secret); without it nothing is fetched.
@@ -45,7 +46,7 @@ export function findEvent(events, start, homeName, awayName) {
 }
 
 export async function fetchEventProps(eventId) {
-  const q = `regions=au&markets=${[...Object.keys(MARKETS), ...Object.keys(ALT_MARKETS)].join(',')}&oddsFormat=decimal`;
+  const q = `bookmakers=sportsbet&markets=${[...Object.keys(MARKETS), ...Object.keys(ALT_MARKETS)].join(',')}&oddsFormat=decimal`;
   return get(`${BASE}/events/${eventId}/odds?${q}`);
 }
 
@@ -118,7 +119,7 @@ export function summariseLadders(event, players) {
 
 // Each player's 50/50 point per stat from the ladders (8 Dec 2026): at every line, the middle bookmaker's
 // chance (1 ÷ price); the point where that chance crosses 50%, found between the two lines either side of it.
-// Needs 2+ bookmakers at some line. { playerId: { stat: number } }.
+// Since 8 Dec 2026 only Sportsbet is fetched, so it's Sportsbet's chance (a line listed twice: its better price). { playerId: { stat: number } }.
 export function marketMedians(event, players) {
   const at = {};
   for (const b of event.bookmakers ?? []) {
@@ -136,8 +137,7 @@ export function marketMedians(event, players) {
   const out = {};
   for (const [id, stats] of Object.entries(at)) {
     for (const [stat, byLine] of Object.entries(stats)) {
-      const lines = Object.entries(byLine).map(([x, cs]) => [Number(x), [...cs].sort((a, b) => a - b)[cs.length >> 1], cs.length]).sort((a, b) => a[0] - b[0]);
-      if (Math.max(...lines.map((l) => l[2])) < 2) continue;
+      const lines = Object.entries(byLine).map(([x, cs]) => [Number(x), cs.length === 1 ? cs[0] : [...cs].sort((a, b) => a - b)[cs.length >> 1], cs.length]).sort((a, b) => a[0] - b[0]);
       for (let i = 0; i + 1 < lines.length; i++) {
         const [x0, c0] = lines[i];
         const [x1, c1] = lines[i + 1];

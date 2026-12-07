@@ -487,7 +487,7 @@ function playersView(g, away, home) {
   const c = g.claude;
   const team = (t, side, where) => {
     const cards = byMinutes(side).map((p) => {
-      const stat = (s) => { const pr = propOf(g, p.id, s); return `<span class="pstat"><small>${SHORT[s]}</small><b>${one(p[s])}</b><span class="rng">${rangeText(p[s], s)}</span>${pr ? `<span class="book">Book ${pr.line}</span>` : ''}</span>`; };
+      const stat = (s) => { const pr = propOf(g, p.id, s); return `<span class="pstat"><small>${SHORT[s]}</small><b>${one(p[s])}</b><span class="rng">${rangeText(p[s], s)}</span>${pr ? `<span class="book">${g.oddsSource === 'sportsbet' ? 'SB' : 'Book'} ${pr.line}</span>` : ''}</span>`; };
       const actual = g.final ? g.final.actual[p.id] : undefined;
       const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast</p>` : '<p class="pgot">Didn\'t play</p>';
       return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${esc(p.name)}<span class="prole">${roleTag(p)}${tagOf(p)}${backTag(p)}</span></span><span class="pmin"><b>${Math.floor(p.min)}</b> MIN</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${got}</a>`;
@@ -496,7 +496,7 @@ function playersView(g, away, home) {
   };
   return `<p class="legend"><span>Big number = projected minutes</span><span>Grey = likely range (middle half)</span></p>
     ${team(away, c.away, 'away')}${team(home, c.home, 'home')}
-    ${g.lineup?.confirmed && Object.keys(g.props ?? {}).length ? '<p class="working">Points, rebounds, assists and 3-pointers mix Claude\'s formula with the Australian bookmakers\' figures for each player (where they have one): 75% bookmakers for points and assists, 60% for rebounds, 40% for 3-pointers. On the last two weeks this made the misses 5% smaller for points and 2–4% for rebounds and assists.</p>' : ''}
+    ${g.lineup?.confirmed && Object.keys(g.props ?? {}).length ? '<p class="working">Points, rebounds, assists and 3-pointers mix Claude\'s formula with Sportsbet\'s figure for each player (the point its ladder makes 50/50, where it has one): 75% Sportsbet for points and assists, 60% for rebounds, 40% for 3-pointers. Tested on 320 games this season: misses about 4% smaller for points and 2–3% for rebounds and assists.</p>' : ''}
     <a class="upcoming-link" href="#/accuracy"><span>How accurate is it?</span><span class="gp">›</span></a>`;
 }
 
@@ -621,7 +621,7 @@ function gamePlayerPage(g, p) {
     const actual = g.final ? g.final.actual[p.id]?.[LADDER_STATS.indexOf(s)] : undefined;
     const res = actual === undefined || actual === null ? '' : actual > pr.line ? ' · <b class="ok">went over ✓</b>' : ' · <b class="no">stayed under ✗</b>';
     const price = (x, b) => (x ? `$${x.toFixed(2)} ${esc(b)}` : '—');
-    return `<p class="bookline"><span><b>Book ${pr.line}</b> (${pr.books} bookmaker${pr.books === 1 ? '' : 's'})${c === null ? '' : ` · Claude ${pct(c)} over`}${res}</span><span class="prices">Best over ${price(pr.over, pr.overBook)} · under ${price(pr.under, pr.underBook)}</span></p>`;
+    return `<p class="bookline"><span><b>${g.oddsSource === 'sportsbet' ? 'Sportsbet' : 'Book'} ${pr.line}</b>${g.oddsSource === 'sportsbet' ? '' : ` (${pr.books} bookmaker${pr.books === 1 ? '' : 's'})`}${c === null ? '' : ` · Claude ${pct(c)} over`}${res}</span><span class="prices">${g.oddsSource === 'sportsbet' ? `Over ${pr.over ? `$${pr.over.toFixed(2)}` : '—'} · under ${pr.under ? `$${pr.under.toFixed(2)}` : '—'}` : `Best over ${price(pr.over, pr.overBook)} · under ${price(pr.under, pr.underBook)}`}</span></p>`;
   };
   const statRow = (s) => {
     const r = likelyRange(p[s], s);
@@ -652,7 +652,7 @@ function gamePlayerPage(g, p) {
   return `${bar(p.name, `#/game/${g.id}`, `${t.code} · ${roleTag(p)} · ${at} ${opp.code}, ${startText(g.start)}`)}${playerNav(g, p)}
     <section class="min-hero" style="${colours(t)}"><span><span class="mh-label">Projected minutes</span>${isBack(p) ? `<span class="tag back">Back from injury · missed ${n}</span>` : ''}</span><span class="pmin"><b>${mins}</b> MIN</span></section>
     <section class="card"><h3 class="card-h">Tonight's projection</h3>${['pts', 'reb', 'ast'].map(statRow).join('')}${got}
-      <p class="card-small">Likely = he lands inside the shaded band about half the time (learned nightly from every finished game).${Object.keys(g.props?.[p.id] ?? {}).length ? ' Grey line = the bookmakers\' line (the middle of the Australian bookmakers\' main lines, taken when the lineup was confirmed); "Claude N% over" = how often a player with this projection goes over it.' : ''}</p></section>
+      <p class="card-small">Likely = he lands inside the shaded band about half the time (learned nightly from every finished game).${Object.keys(g.props?.[p.id] ?? {}).length ? (g.oddsSource === 'sportsbet' ? ' Grey line = Sportsbet\'s line, taken when the lineup was confirmed' : ' Grey line = the bookmakers\' line (the middle of the Australian bookmakers\' main lines, taken when the lineup was confirmed)') + '; "Claude N% over" = how often a player with this projection goes over it.' : ''}</p></section>
     ${sportsbetCard(g, p)}
     <section class="card"><h3 class="card-h">Why ${mins} minutes?</h3><ol class="why">${why.map((x) => `<li>${x}</li>`).join('')}</ol></section>
     ${overs ? `<h2 class="group">Over rates</h2>${overs}` : ''}`;
