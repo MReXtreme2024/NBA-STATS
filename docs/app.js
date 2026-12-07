@@ -502,6 +502,36 @@ function playersView(g, away, home) {
 
 
 const GAME_VIEW_KEY = 'gameView';
+// Best chances (8 Dec 2026, Nate: "a button that lists the highest Claude % of going over for each team and
+// category"): for Points, Rebounds, Assists and 3PM, each team's players with Sportsbet's line, ranked by Claude's
+// chance of going over it (the same chance as on player pages), top 3, with Sportsbet's over price and Claude's
+// fair price.
+const CHANCE_TOP = 3;
+function chancesView(g, away, home) {
+  if (!Object.keys(g.props ?? {}).length) return '<p class="message">Best chances appear once Sportsbet\'s lines are in (taken when the lineup is confirmed).</p>';
+  const section = (stat) => {
+    const idx = LADDER_STATS.indexOf(stat);
+    const team = (t, side) => {
+      const rows = side.players.map((p) => {
+        const pr = propOf(g, p.id, stat);
+        const c = pr ? chanceOverLine(p[stat], stat, pr.line) : null;
+        return c === null ? null : { p, pr, c };
+      }).filter(Boolean).sort((a, b) => b.c - a.c || b.p.min - a.p.min).slice(0, CHANCE_TOP);
+      if (!rows.length) return `<div class="ch-team"><h4>${pill(t)} ${esc(t.name)}</h4><p class="none">No Sportsbet lines</p></div>`;
+      const li = rows.map(({ p, pr, c }, i) => {
+        const fair = c >= 0.995 ? null : 1 / c;
+        const above = fair !== null && pr.over && pr.over > fair;
+        const actual = g.final ? g.final.actual[p.id]?.[idx] : undefined;
+        const res = actual === undefined ? '' : actual === null ? ' · didn\'t play' : actual > pr.line ? ` · <b class="ok">got ${actual} ✓</b>` : ` · <b class="no">got ${actual} ✗</b>`;
+        return `<li class="${i === 0 ? 'top' : ''}"><a href="#/game/${g.id}/player/${p.id}"><span class="ch-name">${esc(p.name)}<span class="mins">Over ${pr.line} · projected ${one(p[stat])}${res}</span></span><span class="ch-fig"><b>${pct(c)}</b><small class="${above ? 'above' : ''}">SB ${pr.over ? `$${pr.over.toFixed(2)}` : '—'} · fair ${fair === null ? '—' : `$${fair.toFixed(2)}`}</small></span></a></li>`;
+      }).join('');
+      return `<div class="ch-team"><h4>${pill(t)} ${esc(t.name)}</h4><ul class="ch-list">${li}</ul></div>`;
+    };
+    return `<section class="stat"><h3>${LADDER_NAMES[stat]}</h3>${team(away, g.claude.away)}${team(home, g.claude.home)}</section>`;
+  };
+  return `${LADDER_STATS.map(section).join('')}
+    <p class="working">For each category, each team's ${CHANCE_TOP} players with the highest chance (Claude's) of going over Sportsbet's line, best first. The chance comes from tonight's projection (Sportsbet's figure mixed in) and how past results have landed around projections like it; on 320 games this season these chances matched what happened. SB = Sportsbet's over price; fair = the price that matches Claude's chance (1 ÷ chance), green when Sportsbet pays more than fair. Information, not a sure profit. Tap a player for his page.</p>`;
+}
 function ladderMatchup(g, away, home) {
   const c = g.claude;
   if (!c) return '<p class="message">Claude\'s projections aren\'t ready for this game yet. They appear after the next nightly update.</p>';
@@ -509,7 +539,7 @@ function ladderMatchup(g, away, home) {
     return `${teamAveragesBox(away, home)}<p class="message">Projections for this game appear once both lineups are confirmed. RotoWire's lineups are checked from ${checkFrom(g)} (30 minutes before tip-off), then every 5 minutes until both teams are confirmed. Then the projections are worked out again with the confirmed starters and who's out. Close and reopen the app after that time to see them.</p>`;
   }
   const stat = readStored(LADDER_KEY, LADDER_STATS, 'pts');
-  const view = readStored(GAME_VIEW_KEY, ['players', 'overs'], 'players');
+  const view = readStored(GAME_VIEW_KEY, ['players', 'overs', 'chances'], 'players');
   const order = readStored(ORDER_KEY, ['proj', 'min', 'games'], 'proj');
   const T = overTools(g, stat);
   // Gold list at the top (5 Dec 2026, Nate: "under the points, rebounds, assists, 3pm… the list of the players with the
@@ -548,14 +578,14 @@ function ladderMatchup(g, away, home) {
   const startedNote = !g.started ? '' : g.final
     ? `<p class="out-line"><b>Final: ${esc(away.code)} ${g.final.score[g.awayId]} – ${esc(home.code)} ${g.final.score[g.homeId]}.</b> Figures are from Claude's projection before tip-off: ✓ = he went over it, ✗ = he didn't.</p>`
     : '<p class="out-line"><b>This game has started.</b> Figures are from Claude\'s projection before tip-off; each is ticked or crossed once the result is in (after the next update).</p>';
-  const viewSwitch = `<div class="switch" role="group" aria-label="View"><button data-gview="players" aria-pressed="${view === 'players'}">Players</button><button data-gview="overs" aria-pressed="${view === 'overs'}">Over rates</button></div>`;
+  const viewSwitch = `<div class="switch three" role="group" aria-label="View"><button data-gview="players" aria-pressed="${view === 'players'}">Players</button><button data-gview="overs" aria-pressed="${view === 'overs'}">Over rates</button><button data-gview="chances" aria-pressed="${view === 'chances'}">Top %</button></div>`;
   const overs = `${ladderStatButtons(stat)}
     <div class="switch three" role="group" aria-label="Order"><button data-order="proj" aria-pressed="${order === 'proj'}">Highest projection</button><button data-order="min" aria-pressed="${order === 'min'}">Projected minutes</button><button data-order="games" aria-pressed="${order === 'games'}">Most games counted</button></div>
     ${data.overRates ? goldList() : ''}
     ${data.overRates ? `${block(away, c.away)}${block(home, c.home)}` : '<p class="message">Over rates appear after the next nightly update.</p>'}
     <p class="working">For each player: tonight's ${LADDER_UNITS[stat]} projection (Proj) and 90%, 80%, 75%, 70%, 60% and 50% of it, and under each, how many of his games this season he went over that share of Claude's projection for that game (e.g. 15/18 = over it in 15 of 18 games). "Likely" is how often he's likely to go over from here: his record pulled toward the league's rate as if he'd played ${LIKELY_GAMES} more average games, because on past seasons a player's own record flattered him (a player at 85% went on to about 77%). Green = 90%+ of his games, yellow 80%+, red 70%+. Games counted: every finished game he played where Claude projected him 15+ minutes, using the projection saved before tip-off where there is one (from 24 Oct), otherwise one made from only the games before it. Players projected under ${MIN_LADDER_MINUTES} minutes and anyone ruled out are left off. Tap a name for his projection page.</p>`;
   return `${startedNote}${lineupNote}${teamAveragesBox(away, home)}${scoreCard(g, away, home)}${changesCard(g, away, home)}
-    ${viewSwitch}${view === 'players' ? playersView(g, away, home) : overs}`;
+    ${viewSwitch}${view === 'players' ? playersView(g, away, home) : view === 'chances' ? chancesView(g, away, home) : overs}`;
 }
 
 // Players in the Players view's order (away team then home, each by projected minutes), for swiping between them.
