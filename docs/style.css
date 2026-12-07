@@ -496,3 +496,15 @@ ul.abars b { text-align: right; color: var(--text); }
 .bookline b.ok { color: #15803d; }
 .bookline b.no { color: #b91c1c; }
 
+
+/* Sportsbet ladder (8 Dec 2026) */
+h4.sb-h { margin: 12px 0 4px; font-size: 15px; }
+h4.sb-h small { font-weight: 400; color: var(--muted); }
+table.sb { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+table.sb th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 2px 4px; }
+table.sb td { padding: 4px; border-top: 1px solid var(--line); }
+table.sb td small { color: var(--muted); font-size: 12px; }
+table.sb tr.above td { background: rgba(21, 128, 61, 0.1); }
+table.sb tr.above td:nth-child(2) b { color: #15803d; }
+table.sb td.res b.ok { color: #15803d; }
+table.sb td.res b.no { color: #b91c1c; }

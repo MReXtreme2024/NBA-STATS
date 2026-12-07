@@ -580,6 +580,33 @@ function playerNav(g, p) {
 
 // A player's projection page (7 Dec 2026, Nate's laptop designs): projected minutes, PTS/REB/AST with the likely
 // range on a bar, why he gets those minutes, then his over-rate grids for all four stats.
+// Sportsbet's ladder (8 Dec 2026, Nate: "only sportsbet's ladders… what probability you give each player"):
+// each rung with Sportsbet's price and the chance it implies (1 ÷ price), Claude's chance from tonight's
+// projection (bookmakers mixed in) and the nightly calibration, and Claude's fair price (1 ÷ his chance).
+// Tested on 320 games: Claude's chances matched what happened (58% v 57.5%, 77% v 77%, 88% v 88%);
+// Sportsbet's implied chances ran ~10% high (their margin). Betting where the price beat fair only broke even.
+function sportsbetCard(g, p) {
+  const lad = g.sportsbet?.[p.id];
+  if (!lad) return '';
+  const actual = g.final ? g.final.actual[p.id] : undefined;
+  const blocks = LADDER_STATS.filter((s) => lad[s]?.length).map((s) => {
+    const a = actual?.[LADDER_STATS.indexOf(s)];
+    const rows = lad[s].map((r) => {
+      const c = chanceOverLine(p[s], s, r.n - 0.5);
+      if (c === null || c < 0.03) return '';
+      const fair = c >= 0.995 ? null : 1 / c;
+      const better = fair !== null && r.price > fair;
+      const res = !g.final ? '' : a === undefined || a === null ? '<td class="res">–</td>' : `<td class="res">${a >= r.n ? '<b class="ok">✓</b>' : '<b class="no">✗</b>'}</td>`;
+      return `<tr${better ? ' class="above"' : ''}><td>${r.n}+</td><td><b>$${r.price.toFixed(2)}</b> <small>${pct(1 / r.price)}</small></td><td><b>${pct(c)}</b></td><td>${fair === null ? '—' : `$${fair.toFixed(2)}`}</td>${res}</tr>`;
+    }).join('');
+    return rows ? `<h4 class="sb-h">${LADDER_NAMES[s]} <small>projected ${one(p[s])}${a !== undefined && a !== null ? ` · got ${a}` : ''}</small></h4>
+      <table class="sb"><thead><tr><th></th><th>Sportsbet</th><th>Claude</th><th>Fair</th>${g.final ? '<th></th>' : ''}</tr></thead><tbody>${rows}</tbody></table>` : '';
+  }).join('');
+  if (!blocks) return '';
+  return `<section class="card"><h3 class="card-h">Sportsbet ladder</h3>${blocks}
+    <p class="card-small">Sportsbet = their price and the chance it implies (1 ÷ price). Claude = how often a player with tonight's projection reaches it. Fair = the price that matches Claude's chance (1 ÷ chance). Green rows: Sportsbet's price is above fair. Prices taken when the lineup was confirmed. On 320 games this season Claude's chances matched what happened (e.g. said 77%, happened 77%), while Sportsbet's prices implied about 10% more than happened. Betting the green rows only broke even, so treat them as information, not a sure profit.</p></section>`;
+}
+
 function gamePlayerPage(g, p) {
   const side = g.claude.home.players.some((x) => x.id === p.id) ? g.claude.home : g.claude.away;
   const t = teamById(side.teamId);
@@ -626,6 +653,7 @@ function gamePlayerPage(g, p) {
     <section class="min-hero" style="${colours(t)}"><span><span class="mh-label">Projected minutes</span>${isBack(p) ? `<span class="tag back">Back from injury · missed ${n}</span>` : ''}</span><span class="pmin"><b>${mins}</b> MIN</span></section>
     <section class="card"><h3 class="card-h">Tonight's projection</h3>${['pts', 'reb', 'ast'].map(statRow).join('')}${got}
       <p class="card-small">Likely = he lands inside the shaded band about half the time (learned nightly from every finished game).${Object.keys(g.props?.[p.id] ?? {}).length ? ' Grey line = the bookmakers\' line (the middle of the Australian bookmakers\' main lines, taken when the lineup was confirmed); "Claude N% over" = how often a player with this projection goes over it.' : ''}</p></section>
+    ${sportsbetCard(g, p)}
     <section class="card"><h3 class="card-h">Why ${mins} minutes?</h3><ol class="why">${why.map((x) => `<li>${x}</li>`).join('')}</ol></section>
     ${overs ? `<h2 class="group">Over rates</h2>${overs}` : ''}`;
 }

@@ -147,3 +147,26 @@ export function marketMedians(event, players) {
   }
   return out;
 }
+
+// Sportsbet's own ladders (8 Dec 2026, Nate: "only sportsbet's ladders"): every rung N+ (= over N − 0.5) with
+// Sportsbet's price. { playerId: { stat: [{ n, price }] } }, rungs in order.
+export function sportsbetLadders(event, players) {
+  const sb = (event.bookmakers ?? []).find((b) => b.key === 'sportsbet');
+  const out = {};
+  for (const m of sb?.markets ?? []) {
+    const stat = ALT_MARKETS[m.key];
+    if (!stat) continue;
+    for (const o of m.outcomes ?? []) {
+      if (o.name !== 'Over' || !Number.isFinite(o.point) || !(o.price > 1) || !o.description) continue;
+      const p = matchPlayer(o.description, players);
+      if (!p) continue;
+      const rs = ((out[p.id] ??= {})[stat] ??= []);
+      const n = Math.floor(o.point) + 1;
+      const same = rs.find((r) => r.n === n); // listed twice: keep the better price
+      if (same) same.price = Math.max(same.price, o.price);
+      else rs.push({ n, price: o.price });
+    }
+  }
+  for (const stats of Object.values(out)) for (const rs of Object.values(stats)) rs.sort((a, b) => a.n - b.n);
+  return out;
+}

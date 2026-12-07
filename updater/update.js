@@ -14,7 +14,7 @@ import { blendMarket, projectGame } from './model.js';
 import { loadPriors } from './priors.js';
 import { readLineup } from './lineups.js';
 import { snapshot } from './results.js';
-import { fetchEventProps, findEvent, hasKey, listEvents, marketMedians, summarise, summariseLadders } from './odds.js';
+import { fetchEventProps, findEvent, hasKey, listEvents, marketMedians, sportsbetLadders, summarise, summariseLadders } from './odds.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const config = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
@@ -128,7 +128,7 @@ async function main() {
     const file = path.join(DATA_DIR, 'odds', config.season, `${g.id}.json`);
     const saved = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
     const fresh = saved && (!g.lineup.confirmed || saved.at >= (g.lineup.at ?? ''));
-    const useSaved = () => { if (saved) { g.props = saved.props; g.market = saved.market; } };
+    const useSaved = () => { if (saved) { g.props = saved.props; g.market = saved.market; if (saved.sportsbet) g.sportsbet = saved.sportsbet; } };
     if (fresh || !g.lineup.confirmed || !hasKey()) { useSaved(); continue; }
     try {
       events ??= await listEvents();
@@ -139,7 +139,8 @@ async function main() {
       const players = [...g.claude.home.players, ...g.claude.away.players].map(({ id, name: n }) => ({ id, name: n }));
       g.props = summarise(json, players);
       g.market = marketMedians(json, players);
-      writeJson(file, { at: new Date().toISOString(), eventId: ev.id, props: g.props, market: g.market, ladders: summariseLadders(json, players) });
+      g.sportsbet = sportsbetLadders(json, players);
+      writeJson(file, { at: new Date().toISOString(), eventId: ev.id, props: g.props, market: g.market, sportsbet: g.sportsbet, ladders: summariseLadders(json, players) });
       console.log(`Bookmaker lines for ${g.id}: ${Object.keys(g.props).length} players (${remaining} credits left)`);
     } catch (err) {
       console.log(`Bookmaker lines skipped for ${g.id}: ${err.message}`);

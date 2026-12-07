@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { marketMedians, summariseLadders } from '../updater/odds.js';
+import { marketMedians, sportsbetLadders, summariseLadders } from '../updater/odds.js';
 import { blendMarket } from '../updater/model.js';
 import { MODEL } from '../docs/claude.js';
 
@@ -41,4 +41,13 @@ test('blending the bookmakers into projections', () => {
   assert.deepEqual(joe.own, { pts: 20, reb: 5 });
   assert.equal(sam.pts, 10);
   assert.equal(sam.own, undefined);
+});
+
+test("Sportsbet's ladder only", () => {
+  const ev = { bookmakers: [
+    { key: 'tab', title: 'TAB', markets: [{ key: 'player_points_alternate', outcomes: [over('Joe Bloggs', 19.5, 1.9)] }] },
+    { key: 'sportsbet', title: 'SportsBet', markets: [{ key: 'player_points_alternate', outcomes: [over('Joe Bloggs', 24.5, 3.5), over('Joe Bloggs', 19.5, 1.75), over('Joe Bloggs', 19.5, 1.8)] }] },
+  ] };
+  assert.deepEqual(sportsbetLadders(ev, players), { 1: { pts: [{ n: 20, price: 1.8 }, { n: 25, price: 3.5 }] } });
+  assert.deepEqual(sportsbetLadders({ bookmakers: [ev.bookmakers[0]] }, players), {});
 });
