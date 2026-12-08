@@ -1,7 +1,7 @@
 import { MODES, cut, hundredths, playerStat, show, teamAverage, working } from './calc.js';
 import { chanceOver } from './slips.js';
 import { MODEL } from './claude.js';
-import { LADDER_STATS, LIKELY_GAMES, MIN_LADDER_MINUTES, OVER_LEVELS, leagueOverRates, likelyRate, overLine } from './ladders.js';
+import { LADDERS, LADDER_STATS, LIKELY_GAMES, MIN_LADDER_MINUTES, OVER_LEVELS, leagueOverRates, likelyRate, overLine } from './ladders.js';
 
 const app = document.getElementById('app');
 const TZ = 'Australia/Melbourne';
@@ -464,22 +464,34 @@ function likelyRange(mu, stat) {
 // Bookmakers' line for a player and stat (7 Dec 2026, The Odds API, saved once the lineup is confirmed).
 const propOf = (g, id, stat) => g.props?.[id]?.[stat] ?? null;
 const chanceOverLine = (mu, stat, line) => { const cal = data.calibration?.[stat]; return cal?.shape?.length ? chanceOver(mu, line, cal) : null; };
-// The projection's Sportsbet rung (8 Dec 2026, Nate: "the safe taken away and instead have Claude's percentage and
-// under that Sportsbet's odds for that rung, ie: 18.6 points is 15+ points"): Sportsbet's highest saved ladder rung
-// at or below the projection (its lowest rung if all are above it), Claude's chance he reaches it
-// (chanceOverLine(projection, N − 0.5)) and Sportsbet's price. Replaces the safe line (8 Dec, same day).
+// The projection's ladder rung (8 Dec 2026, Nate: "18.6 points is 15+ points", then "the ladders are 5+ points,
+// 10+, 15+ … Rebounds start at 4+ and go up by 2 until 20+. Assists start at 2+ and go up by 2 … until 20+"): the
+// highest rung of LADDERS (docs/ladders.js) at or below the projection (the lowest rung if he's projected under it),
+// Claude's chance he reaches it (chanceOverLine(projection, N − 0.5)) and Sportsbet's price for that rung when it
+// offers it. Points, rebounds and assists only.
+const RUNG_STATS = ['pts', 'reb', 'ast'];
 function projRung(g, id, stat, mu) {
-  const rs = g.sportsbet?.[id]?.[stat];
-  if (!rs?.length) return null;
-  const below = rs.filter((r) => r.n <= mu);
-  const r = below.length ? below[below.length - 1] : rs[0];
-  return { ...r, chance: chanceOverLine(mu, stat, r.n - 0.5) };
+  const rungs = LADDERS[stat];
+  if (!rungs) return null;
+  const below = rungs.filter((n) => n <= mu);
+  const n = below.length ? below[below.length - 1] : rungs[0];
+  const sb = g.sportsbet?.[id]?.[stat]?.find((r) => r.n === n);
+  return { n, chance: chanceOverLine(mu, stat, n - 0.5), price: sb?.price ?? null, hasSb: Boolean(g.sportsbet) };
 }
 function projRungHtml(g, id, stat, mu, actual, cls) {
   const r = projRung(g, id, stat, mu);
   if (!r) return '';
   const mark = actual === undefined || actual === null ? '' : actual >= r.n ? ' <b class="ok">✓</b>' : ' <b class="no">✗</b>';
-  return `<span class="${cls}"><b>${r.n}+ · ${r.chance === null ? '—' : pct(r.chance)}</b><span>SB $${r.price.toFixed(2)}${mark}</span></span>`;
+  const sb = !r.hasSb ? '' : r.price ? `SB $${r.price.toFixed(2)}` : 'SB —';
+  return `<span class="${cls}"><b>${r.n}+ · ${r.chance === null ? '—' : pct(r.chance)}${sb ? '' : mark}</b>${sb ? `<span>${sb}${mark}</span>` : ''}</span>`;
+}
+// Players view order (8 Dec 2026, Nate: "make it sortable by highest ladder points, rebounds, assists"): projected
+// minutes (default), or the points / rebounds / assists rung, highest first (ties: Claude's chance, then minutes).
+const PSORT_KEY = 'playerSort';
+function sortPlayers(g, list, how) {
+  if (!RUNG_STATS.includes(how)) return list;
+  const key = (p) => projRung(g, p.id, how, p[how]);
+  return list.map((p) => ({ p, r: key(p) })).sort((a, b) => b.r.n - a.r.n || (b.r.chance ?? 0) - (a.r.chance ?? 0) || b.p.min - a.p.min).map((x) => x.p);
 }
 const rangeText = (mu, stat) => { const r = likelyRange(mu, stat); return r ? `${r[0]}–${r[1]}` : ''; };
 
@@ -515,16 +527,18 @@ function changesCard(g, away, home) {
 // the likely range; tapping one opens his projection page.
 function playersView(g, away, home) {
   const c = g.claude;
+  const how = readStored(PSORT_KEY, ['min', ...RUNG_STATS], 'min');
   const team = (t, side, where) => {
-    const cards = byMinutes(side).map((p) => {
-      const stat = (s) => { const pr = propOf(g, p.id, s); return `<span class="pstat"><small>${SHORT[s]}</small><b>${one(p[s])}</b><span class="rng">${rangeText(p[s], s)}</span>${projRungHtml(g, p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], 'prung')}${pr ? `<span class="book">${g.oddsSource === 'sportsbet' ? 'SB' : 'Book'} ${pr.line}</span>` : ''}</span>`; };
+    const cards = sortPlayers(g, byMinutes(side), how).map((p) => {
+      const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small><b>${one(p[s])}</b><span class="rng">${rangeText(p[s], s)}</span>${projRungHtml(g, p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], 'prung')}</span>`;
       const actual = g.final ? g.final.actual[p.id] : undefined;
-      const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast · ${actual[3]} 3PM</p>` : '<p class="pgot">Didn\'t play</p>';
-      return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${esc(p.name)}<span class="prole">${roleTag(p)}${tagOf(p)}${backTag(p)}</span></span><span class="pmin"><b>${Math.floor(p.min)}</b> MIN</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}${stat('tpm')}</span>${got}</a>`;
+      const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast</p>` : '<p class="pgot">Didn\'t play</p>';
+      return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${esc(p.name)}<span class="prole">${roleTag(p)}${tagOf(p)}${backTag(p)}</span></span><span class="pmin"><b>${Math.floor(p.min)}</b> MIN</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${got}</a>`;
     }).join('');
     return `<section class="team-card"><h3 class="team-head" style="${colours(t)}"><span>${esc(t.name)}</span><small>${where} · ${Math.floor(side.score)}</small></h3>${cards || '<p class="none">No players projected 15+ minutes</p>'}</section>`;
   };
-  return `<p class="legend"><span>Big number = projected minutes</span><span>Grey = likely range (middle half)</span><span>15+ · 56% = Sportsbet's rung at or below the projection and Claude's chance he reaches it; under it, Sportsbet's price</span></p>
+  return `<p class="legend"><span>Big number = projected minutes</span><span>Grey = likely range (middle half)</span><span>15+ · 56% = the ladder rung at or below the projection and Claude's chance he reaches it; under it, Sportsbet's price for that rung (— = not offered)</span></p>
+    <div class="switch four" role="group" aria-label="Order"><button data-plsort="min" aria-pressed="${how === 'min'}">Minutes</button><button data-plsort="pts" aria-pressed="${how === 'pts'}">Points ladder</button><button data-plsort="reb" aria-pressed="${how === 'reb'}">Rebounds ladder</button><button data-plsort="ast" aria-pressed="${how === 'ast'}">Assists ladder</button></div>
     ${team(away, c.away, 'away')}${team(home, c.home, 'home')}
     ${g.lineup?.confirmed && Object.keys(g.props ?? {}).length ? '<p class="working">Points, rebounds, assists and 3-pointers mix Claude\'s formula with Sportsbet\'s figure for each player (the point its ladder makes 50/50, where it has one): 75% Sportsbet for points and assists, 60% for rebounds, 40% for 3-pointers. Tested on 320 games this season: misses about 4% smaller for points and 2–3% for rebounds and assists.</p>' : ''}
     <a class="upcoming-link" href="#/accuracy"><span>How accurate is it?</span><span class="gp">›</span></a>`;
@@ -719,8 +733,8 @@ function gamePlayerPage(g, p) {
   const got = !g.final ? '' : `<p class="card-line">${actual ? `Got ${actual[0]} points, ${actual[1]} rebounds, ${actual[2]} assists, ${actual[3]} 3-pointers.` : 'Didn\'t play.'}</p>`;
   return `${bar(p.name, `#/game/${g.id}`, `${t.code} · ${roleTag(p)} · ${at} ${opp.code}, ${startText(g.start)}`)}${playerNav(g, p)}
     <section class="min-hero" style="${colours(t)}"><span><span class="mh-label">Projected minutes</span>${isBack(p) ? `<span class="tag back">Back from injury · missed ${n}</span>` : ''}</span><span class="pmin"><b>${mins}</b> MIN</span></section>
-    <section class="card"><h3 class="card-h">Tonight's projection</h3>${['pts', 'reb', 'ast', 'tpm'].map(statRow).join('')}${got}
-      <p class="card-small">Likely = he lands inside the shaded band about half the time (learned nightly from every finished game). "15+ · 56%" = Sportsbet's ladder rung at or below his projection (its lowest rung if they're all above it), Claude's chance he reaches it, and under it Sportsbet's price for that rung.${Object.keys(g.props?.[p.id] ?? {}).length ? (g.oddsSource === 'sportsbet' ? ' Grey line = Sportsbet\'s line, taken when the lineup was confirmed' : ' Grey line = the bookmakers\' line (the middle of the Australian bookmakers\' main lines, taken when the lineup was confirmed)') + '; "Claude N% over" = how often a player with this projection goes over it.' : ''}</p></section>
+    <section class="card"><h3 class="card-h">Tonight's projection</h3>${['pts', 'reb', 'ast'].map(statRow).join('')}${got}
+      <p class="card-small">Likely = he lands inside the shaded band about half the time (learned nightly from every finished game). "15+ · 56%" = the ladder rung at or below his projection (points 5+, 10+, 15+ …; rebounds 4+, 6+ … 20+; assists 2+, 4+ … 20+; the lowest rung if he's projected under it), Claude's chance he reaches it, and under it Sportsbet's price for that rung (— = Sportsbet doesn't offer it).${Object.keys(g.props?.[p.id] ?? {}).length ? (g.oddsSource === 'sportsbet' ? ' Grey line = Sportsbet\'s line, taken when the lineup was confirmed' : ' Grey line = the bookmakers\' line (the middle of the Australian bookmakers\' main lines, taken when the lineup was confirmed)') + '; "Claude N% over" = how often a player with this projection goes over it.' : ''}</p></section>
     ${sportsbetCard(g, p)}
     <section class="card"><h3 class="card-h">Why ${mins} minutes?</h3><ol class="why">${why.map((x) => `<li>${x}</li>`).join('')}</ol></section>
     ${overs ? `<h2 class="group">Over rates</h2>${overs}` : ''}`;
@@ -892,6 +906,8 @@ app.addEventListener('click', (e) => {
   if (ladderBtn) { store(LADDER_KEY, ladderBtn.dataset.ladder); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const gviewBtn = e.target.closest('[data-gview]');
   if (gviewBtn) { store(GAME_VIEW_KEY, gviewBtn.dataset.gview); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  const psortBtn = e.target.closest('[data-plsort]');
+  if (psortBtn) { store(PSORT_KEY, psortBtn.dataset.plsort); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const orderBtn = e.target.closest('[data-order]');
   if (orderBtn) { store(ORDER_KEY, orderBtn.dataset.order); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const overBtn = e.target.closest('[data-over]');
