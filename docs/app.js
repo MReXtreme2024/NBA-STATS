@@ -519,8 +519,8 @@ function playersView(g, away, home) {
     const cards = byMinutes(side).map((p) => {
       const stat = (s) => { const pr = propOf(g, p.id, s); return `<span class="pstat"><small>${SHORT[s]}</small><b>${one(p[s])}</b><span class="rng">${rangeText(p[s], s)}</span>${projRungHtml(g, p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], 'prung')}${pr ? `<span class="book">${g.oddsSource === 'sportsbet' ? 'SB' : 'Book'} ${pr.line}</span>` : ''}</span>`; };
       const actual = g.final ? g.final.actual[p.id] : undefined;
-      const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast</p>` : '<p class="pgot">Didn\'t play</p>';
-      return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${esc(p.name)}<span class="prole">${roleTag(p)}${tagOf(p)}${backTag(p)}</span></span><span class="pmin"><b>${Math.floor(p.min)}</b> MIN</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${got}</a>`;
+      const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast · ${actual[3]} 3PM</p>` : '<p class="pgot">Didn\'t play</p>';
+      return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${esc(p.name)}<span class="prole">${roleTag(p)}${tagOf(p)}${backTag(p)}</span></span><span class="pmin"><b>${Math.floor(p.min)}</b> MIN</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}${stat('tpm')}</span>${got}</a>`;
     }).join('');
     return `<section class="team-card"><h3 class="team-head" style="${colours(t)}"><span>${esc(t.name)}</span><small>${where} · ${Math.floor(side.score)}</small></h3>${cards || '<p class="none">No players projected 15+ minutes</p>'}</section>`;
   };
@@ -680,7 +680,7 @@ function gamePlayerPage(g, p) {
   const opp = teamById(side.teamId === g.homeId ? g.awayId : g.homeId);
   const at = side.teamId === g.homeId ? 'vs' : '@';
   const mins = Math.floor(p.min);
-  const SCALE = { pts: 35, reb: 12, ast: 12 };
+  const SCALE = { pts: 35, reb: 12, ast: 12, tpm: 6 };
   // The bookmakers' line under each bar: the line, Claude's chance he goes over it, and the best over / under prices.
   const bookLine = (pr, s) => {
     if (!pr) return '';
@@ -719,7 +719,7 @@ function gamePlayerPage(g, p) {
   const got = !g.final ? '' : `<p class="card-line">${actual ? `Got ${actual[0]} points, ${actual[1]} rebounds, ${actual[2]} assists, ${actual[3]} 3-pointers.` : 'Didn\'t play.'}</p>`;
   return `${bar(p.name, `#/game/${g.id}`, `${t.code} · ${roleTag(p)} · ${at} ${opp.code}, ${startText(g.start)}`)}${playerNav(g, p)}
     <section class="min-hero" style="${colours(t)}"><span><span class="mh-label">Projected minutes</span>${isBack(p) ? `<span class="tag back">Back from injury · missed ${n}</span>` : ''}</span><span class="pmin"><b>${mins}</b> MIN</span></section>
-    <section class="card"><h3 class="card-h">Tonight's projection</h3>${['pts', 'reb', 'ast'].map(statRow).join('')}${got}
+    <section class="card"><h3 class="card-h">Tonight's projection</h3>${['pts', 'reb', 'ast', 'tpm'].map(statRow).join('')}${got}
       <p class="card-small">Likely = he lands inside the shaded band about half the time (learned nightly from every finished game). "15+ · 56%" = Sportsbet's ladder rung at or below his projection (its lowest rung if they're all above it), Claude's chance he reaches it, and under it Sportsbet's price for that rung.${Object.keys(g.props?.[p.id] ?? {}).length ? (g.oddsSource === 'sportsbet' ? ' Grey line = Sportsbet\'s line, taken when the lineup was confirmed' : ' Grey line = the bookmakers\' line (the middle of the Australian bookmakers\' main lines, taken when the lineup was confirmed)') + '; "Claude N% over" = how often a player with this projection goes over it.' : ''}</p></section>
     ${sportsbetCard(g, p)}
     <section class="card"><h3 class="card-h">Why ${mins} minutes?</h3><ol class="why">${why.map((x) => `<li>${x}</li>`).join('')}</ol></section>
