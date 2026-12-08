@@ -506,31 +506,38 @@ const GAME_VIEW_KEY = 'gameView';
 // category"): for Points, Rebounds, Assists and 3PM, each team's players with Sportsbet's line, ranked by Claude's
 // chance of going over it (the same chance as on player pages), top 3, with Sportsbet's over price and Claude's
 // fair price.
-const CHANCE_TOP = 3;
+// Over and under (8 Dec 2026, Nate: "I also want the highest % to go under. Just the top one from each category"):
+// per team and category, the one player most likely to go over Sportsbet's line and the one most likely to go
+// under it (under = 1 − over: the lines end in .5, so there's no push).
 function chancesView(g, away, home) {
-  if (!Object.keys(g.props ?? {}).length) return '<p class="message">Best chances appear once Sportsbet\'s lines are in (taken when the lineup is confirmed).</p>';
+  if (!Object.keys(g.props ?? {}).length) return '<p class="message">Top % appears once Sportsbet\'s lines are in (taken when the lineup is confirmed).</p>';
   const section = (stat) => {
     const idx = LADDER_STATS.indexOf(stat);
-    const team = (t, side) => {
-      const rows = side.players.map((p) => {
+    const pick = (t, side) => {
+      const all = side.players.map((p) => {
         const pr = propOf(g, p.id, stat);
         const c = pr ? chanceOverLine(p[stat], stat, pr.line) : null;
         return c === null ? null : { p, pr, c };
-      }).filter(Boolean).sort((a, b) => b.c - a.c || b.p.min - a.p.min).slice(0, CHANCE_TOP);
-      if (!rows.length) return `<div class="ch-team"><h4>${pill(t)} ${esc(t.name)}</h4><p class="none">No Sportsbet lines</p></div>`;
-      const li = rows.map(({ p, pr, c }, i) => {
-        const fair = c >= 0.995 ? null : 1 / c;
-        const above = fair !== null && pr.over && pr.over > fair;
+      }).filter(Boolean);
+      if (!all.length) return `<div class="ch-team"><h4>${pill(t)} ${esc(t.name)}</h4><p class="none">No Sportsbet lines</p></div>`;
+      const over = [...all].sort((x, y) => y.c - x.c || y.p.min - x.p.min)[0];
+      const under = [...all].sort((x, y) => x.c - y.c || y.p.min - x.p.min)[0];
+      const row = ({ p, pr, c }, isOver) => {
+        const chance = isOver ? c : 1 - c;
+        const price = isOver ? pr.over : pr.under;
+        const fair = chance >= 0.995 ? null : 1 / chance;
+        const above = fair !== null && price && price > fair;
         const actual = g.final ? g.final.actual[p.id]?.[idx] : undefined;
-        const res = actual === undefined ? '' : actual === null ? ' · didn\'t play' : actual > pr.line ? ` · <b class="ok">got ${actual} ✓</b>` : ` · <b class="no">got ${actual} ✗</b>`;
-        return `<li class="${i === 0 ? 'top' : ''}"><a href="#/game/${g.id}/player/${p.id}"><span class="ch-name">${esc(p.name)}<span class="mins">Over ${pr.line} · projected ${one(p[stat])}${res}</span></span><span class="ch-fig"><b>${pct(c)}</b><small class="${above ? 'above' : ''}">SB ${pr.over ? `$${pr.over.toFixed(2)}` : '—'} · fair ${fair === null ? '—' : `$${fair.toFixed(2)}`}</small></span></a></li>`;
-      }).join('');
-      return `<div class="ch-team"><h4>${pill(t)} ${esc(t.name)}</h4><ul class="ch-list">${li}</ul></div>`;
+        const won = actual !== undefined && actual !== null && (isOver ? actual > pr.line : actual < pr.line);
+        const res = actual === undefined ? '' : actual === null ? ' · didn\'t play' : ` · <b class="${won ? 'ok' : 'no'}">got ${actual} ${won ? '✓' : '✗'}</b>`;
+        return `<li class="top"><a href="#/game/${g.id}/player/${p.id}"><span class="ch-name"><span class="ou ${isOver ? 'o' : 'u'}">${isOver ? 'Over' : 'Under'}</span> ${esc(p.name)}<span class="mins">${isOver ? 'Over' : 'Under'} ${pr.line} · projected ${one(p[stat])}${res}</span></span><span class="ch-fig"><b>${pct(chance)}</b><small class="${above ? 'above' : ''}">SB ${price ? `$${price.toFixed(2)}` : '—'} · fair ${fair === null ? '—' : `$${fair.toFixed(2)}`}</small></span></a></li>`;
+      };
+      return `<div class="ch-team"><h4>${pill(t)} ${esc(t.name)}</h4><ul class="ch-list">${row(over, true)}${row(under, false)}</ul></div>`;
     };
-    return `<section class="stat"><h3>${LADDER_NAMES[stat]}</h3>${team(away, g.claude.away)}${team(home, g.claude.home)}</section>`;
+    return `<section class="stat"><h3>${LADDER_NAMES[stat]}</h3>${pick(away, g.claude.away)}${pick(home, g.claude.home)}</section>`;
   };
   return `${LADDER_STATS.map(section).join('')}
-    <p class="working">For each category, each team's ${CHANCE_TOP} players with the highest chance (Claude's) of going over Sportsbet's line, best first. The chance comes from tonight's projection (Sportsbet's figure mixed in) and how past results have landed around projections like it; on 320 games this season these chances matched what happened. SB = Sportsbet's over price; fair = the price that matches Claude's chance (1 ÷ chance), green when Sportsbet pays more than fair. Information, not a sure profit. Tap a player for his page.</p>`;
+    <p class="working">For each category and team: the player with the highest chance (Claude's) of going over Sportsbet's line, and the player with the highest chance of going under it. The chance comes from tonight's projection (Sportsbet's figure mixed in) and how past results have landed around projections like it; on 320 games this season these chances matched what happened. SB = Sportsbet's over or under price; fair = the price that matches Claude's chance (1 ÷ chance), green when Sportsbet pays more than fair. Information, not a sure profit. Tap a player for his page.</p>`;
 }
 function ladderMatchup(g, away, home) {
   const c = g.claude;
