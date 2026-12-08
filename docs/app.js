@@ -478,6 +478,23 @@ function safeLine(mu, stat) {
   for (let n = 1; n <= 80 && chanceOver(mu, n - 1, cal) >= SAFE_LEVEL; n++) best = n; // chance he reaches n
   return best;
 }
+// Sportsbet's rung for the safe line (8 Dec 2026, Nate: "correlate that with a Sportsbet ladder"): its highest ladder
+// rung at or below the safe line, with the price and the win rate the price needs to break even (1 ÷ price).
+// Information only: on the season, betting these rungs won 92.3% PTS / 89.0% REB / 89.8% AST at average prices
+// $1.03 / $1.05 / $1.06 and returned about −5% (Sportsbet's prices said 95–97%).
+function safeRung(g, id, stat, safe) {
+  const rs = g.sportsbet?.[id]?.[stat];
+  if (safe === null || !rs?.length) return null;
+  const below = rs.filter((r) => r.n <= safe);
+  return below.length ? { ...below[below.length - 1], low: false } : { ...rs[0], low: true };
+}
+function safeRungText(g, id, stat, safe, actual) {
+  const r = safeRung(g, id, stat, safe);
+  if (!r) return '';
+  if (r.low) return `SB lowest ${r.n}+ $${r.price.toFixed(2)}`;
+  const mark = actual === undefined || actual === null ? '' : actual >= r.n ? ' <b class="ok">✓</b>' : ' <b class="no">✗</b>';
+  return `SB ${r.n}+ $${r.price.toFixed(2)}<br>needs ${Math.round(100 / r.price)}%${mark}`;
+}
 const rangeText = (mu, stat) => { const r = likelyRange(mu, stat); return r ? `${r[0]}–${r[1]}` : ''; };
 
 // Projected score card: both teams' scores (whole numbers), the total and the margin, with the betting line.
@@ -522,7 +539,8 @@ function playersView(g, away, home) {
         if (n === null) return '<span class="safe">Safe —</span>';
         const a = actual?.[LADDER_STATS.indexOf(st)];
         const mark = a === undefined || a === null ? '' : a >= n ? ' <b class="ok">✓</b>' : ' <b class="no">✗</b>';
-        return `<span class="safe">Safe ${n}+${mark}</span>`;
+        const sb = safeRungText(g, pl.id, st, n, a);
+        return `<span class="safe">Safe ${n}+${mark}</span>${sb ? `<span class="saferung">${sb}</span>` : ''}`;
       }
       const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast</p>` : '<p class="pgot">Didn\'t play</p>';
       return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${esc(p.name)}<span class="prole">${roleTag(p)}${tagOf(p)}${backTag(p)}</span></span><span class="pmin"><b>${Math.floor(p.min)}</b> MIN</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${got}</a>`;
@@ -704,7 +722,7 @@ function gamePlayerPage(g, p) {
     const safe = safeLine(p[s], s);
     const gotS = g.final ? g.final.actual[p.id]?.[LADDER_STATS.indexOf(s)] : undefined;
     const safeMark = safe === null || gotS === undefined || gotS === null ? '' : gotS >= safe ? ' <b class="ok">✓</b>' : ' <b class="no">✗</b>';
-    return `<div class="prow"><p><span>${LONG[s]}</span><span><b>${one(p[s])}</b>${r ? ` <small>likely ${r[0]}–${r[1]}</small>` : ''}${safe === null ? '' : ` <small class="safe">safe ${safe}+${safeMark}</small>`}</span></p>
+    return `<div class="prow"><p><span>${LONG[s]}</span><span><b>${one(p[s])}</b>${r ? ` <small>likely ${r[0]}–${r[1]}</small>` : ''}${safe === null ? '' : ` <small class="safe">safe ${safe}+${safeMark}</small>`}${safeRungText(g, p.id, s, safe, gotS) ? `<small class="saferung">${safeRungText(g, p.id, s, safe, gotS)}</small>` : ''}</span></p>
       <div class="track">${band}${pr ? `<span class="bookmark" style="left:${at100(pr.line)}%"></span>` : ''}<span class="mark" style="left:${at100(p[s])}%"></span></div><p class="ends"><span>0</span><span>${max}</span></p>${bookLine(pr, s)}</div>`;
   };
   const why = [];
@@ -727,7 +745,7 @@ function gamePlayerPage(g, p) {
   return `${bar(p.name, `#/game/${g.id}`, `${t.code} · ${roleTag(p)} · ${at} ${opp.code}, ${startText(g.start)}`)}${playerNav(g, p)}
     <section class="min-hero" style="${colours(t)}"><span><span class="mh-label">Projected minutes</span>${isBack(p) ? `<span class="tag back">Back from injury · missed ${n}</span>` : ''}</span><span class="pmin"><b>${mins}</b> MIN</span></section>
     <section class="card"><h3 class="card-h">Tonight's projection</h3>${['pts', 'reb', 'ast'].map(statRow).join('')}${got}
-      <p class="card-small">Likely = he lands inside the shaded band about half the time (learned nightly from every finished game). Safe = the highest number he reaches about 9 games in 10 (this season: 93% of points, 94% of rebounds, 93% of assists safe lines were reached). Nothing is certain: about 1 in 14 still falls short.${Object.keys(g.props?.[p.id] ?? {}).length ? (g.oddsSource === 'sportsbet' ? ' Grey line = Sportsbet\'s line, taken when the lineup was confirmed' : ' Grey line = the bookmakers\' line (the middle of the Australian bookmakers\' main lines, taken when the lineup was confirmed)') + '; "Claude N% over" = how often a player with this projection goes over it.' : ''}</p></section>
+      <p class="card-small">Likely = he lands inside the shaded band about half the time (learned nightly from every finished game). Safe = the highest number he reaches about 9 games in 10 (this season: 93% of points, 94% of rebounds, 93% of assists safe lines were reached). Nothing is certain: about 1 in 14 still falls short. "SB N+" = Sportsbet's ladder rung at or below the safe line, its price and the win rate that price needs to break even; this season those rungs won about 90% but needed 95–97%, so they lost about 5% (information, not a tip). "SB lowest" = Sportsbet has no rung that low.${Object.keys(g.props?.[p.id] ?? {}).length ? (g.oddsSource === 'sportsbet' ? ' Grey line = Sportsbet\'s line, taken when the lineup was confirmed' : ' Grey line = the bookmakers\' line (the middle of the Australian bookmakers\' main lines, taken when the lineup was confirmed)') + '; "Claude N% over" = how often a player with this projection goes over it.' : ''}</p></section>
     ${sportsbetCard(g, p)}
     <section class="card"><h3 class="card-h">Why ${mins} minutes?</h3><ol class="why">${why.map((x) => `<li>${x}</li>`).join('')}</ol></section>
     ${overs ? `<h2 class="group">Over rates</h2>${overs}` : ''}`;

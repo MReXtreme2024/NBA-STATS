@@ -530,3 +530,7 @@ span.ou.o { background: #dcfce7; color: #15803d; }
 span.ou.u { background: #fee2e2; color: #b91c1c; }
 .safe b.ok { color: #15803d; }
 .safe b.no { color: #b91c1c; }
+.pstat .saferung { display: block; font-size: 10.5px; color: var(--muted); }
+small.saferung { display: block; text-align: right; color: var(--muted); }
+.saferung b.ok { color: #15803d; }
+.saferung b.no { color: #b91c1c; }
