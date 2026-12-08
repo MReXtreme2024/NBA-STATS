@@ -186,14 +186,17 @@ test("a confirmed lineup moves team scores by the players' ratings", async () =>
   assert.equal(lineupScores({}, {}), null);
 });
 
-test('a bench player Sportsbet offers no line on plays less; confirmed starters are unaffected', async () => {
+test('(switch, off) a bench player Sportsbet offers no line on plays less; confirmed starters are unaffected', async () => {
   const { allocate } = await import('../docs/claude.js');
   const inputs = projectGame(games, upcoming, { extras: { line: null, injuries: {} } }).home.inputs;
   const ids = inputs.candidates.map((c) => c.id);
   const starters = ids.slice(0, 2);
   const bench = ids.find((id) => !starters.includes(id));
   const before = allocate(inputs, { starters, out: [] }, { all: true });
+  const saved = MODEL.noLinePlayRate;
+  MODEL.noLinePlayRate = 0.3; // off in the live settings; switched on here to check it works
   const after = allocate(inputs, { starters, out: [], noLine: [bench, starters[0]] }, { all: true });
+  MODEL.noLinePlayRate = saved;
   const min = (r, id) => r.players.find((p) => p.id === id).min;
   assert.ok(min(after, bench) < min(before, bench));
   assert.ok(min(after, starters[0]) >= min(before, starters[0]) - 1e-9);

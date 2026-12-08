@@ -10,7 +10,7 @@ import {
 } from './espn.js';
 import { checkGame } from './checks.js';
 import { build, buildAppData, loadGames } from './build.js';
-import { blendMarket, projectGame } from './model.js';
+import { MODEL, blendMarket, projectGame } from './model.js';
 import { loadPriors } from './priors.js';
 import { readLineup } from './lineups.js';
 import { snapshot } from './results.js';
@@ -158,7 +158,7 @@ async function main() {
     // No Sportsbet line on a bench player (8 Dec 2026): he's less likely to play (MODEL.noLinePlayRate), so the
     // projection is re-run with those players marked in the confirmed lineup.
     const extras = gameExtrasById.get(g.id);
-    if (g.lineup.confirmed && g.oddsSource === 'sportsbet' && extras?.lineups) {
+    if (MODEL.noLinePlayRate !== 1 && g.lineup.confirmed && g.oddsSource === 'sportsbet' && extras?.lineups) {
       const named = new Set([g.props, g.market, g.sportsbet].flatMap((x) => Object.keys(x ?? {})));
       if (named.size) {
         for (const side of [g.claude.home, g.claude.away]) {

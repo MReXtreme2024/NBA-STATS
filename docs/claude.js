@@ -11,7 +11,7 @@ export const MODEL = {
   // 8 Dec 2026 (Nate: "apply all of these"), tested on 323 games of 2026-27 with Sportsbet's saved lines (every
   // player scored, no-shows 0) and, for the starter boost, the confirmed-lineup test on 2024-25 to 2026-27:
   starterMinBoost: 0.04, // confirmed starters' minutes × (1 + this) before the team's 240 are shared out (0.04–0.08 better in all 6 half-seasons)
-  noLinePlayRate: 0.3, // a non-starter Sportsbet offers no line on: his chance to play × this (PTS/REB/AST misses −9.7/−7.5/−9.1%, minutes −8.6%)
+  noLinePlayRate: 1, // (off) a non-starter Sportsbet offers no line on: his chance to play × this. 0.3 looked 7–10% better on 323 games, but that test projected players no longer on the team (no roster filter); on players who were with the team it was worse (main players' PTS miss 4.99 → 5.09, worse on 41 of 44 days; live 8 Dec games worse too), so it was switched off the same day
   finalLean: { pts: 1, reb: 1, ast: 1, tpm: 1 }, // the mixed projection × this (tested 0.95–1.02: with noLinePlayRate the lean is near 0, so left at 1)
   shrinkGames: 8, // team ratings: league average counts as this many games
   recency: 0.7, // each older game counts this much of the next newer one (19 Nov 2026: 0.85 → 0.7, Nate approved)
