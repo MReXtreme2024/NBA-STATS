@@ -464,6 +464,20 @@ function likelyRange(mu, stat) {
 // Bookmakers' line for a player and stat (7 Dec 2026, The Odds API, saved once the lineup is confirmed).
 const propOf = (g, id, stat) => g.props?.[id]?.[stat] ?? null;
 const chanceOverLine = (mu, stat, line) => { const cal = data.calibration?.[stat]; return cal?.shape?.length ? chanceOver(mu, line, cal) : null; };
+// The safe line (8 Dec 2026, Nate: "players should only ever go over your projections… add the safe line"): the
+// highest whole number he reaches at least 90% of the time (SAFE_LEVEL), from the same projection and calibration.
+// Points, rebounds and assists only. Walk-forward on the season (calibration published before each game day,
+// players projected 15+ min who played): reached 92.7% PTS / 94.0% REB / 93.0% AST (both halves within 1%);
+// 3PM only 87.8%, so none. null when even 1 isn't that likely.
+const SAFE_LEVEL = 0.9;
+const SAFE_STATS = ['pts', 'reb', 'ast'];
+function safeLine(mu, stat) {
+  const cal = data.calibration?.[stat];
+  if (!SAFE_STATS.includes(stat) || !cal?.shape?.length) return null;
+  let best = null;
+  for (let n = 1; n <= 80 && chanceOver(mu, n - 1, cal) >= SAFE_LEVEL; n++) best = n; // chance he reaches n
+  return best;
+}
 const rangeText = (mu, stat) => { const r = likelyRange(mu, stat); return r ? `${r[0]}–${r[1]}` : ''; };
 
 // Projected score card: both teams' scores (whole numbers), the total and the margin, with the betting line.
@@ -500,14 +514,22 @@ function playersView(g, away, home) {
   const c = g.claude;
   const team = (t, side, where) => {
     const cards = byMinutes(side).map((p) => {
-      const stat = (s) => { const pr = propOf(g, p.id, s); return `<span class="pstat"><small>${SHORT[s]}</small><b>${one(p[s])}</b><span class="rng">${rangeText(p[s], s)}</span>${pr ? `<span class="book">${g.oddsSource === 'sportsbet' ? 'SB' : 'Book'} ${pr.line}</span>` : ''}</span>`; };
+      const stat = (s) => { const pr = propOf(g, p.id, s); return `<span class="pstat"><small>${SHORT[s]}</small><b>${one(p[s])}</b><span class="rng">${rangeText(p[s], s)}</span>${safeTag(p, s)}${pr ? `<span class="book">${g.oddsSource === 'sportsbet' ? 'SB' : 'Book'} ${pr.line}</span>` : ''}</span>`; };
       const actual = g.final ? g.final.actual[p.id] : undefined;
+      // Safe N+, ticked on finished games (didn't play: no tick).
+      function safeTag(pl, st) {
+        const n = safeLine(pl[st], st);
+        if (n === null) return '<span class="safe">Safe —</span>';
+        const a = actual?.[LADDER_STATS.indexOf(st)];
+        const mark = a === undefined || a === null ? '' : a >= n ? ' <b class="ok">✓</b>' : ' <b class="no">✗</b>';
+        return `<span class="safe">Safe ${n}+${mark}</span>`;
+      }
       const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast</p>` : '<p class="pgot">Didn\'t play</p>';
       return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${esc(p.name)}<span class="prole">${roleTag(p)}${tagOf(p)}${backTag(p)}</span></span><span class="pmin"><b>${Math.floor(p.min)}</b> MIN</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${got}</a>`;
     }).join('');
     return `<section class="team-card"><h3 class="team-head" style="${colours(t)}"><span>${esc(t.name)}</span><small>${where} · ${Math.floor(side.score)}</small></h3>${cards || '<p class="none">No players projected 15+ minutes</p>'}</section>`;
   };
-  return `<p class="legend"><span>Big number = projected minutes</span><span>Grey = likely range (middle half)</span></p>
+  return `<p class="legend"><span>Big number = projected minutes</span><span>Grey = likely range (middle half)</span><span>Safe = reaches it 9 games in 10</span></p>
     ${team(away, c.away, 'away')}${team(home, c.home, 'home')}
     ${g.lineup?.confirmed && Object.keys(g.props ?? {}).length ? '<p class="working">Points, rebounds, assists and 3-pointers mix Claude\'s formula with Sportsbet\'s figure for each player (the point its ladder makes 50/50, where it has one): 75% Sportsbet for points and assists, 60% for rebounds, 40% for 3-pointers. Tested on 320 games this season: misses about 4% smaller for points and 2–3% for rebounds and assists.</p>' : ''}
     <a class="upcoming-link" href="#/accuracy"><span>How accurate is it?</span><span class="gp">›</span></a>`;
@@ -679,7 +701,10 @@ function gamePlayerPage(g, p) {
     const max = Math.max(SCALE[s], Math.ceil((Math.max(r?.[1] ?? p[s], pr?.line ?? 0) * 1.2) / 5) * 5);
     const at100 = (x) => Math.min(100, (100 * x) / max);
     const band = r ? `<span class="band" style="left:${at100(r[0])}%;width:${Math.max(1, at100(r[1]) - at100(r[0]))}%"></span>` : '';
-    return `<div class="prow"><p><span>${LONG[s]}</span><span><b>${one(p[s])}</b>${r ? ` <small>likely ${r[0]}–${r[1]}</small>` : ''}</span></p>
+    const safe = safeLine(p[s], s);
+    const gotS = g.final ? g.final.actual[p.id]?.[LADDER_STATS.indexOf(s)] : undefined;
+    const safeMark = safe === null || gotS === undefined || gotS === null ? '' : gotS >= safe ? ' <b class="ok">✓</b>' : ' <b class="no">✗</b>';
+    return `<div class="prow"><p><span>${LONG[s]}</span><span><b>${one(p[s])}</b>${r ? ` <small>likely ${r[0]}–${r[1]}</small>` : ''}${safe === null ? '' : ` <small class="safe">safe ${safe}+${safeMark}</small>`}</span></p>
       <div class="track">${band}${pr ? `<span class="bookmark" style="left:${at100(pr.line)}%"></span>` : ''}<span class="mark" style="left:${at100(p[s])}%"></span></div><p class="ends"><span>0</span><span>${max}</span></p>${bookLine(pr, s)}</div>`;
   };
   const why = [];
@@ -702,7 +727,7 @@ function gamePlayerPage(g, p) {
   return `${bar(p.name, `#/game/${g.id}`, `${t.code} · ${roleTag(p)} · ${at} ${opp.code}, ${startText(g.start)}`)}${playerNav(g, p)}
     <section class="min-hero" style="${colours(t)}"><span><span class="mh-label">Projected minutes</span>${isBack(p) ? `<span class="tag back">Back from injury · missed ${n}</span>` : ''}</span><span class="pmin"><b>${mins}</b> MIN</span></section>
     <section class="card"><h3 class="card-h">Tonight's projection</h3>${['pts', 'reb', 'ast'].map(statRow).join('')}${got}
-      <p class="card-small">Likely = he lands inside the shaded band about half the time (learned nightly from every finished game).${Object.keys(g.props?.[p.id] ?? {}).length ? (g.oddsSource === 'sportsbet' ? ' Grey line = Sportsbet\'s line, taken when the lineup was confirmed' : ' Grey line = the bookmakers\' line (the middle of the Australian bookmakers\' main lines, taken when the lineup was confirmed)') + '; "Claude N% over" = how often a player with this projection goes over it.' : ''}</p></section>
+      <p class="card-small">Likely = he lands inside the shaded band about half the time (learned nightly from every finished game). Safe = the highest number he reaches about 9 games in 10 (this season: 93% of points, 94% of rebounds, 93% of assists safe lines were reached). Nothing is certain: about 1 in 14 still falls short.${Object.keys(g.props?.[p.id] ?? {}).length ? (g.oddsSource === 'sportsbet' ? ' Grey line = Sportsbet\'s line, taken when the lineup was confirmed' : ' Grey line = the bookmakers\' line (the middle of the Australian bookmakers\' main lines, taken when the lineup was confirmed)') + '; "Claude N% over" = how often a player with this projection goes over it.' : ''}</p></section>
     ${sportsbetCard(g, p)}
     <section class="card"><h3 class="card-h">Why ${mins} minutes?</h3><ol class="why">${why.map((x) => `<li>${x}</li>`).join('')}</ol></section>
     ${overs ? `<h2 class="group">Over rates</h2>${overs}` : ''}`;
