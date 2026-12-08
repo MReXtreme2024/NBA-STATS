@@ -8,6 +8,11 @@ export const MODEL = {
   // approved): the share given to the point the Australian bookmakers' ladders make him 50/50 to reach. Tested on
   // 23 Nov–6 Dec (88 games): misses PTS −5%, REB −2 to −3%, AST −3 to −4%, 3PM about 0, in both weeks.
   marketBlend: { pts: 0.75, reb: 0.6, ast: 0.75, tpm: 0.4 },
+  // 8 Dec 2026 (Nate: "apply all of these"), tested on 323 games of 2026-27 with Sportsbet's saved lines (every
+  // player scored, no-shows 0) and, for the starter boost, the confirmed-lineup test on 2024-25 to 2026-27:
+  starterMinBoost: 0.04, // confirmed starters' minutes × (1 + this) before the team's 240 are shared out (0.04–0.08 better in all 6 half-seasons)
+  noLinePlayRate: 0.3, // a non-starter Sportsbet offers no line on: his chance to play × this (PTS/REB/AST misses −9.7/−7.5/−9.1%, minutes −8.6%)
+  finalLean: { pts: 1, reb: 1, ast: 1, tpm: 1 }, // the mixed projection × this (tested 0.95–1.02: with noLinePlayRate the lean is near 0, so left at 1)
   shrinkGames: 8, // team ratings: league average counts as this many games
   recency: 0.7, // each older game counts this much of the next newer one (19 Nov 2026: 0.85 → 0.7, Nate approved)
   priorMinuteGames: 0.2, // last season's minutes count as this many games (19 Nov 2026: 3 → 1; 3 Dec 2026: 1 → 0.2 with minutesRecency)
@@ -123,12 +128,13 @@ export function allocate(team, lineup = null, { all = false, positionRates = nul
     const asStarter = fromGames(c.startMin, c.startW) ?? newTo(teamStarterMin);
     const offBench = fromGames(c.benchMin, c.benchW) ?? newTo(teamBenchMin);
     let minWhenPlaying = anyRole;
-    if (role === 'confirmed') minWhenPlaying = asStarter;
+    if (role === 'confirmed') minWhenPlaying = asStarter * (1 + MODEL.starterMinBoost);
     else if (role === 'projected') minWhenPlaying = MODEL.projectedStartShare * asStarter + (1 - MODEL.projectedStartShare) * offBench;
     else if (role === 'bench') minWhenPlaying = offBench;
     else if (MODEL.starterRole && c.roleW > 0) minWhenPlaying = fromGames(c.roleMin, c.roleW);
     const playRate = role === 'confirmed' ? 1 // a confirmed starter will play
-      : teamGames ? (c.gp + MODEL.playRateBonus) / (teamGames + MODEL.playRateBonus) : 1; // fringe players don't play every game
+      : (teamGames ? (c.gp + MODEL.playRateBonus) / (teamGames + MODEL.playRateBonus) : 1) // fringe players don't play every game
+        * (lineup?.noLine?.includes(c.id) ? MODEL.noLinePlayRate : 1); // no Sportsbet line: less likely to play
     // A different position: his rates move part of the way toward that position's league rates.
     const pos = lineup?.positions?.[c.id];
     let rate = c.rate;

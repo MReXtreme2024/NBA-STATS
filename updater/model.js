@@ -393,13 +393,13 @@ export function projectPlayers(games, teamId, {
 export function blendMarket(claude, market) {
   for (const side of [claude?.home, claude?.away]) {
     for (const p of side?.players ?? []) {
-      const m = market?.[p.id];
-      if (!m) continue;
+      const m = market?.[p.id] ?? {};
       for (const [stat, w] of Object.entries(MODEL.marketBlend)) {
         if (!Number.isFinite(m[stat]) || !Number.isFinite(p[stat])) continue;
         (p.own ??= {})[stat] = p[stat];
         p[stat] = (1 - w) * p[stat] + w * m[stat];
       }
+      for (const [stat, f] of Object.entries(MODEL.finalLean)) if (Number.isFinite(p[stat])) p[stat] *= f;
     }
   }
   return claude;

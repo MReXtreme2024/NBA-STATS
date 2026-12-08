@@ -112,8 +112,10 @@ async function main() {
   const prior = await loadPriors(DATA_DIR, config.priorSeason, playerIds);
   // Both formulas' projections are also saved per game, to be scored once the game is played.
   const appTeams = buildAppData(allGames, teams, config, new Date()).teams;
+  const gameExtrasById = new Map();
   for (const g of upcoming) {
     const extras = gameExtras(await getSummary(g.id));
+    gameExtrasById.set(g.id, extras);
     // A lineup confirmed on RotoWire before tip-off (updater/lineups.js) replaces the injury report.
     const lineup = readLineup(g.id);
     if (lineup?.confirmed) extras.lineups = { [g.homeId]: lineup.home, [g.awayId]: lineup.away };
@@ -153,6 +155,19 @@ async function main() {
   // point from the ladders, or the middle of the main lines for files saved before ladders' points were kept.
   // Then both formulas' projections are saved per game, to be scored once the game is played.
   for (const g of upcoming) {
+    // No Sportsbet line on a bench player (8 Dec 2026): he's less likely to play (MODEL.noLinePlayRate), so the
+    // projection is re-run with those players marked in the confirmed lineup.
+    const extras = gameExtrasById.get(g.id);
+    if (g.lineup.confirmed && g.oddsSource === 'sportsbet' && extras?.lineups) {
+      const named = new Set([g.props, g.market, g.sportsbet].flatMap((x) => Object.keys(x ?? {})));
+      if (named.size) {
+        for (const side of [g.claude.home, g.claude.away]) {
+          const lu = extras.lineups[side.teamId];
+          if (lu) lu.noLine = side.players.filter((p) => !named.has(p.id) && !lu.starters?.includes(p.id)).map((p) => p.id);
+        }
+        g.claude = projectGame(allGames, g, { extras, prior, rosters, positions });
+      }
+    }
     if (g.lineup.confirmed && (g.market || g.props)) {
       const market = {};
       for (const [id, stats] of Object.entries(g.props ?? {})) for (const [stat, pr] of Object.entries(stats)) if (pr.books >= (g.oddsSource === 'sportsbet' ? 1 : 2)) (market[id] ??= {})[stat] = pr.line;
