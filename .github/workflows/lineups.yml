@@ -2,7 +2,8 @@ name: Confirmed lineups
 
 # Waits until 30 minutes before each of today's games, reads RotoWire's lineups every 5 minutes until both
 # teams are confirmed, then re-projects that game with the confirmed lineup and publishes the site
-# (2 Dec 2026, Nate's request). Started by the nightly update; it starts itself again while games remain.
+# (2 Dec 2026, Nate's request). Also publishes each game's result about 3 hours after tip-off (8 Dec 2026).
+# Started by the nightly update; it starts itself again while games or results remain.
 
 on:
   workflow_dispatch:
@@ -50,7 +51,7 @@ jobs:
           git stash pop
           node updater/update.js
           git add data docs/data
-          git commit -m "Confirmed lineups $(date -u +%Y-%m-%dT%H:%MZ)" || echo "Nothing to commit"
+          git commit -m "Lineups and results $(date -u +%Y-%m-%dT%H:%MZ)" || echo "Nothing to commit"
           for i in 1 2 3; do git push && break; git pull --rebase origin main; done
 
       - name: Stamp file versions

@@ -439,14 +439,27 @@ const sideOf = (g, teamId) => (g.claude?.home.teamId === teamId ? g.claude.home 
 
 // The middle half of where his result lands ("likely 11–21"): from the nightly calibration, the highest figure he
 // reaches at least 75% of the time and the lowest he stays at or under 75% of the time. null before calibration.
+// The likely range (8 Dec 2026, Nate: "I want this tighter"): the narrowest whole-number range lo–hi that the
+// calibration says holds the result at least 45% of the time (ties: the one nearest 50%). The old range (25th to
+// 75th percentile, both ends included) held 59% of points results, 64% rebounds, 66% assists, 71% 3PM, because
+// whole numbers add both end values; this one held 51 / 51 / 49 / 50% on the season (walk-forward) and is
+// narrower: average width PTS 9.0 → 7.3, REB 3.5 → 2.5, AST 2.8 → 1.9, 3PM 1.8 → 1.0.
+const LIKELY_MIN = 0.45;
 function likelyRange(mu, stat) {
   const cal = data.calibration?.[stat];
   if (!cal?.shape?.length) return null;
-  let lo = 0;
-  while (lo < 200 && chanceOver(mu, lo, cal) >= 0.75) lo++; // chanceOver(mu, n) = chance of n + 1 or more
-  let hi = 0;
-  while (hi < 200 && chanceOver(mu, hi, cal) > 0.25) hi++;
-  return [lo, Math.max(lo, hi)];
+  const cover = (lo, hi) => (lo <= 0 ? 1 : chanceOver(mu, lo - 1, cal)) - chanceOver(mu, hi, cal); // chance lo ≤ result ≤ hi
+  let best = null;
+  for (let lo = 0; lo <= Math.ceil(mu * 2) + 3; lo++) {
+    for (let hi = lo; hi <= Math.ceil(mu * 2.5) + 5; hi++) {
+      const c = cover(lo, hi);
+      if (c < LIKELY_MIN) continue;
+      const gap = Math.abs(c - 0.5);
+      if (!best || hi - lo < best.hi - best.lo || (hi - lo === best.hi - best.lo && gap < best.gap)) best = { lo, hi, gap };
+      break;
+    }
+  }
+  return best ? [best.lo, best.hi] : null;
 }
 // Bookmakers' line for a player and stat (7 Dec 2026, The Odds API, saved once the lineup is confirmed).
 const propOf = (g, id, stat) => g.props?.[id]?.[stat] ?? null;
