@@ -489,8 +489,6 @@ ul.abars b { text-align: right; color: var(--text); }
 .min-hero .tag.back { display: inline-block; margin: 0; font-size: 13px; padding: 2px 10px; }
 /* Bookmakers' lines (7 Dec 2026) */
 .pstat .book { display: block; font-size: 11px; color: var(--muted); }
-.pstat .safe { display: block; font-size: 11px; font-weight: 600; color: var(--text); }
-small.safe { font-weight: 600; }
 .track .bookmark { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--muted); }
 .bookline { display: block !important; margin: 6px 0 0 !important; font-size: 13px !important; color: var(--muted); }
 .bookline b { font-size: 13px !important; color: var(--text); }
@@ -528,9 +526,12 @@ ul.ch-list li.top .ch-fig b { color: #b8860b; }
 span.ou { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; padding: 1px 5px; border-radius: 4px; margin-right: 4px; vertical-align: 1px; }
 span.ou.o { background: #dcfce7; color: #15803d; }
 span.ou.u { background: #fee2e2; color: #b91c1c; }
-.safe b.ok { color: #15803d; }
-.safe b.no { color: #b91c1c; }
-.pstat .saferung { display: block; font-size: 10.5px; color: var(--muted); }
-small.saferung { display: block; text-align: right; color: var(--muted); }
-.saferung b.ok { color: #15803d; }
-.saferung b.no { color: #b91c1c; }
+/* Projection's Sportsbet rung (8 Dec 2026) */
+.prung { display: block; margin-top: 4px; }
+.pstat .prung b { display: block; font-size: 12px; font-weight: 600; color: var(--text); }
+.prung span { display: block; font-size: 11px; color: var(--muted); }
+.prung.page { text-align: right; }
+.prung.page b { font-size: 13px; font-weight: 600; }
+.prung.page span { font-size: 12px; }
+.prung b.ok { display: inline !important; color: #15803d !important; }
+.prung b.no { display: inline !important; color: #b91c1c !important; }
