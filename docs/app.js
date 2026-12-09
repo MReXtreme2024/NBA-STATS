@@ -485,13 +485,13 @@ function projRungHtml(g, id, stat, mu, actual, cls) {
   const sb = !r.hasSb ? '' : r.price ? `SB $${r.price.toFixed(2)}` : 'SB —';
   return `<span class="${cls}"><b>${r.n}+ · ${r.chance === null ? '—' : pct(r.chance)}${sb ? '' : mark}</b>${sb ? `<span>${sb}${mark}</span>` : ''}</span>`;
 }
-// Players view order (8 Dec 2026, Nate: "make it sortable by highest ladder points, rebounds, assists"): projected
-// minutes (default), or the points / rebounds / assists rung, highest first (ties: Claude's chance, then minutes).
+// Players view order (9 Dec 2026, Nate: "sort by highest Claude % in all three categories"): projected minutes
+// (default), or Claude's chance of reaching the points / rebounds / assists rung, highest first (ties: higher rung, then minutes).
 const PSORT_KEY = 'playerSort';
 function sortPlayers(g, list, how) {
   if (!RUNG_STATS.includes(how)) return list;
   const key = (p) => projRung(g, p.id, how, p[how]);
-  return list.map((p) => ({ p, r: key(p) })).sort((a, b) => b.r.n - a.r.n || (b.r.chance ?? 0) - (a.r.chance ?? 0) || b.p.min - a.p.min).map((x) => x.p);
+  return list.map((p) => ({ p, r: key(p) })).sort((a, b) => (b.r.chance ?? 0) - (a.r.chance ?? 0) || b.r.n - a.r.n || b.p.min - a.p.min).map((x) => x.p);
 }
 const rangeText = (mu, stat) => { const r = likelyRange(mu, stat); return r ? `${r[0]}–${r[1]}` : ''; };
 
@@ -538,7 +538,7 @@ function playersView(g, away, home) {
     return `<section class="team-card"><h3 class="team-head" style="${colours(t)}"><span>${esc(t.name)}</span><small>${where} · ${Math.floor(side.score)}</small></h3>${cards || '<p class="none">No players projected 15+ minutes</p>'}</section>`;
   };
   return `<p class="legend"><span>Big number = projected minutes</span><span>Grey = likely range (middle half)</span><span>15+ · 56% = the ladder rung at or below the projection and Claude's chance he reaches it; under it, Sportsbet's price for that rung (— = not offered)</span></p>
-    <div class="switch four" role="group" aria-label="Order"><button data-plsort="min" aria-pressed="${how === 'min'}">Minutes</button><button data-plsort="pts" aria-pressed="${how === 'pts'}">Points ladder</button><button data-plsort="reb" aria-pressed="${how === 'reb'}">Rebounds ladder</button><button data-plsort="ast" aria-pressed="${how === 'ast'}">Assists ladder</button></div>
+    <div class="switch four" role="group" aria-label="Order"><button data-plsort="min" aria-pressed="${how === 'min'}">Minutes</button><button data-plsort="pts" aria-pressed="${how === 'pts'}">Points %</button><button data-plsort="reb" aria-pressed="${how === 'reb'}">Rebounds %</button><button data-plsort="ast" aria-pressed="${how === 'ast'}">Assists %</button></div>
     ${team(away, c.away, 'away')}${team(home, c.home, 'home')}
     ${g.lineup?.confirmed && Object.keys(g.props ?? {}).length ? '<p class="working">Points, rebounds, assists and 3-pointers mix Claude\'s formula with Sportsbet\'s figure for each player (the point its ladder makes 50/50, where it has one): 75% Sportsbet for points and assists, 60% for rebounds, 40% for 3-pointers. Tested on 320 games this season: misses about 4% smaller for points and 2–3% for rebounds and assists.</p>' : ''}
     <a class="upcoming-link" href="#/accuracy"><span>How accurate is it?</span><span class="gp">›</span></a>`;
