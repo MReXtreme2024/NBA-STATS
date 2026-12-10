@@ -297,12 +297,15 @@ export function prepareTeam(games, teamId, { injuries = {}, prior = {}, rates, b
       const pl = players.get(p.id);
       const w = (MODEL.minutesRecency ?? MODEL.recency) ** (i - pl.shift); // weights his minutes (rates use plain totals)
       const l = lineOf(p.stats);
+      // Playing time from his minutes outside garbage time (cleanMin, updater/pbp.js; 10 Dec 2026, minute-by-minute
+      // research); his per-minute rates still use the box score's minutes and stats.
+      const lm = MODEL.cleanMinutes && p.cleanMin !== undefined ? p.cleanMin : l.min;
       pl.gp++;
-      pl.wMin += w * l.min;
+      pl.wMin += w * lm;
       pl.w += w;
-      if (p.starter === true) { pl.startMin += w * l.min; pl.startW += w; } else { pl.benchMin += w * l.min; pl.benchW += w; }
+      if (p.starter === true) { pl.startMin += w * lm; pl.startW += w; } else { pl.benchMin += w * lm; pl.benchW += w; }
       if ((p.starter === true) === pl.starter) { // same role as in his most recent game
-        pl.roleMin += w * l.min;
+        pl.roleMin += w * lm;
         pl.roleW += w;
       }
       for (const k of Object.keys(pl.tot)) pl.tot[k] += l[k];

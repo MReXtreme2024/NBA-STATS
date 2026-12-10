@@ -26,7 +26,8 @@ export const MODEL = {
   factorRange: [0.9, 1.1], // (7 Dec 2026: [0.8, 1.2] → [0.9, 1.1], laptop test) limits on the team scaling of player projections
   // Improvements, each tested on finished games before being switched on (0 / false = off):
   blowoutFrom: 6, // a spread bigger than this many points counts as a likely blowout…
-  blowoutPerPoint: 0, // …and starters lose this share of their minutes per point beyond it
+  blowoutPerPoint: 0.005, // …and starters lose this share of their minutes per point beyond it (0 until 10 Dec 2026; on with cleanMinutes)
+  cleanMinutes: true, // playing time from minutes outside garbage time (updater/pbp.js, 10 Dec 2026)
   backToBack: 0, // share of starters' minutes lost on the second night of a back-to-back
   usagePower: 1, // >1: points and assists a team gains (e.g. a star is out) go mostly to its main scorers
   starterRole: false, // true: a player's minutes come from games in his current role (starter or bench)
