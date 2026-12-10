@@ -725,8 +725,8 @@ function playerNav(g, p) {
 // Sportsbet's implied chances ran ~10% high (their margin). Betting where the price beat fair only broke even.
 // By minutes view (10 Dec 2026, Nate: "the same thing but for minutes… how many points, rebounds, assists with 9
 // minutes of game time, 18 minutes, 27 minutes, 36 minutes"): tonight's projection per minute (projection ÷
-// projected minutes) × each mark, decimals dropped; per team and stat, biggest at 24 first.
-const MINUTE_MARKS = [6, 12, 18, 24]; // 10 Dec 2026, Nate: "Maybe do 6 minute intervals instead", then "No just the 6 12 18 24"
+// projected minutes) × each mark, decimals dropped; per team and stat, biggest at 30 first.
+const MINUTE_MARKS = [6, 12, 18, 24, 30]; // 10 Dec 2026, Nate: "6 minute intervals", "just the 6 12 18 24", then "add 30 mins in as well"
 function minutesView(g, away, home) {
   const c = g.claude;
   const team = (t, side) => {
@@ -739,7 +739,7 @@ function minutesView(g, away, home) {
     return `<section class="card"><h3 class="team-head" style="${colours(t)}"><span>${esc(t.name)}</span></h3>${players.length ? blocks : '<p class="none">No players projected 15+ minutes</p>'}</section>`;
   };
   return `${team(away, c.away)}${team(home, c.home)}
-    <p class="working">What each player is on track for after 6, 12, 18 and 24 minutes on court: tonight's projection divided by his projected minutes (so the same matchup, opponent and Sportsbet mix), times those minutes, decimals dropped. Players projected 15+ minutes, those scoring fastest first. Tap a name for his page.</p>`;
+    <p class="working">What each player is on track for after 6, 12, 18, 24 and 30 minutes on court: tonight's projection divided by his projected minutes (so the same matchup, opponent and Sportsbet mix), times those minutes, decimals dropped. Players projected 15+ minutes, those scoring fastest first. Tap a name for his page.</p>`;
 }
 
 // Fair minus Sportsbet's price for each saved ladder rung, in whole cents from the two shown prices, and the
