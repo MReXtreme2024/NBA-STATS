@@ -301,13 +301,12 @@ function upcomingPage() {
   const earlier = [...days].map(([day, list]) => `<h3 class="day">${esc(day)}</h3><ul class="games-list">${list.map((g) => {
     const away = teamById(g.awayId);
     const home = teamById(g.homeId);
-    const mr = g.multiResult === 'W' ? ' <span class="mtag ok">multi ✓</span>' : g.multiResult === 'L' ? ' <span class="mtag no">multi ✗</span>' : '';
-    const status = g.final ? `<span class="proj-score">Final ${g.final.score[g.awayId]} – ${g.final.score[g.homeId]}${mr}</span>` : '<span class="proj-score">Started</span>';
+    const status = g.final ? `<span class="proj-score">Final ${g.final.score[g.awayId]} – ${g.final.score[g.homeId]}</span>` : '<span class="proj-score">Started</span>';
     return `<li><a class="game-row" href="#/game/${g.id}">
       <span class="teams-line">${pill(away)}<span class="at">@</span>${pill(home)}</span>
       <span class="when">${status}${startText(g.start)}</span></a></li>`;
   }).join('')}</ul>`).join('');
-  const earlierList = earlier ? `<h2 class="group">Earlier games <small>pre-game projections${data.upcoming.earlier.some((g) => g.final) ? ', checked' : ''}</small></h2>${multiRecordText() ? `<p class="out-line"><b>Safe same game multis.</b> ${multiRecordText()}</p>` : ''}${earlier}` : '';
+  const earlierList = earlier ? `<h2 class="group">Earlier games <small>pre-game projections${data.upcoming.earlier.some((g) => g.final) ? ', checked' : ''}</small></h2>${earlier}` : '';
   const body = !games.length && !earlier ? null : view === 'overs' ? (games.length ? overRankings(games) : '<p class="message">No games still to start.</p>') : view === 'diffs' ? differences(games) : `${games.length ? `<ul class="games-list">${rows}</ul>` : ''}${earlierList}`;
   const shown = body !== null
     ? body
@@ -624,31 +623,6 @@ function chancesView(g, away, home) {
   return `${LADDER_STATS.map(section).join('')}
     <p class="working">For each category and team: the player with the highest chance (Claude's) of going over Sportsbet's line, and the player with the highest chance of going under it. The chance comes from tonight's projection (Sportsbet's figure mixed in) and how past results have landed around projections like it; on 320 games this season these chances matched what happened. SB = Sportsbet's over or under price; fair = the price that matches Claude's chance (1 ÷ chance), green when Sportsbet pays more than fair. Information, not a sure profit. Tap a player for his page.</p>`;
 }
-// Safe same game multi (10 Dec 2026, Nate: "make each one of those games a safe same game multi", $1.50–$3): three
-// Sportsbet ladder legs, three different players, chosen (docs/multi.js, saved nightly) so Claude's chance that all
-// three land is as high as possible. ✓/✗ per leg and the result on finished games.
-function multiCard(g) {
-  const m = g.multi;
-  if (!m) return '';
-  const idx = { pts: 0, reb: 1, ast: 2 };
-  const legs = m.legs.map((l) => {
-    const t = teamById(l.teamId);
-    const a = g.final ? g.final.actual[l.id]?.[idx[l.stat]] : undefined;
-    const mark = !g.final ? '' : a === undefined || a === null ? ' <span class="mres">didn\'t play</span>' : a >= l.n ? ` <b class="ok">✓</b> <span class="mres">got ${a}</span>` : ` <b class="no">✗</b> <span class="mres">got ${a}</span>`;
-    return `<li>${pill(t)} <span class="mname">${esc(l.name)}</span><span class="mleg"><b>${l.n}+ ${LADDER_UNITS[l.stat]}</b> · $${l.price.toFixed(2)} · Claude ${pct(l.chance)} <small>(proj ${one(l.proj)})</small>${mark}</span></li>`;
-  }).join('');
-  const res = m.result === 'W' ? '<b class="ok">Won ✓</b>' : m.result === 'L' ? '<b class="no">Lost ✗</b>' : m.result === 'V' ? '<b>Void</b> (a player didn\'t play)' : '';
-  return `<section class="card multi"><h3 class="card-h">Safe same game multi</h3><ul class="mlegs">${legs}</ul>
-    <p class="mtotal"><span>About <b>$${m.price.toFixed(2)}</b></span><span>Claude: all three <b>${pct(m.chance)}</b></span>${res ? `<span>${res}</span>` : ''}</p>
-    <p class="card-small">Three legs from Sportsbet's ladders (prices when the lineup was confirmed), three different players projected 15+ minutes, legs' prices multiplied between $1.50 and $3, picked so Claude's chance that all three land is as high as possible.${m.after ? ' Picked after the game with the projections made before it.' : ''} Sportsbet's real same game multi price is usually a little lower than the legs multiplied. ${multiRecordText()}</p></section>`;
-}
-function multiRecordText() {
-  const r = data.multiRecord?.season;
-  if (!r?.multis) return '';
-  const profit = r.returned - r.multis;
-  return `So far: won ${r.won} of ${r.multis} (${pct(r.won / r.multis)}; Claude said ${pct(r.said)} on average)${r.void ? `, ${r.void} void` : ''}; $1 on each: ${profit >= 0 ? '+' : '−'}$${Math.abs(profit).toFixed(2)}.`;
-}
-
 function ladderMatchup(g, away, home) {
   const c = g.claude;
   if (!c) return '<p class="message">Claude\'s projections aren\'t ready for this game yet. They appear after the next nightly update.</p>';
@@ -701,7 +675,7 @@ function ladderMatchup(g, away, home) {
     ${data.overRates ? goldList() : ''}
     ${data.overRates ? `${block(away, c.away)}${block(home, c.home)}` : '<p class="message">Over rates appear after the next nightly update.</p>'}
     <p class="working">For each player: tonight's ${LADDER_UNITS[stat]} projection (Proj) and 90%, 80%, 75%, 70%, 60% and 50% of it, and under each, how many of his games this season he went over that share of Claude's projection for that game (e.g. 15/18 = over it in 15 of 18 games). "Likely" is how often he's likely to go over from here: his record pulled toward the league's rate as if he'd played ${LIKELY_GAMES} more average games, because on past seasons a player's own record flattered him (a player at 85% went on to about 77%). Green = 90%+ of his games, yellow 80%+, red 70%+. Games counted: every finished game he played where Claude projected him 15+ minutes, using the projection saved before tip-off where there is one (from 24 Oct), otherwise one made from only the games before it. Players projected under ${MIN_LADDER_MINUTES} minutes and anyone ruled out are left off. Tap a name for his projection page.</p>`;
-  return `${startedNote}${lineupNote}${teamAveragesBox(away, home)}${scoreCard(g, away, home)}${changesCard(g, away, home)}${multiCard(g)}
+  return `${startedNote}${lineupNote}${teamAveragesBox(away, home)}${scoreCard(g, away, home)}${changesCard(g, away, home)}
     ${viewSwitch}${view === 'players' ? playersView(g, away, home) : view === 'chances' ? chancesView(g, away, home) : overs}`;
 }
 

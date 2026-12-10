@@ -540,13 +540,3 @@ span.ou.u { background: #fee2e2; color: #b91c1c; }
 .prung b.no { display: inline !important; color: #b91c1c !important; }
 .switch.psort button[data-plsort="pts-proj"] { grid-column-start: 2; }
 .team-box .legend .chip { white-space: nowrap; flex: none; }
-.multi .mlegs { list-style: none; margin: 0; padding: 0; }
-.multi .mlegs li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 0; border-top: 1px solid var(--line, rgba(127,127,127,.2)); }
-.multi .mlegs li:first-child { border-top: 0; }
-.multi .mname { font-weight: 600; }
-.multi .mleg { flex-basis: 100%; font-size: 14px; }
-.multi .mres { color: var(--muted); font-size: 13px; }
-.multi .mtotal { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 4px; font-size: 15px; }
-.mtag { font-size: 12px; font-weight: 700; margin-left: 6px; }
-.multi b.ok, .mtag.ok { color: #15803d; }
-.multi b.no, .mtag.no { color: #b91c1c; }
