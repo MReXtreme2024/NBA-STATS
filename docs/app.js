@@ -464,30 +464,16 @@ const backTag = (p) => (isBack(p) ? ` <span class="tag back">Back from injury ·
 const roleTag = (p) => (p.starter ? 'Starter' : 'Bench');
 const sideOf = (g, teamId) => (g.claude?.home.teamId === teamId ? g.claude.home : g.claude?.away);
 
-// The middle half of where his result lands ("likely 11–21"): from the nightly calibration, the highest figure he
-// reaches at least 75% of the time and the lowest he stays at or under 75% of the time. null before calibration.
-// The likely range (8 Dec 2026, Nate: "I want this tighter"): the narrowest whole-number range lo–hi that the
-// calibration says holds the result at least 45% of the time (ties: the one nearest 50%). The old range (25th to
-// 75th percentile, both ends included) held 59% of points results, 64% rebounds, 66% assists, 71% 3PM, because
-// whole numbers add both end values; this one held 51 / 51 / 49 / 50% on the season (walk-forward) and is
-// narrower: average width PTS 9.0 → 7.3, REB 3.5 → 2.5, AST 2.8 → 1.9, 3PM 1.8 → 1.0.
-const LIKELY_MIN = 0.45;
-function likelyRange(mu, stat) {
-  const cal = data.calibration?.[stat];
-  if (!cal?.shape?.length) return null;
-  const cover = (lo, hi) => (lo <= 0 ? 1 : chanceOver(mu, lo - 1, cal)) - chanceOver(mu, hi, cal); // chance lo ≤ result ≤ hi
-  let best = null;
-  for (let lo = 0; lo <= Math.ceil(mu * 2) + 3; lo++) {
-    for (let hi = lo; hi <= Math.ceil(mu * 2.5) + 5; hi++) {
-      const c = cover(lo, hi);
-      if (c < LIKELY_MIN) continue;
-      const gap = Math.abs(c - 0.5);
-      if (!best || hi - lo < best.hi - best.lo || (hi - lo === best.hi - best.lo && gap < best.gap)) best = { lo, hi, gap };
-      break;
-    }
-  }
-  return best ? [best.lo, best.hi] : null;
+// Likely range (10 Dec 2026, Nate: "your likely gives too much variance from now on you get 1 point either side"):
+// the projection with its decimals dropped, 1 either side (never below 0). On the season's records (players
+// projected 15+ min) results landed inside it 20% of the time for points, 51% rebounds, 63% assists.
+function likelyRange(mu) {
+  if (!Number.isFinite(mu)) return null;
+  const n = Math.floor(mu);
+  return [Math.max(0, n - 1), n + 1];
 }
+// Player projections are shown as whole numbers, decimals dropped (10 Dec 2026, Nate: "Please remove the decimals").
+const whole = (x) => String(Math.floor(x + 1e-9));
 // Bookmakers' line for a player and stat (7 Dec 2026, The Odds API, saved once the lineup is confirmed).
 const propOf = (g, id, stat) => g.props?.[id]?.[stat] ?? null;
 const chanceOverLine = (mu, stat, line) => { const cal = data.calibration?.[stat]; return cal?.shape?.length ? chanceOver(mu, line, cal) : null; };
@@ -569,14 +555,14 @@ function playersView(g, away, home) {
   const group = readStored(GROUP_KEY, ['starters', 'bench'], 'starters');
   const team = (t, side, where) => {
     const cards = sortPlayers(g, byMinutes(side).filter(inGroup(group)), how).map((p) => {
-      const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small><b>${one(p[s])}</b><span class="rng">${rangeText(p[s], s)}</span>${projRungHtml(g, p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], 'prung')}</span>`;
+      const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small><b>${whole(p[s])}</b><span class="rng">${rangeText(p[s], s)}</span>${projRungHtml(g, p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], 'prung')}</span>`;
       const actual = g.final ? g.final.actual[p.id] : undefined;
       const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast</p>` : '<p class="pgot">Didn\'t play</p>';
       return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${esc(p.name)}<span class="prole">${roleTag(p)}${tagOf(p)}${backTag(p)}</span></span><span class="pmin"><b>${Math.floor(p.min)}</b> MIN</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${got}</a>`;
     }).join('');
     return `<section class="team-card"><h3 class="team-head" style="${colours(t)}"><span>${esc(t.name)}</span><small>${where} · ${Math.floor(side.score)}</small></h3>${cards || `<p class="none">No ${group === 'bench' ? 'bench players' : 'starters'} projected 15+ minutes</p>`}</section>`;
   };
-  return `<p class="legend"><span>Big number = projected minutes</span><span>Grey = likely range (middle half)</span><span>15+ · 56% = the ladder rung at or below the projection and Claude's chance he reaches it; under it, Sportsbet's price for that rung (— = not offered)</span></p>
+  return `<p class="legend"><span>Big number = projected minutes</span><span>Grey = likely range (1 either side of the projection)</span><span>15+ · 56% = the ladder rung at or below the projection and Claude's chance he reaches it; under it, Sportsbet's price for that rung (— = not offered)</span></p>
     <div class="switch" role="group" aria-label="Players shown"><button data-group="starters" aria-pressed="${group === 'starters'}">Starters</button><button data-group="bench" aria-pressed="${group === 'bench'}">Bench</button></div>
     <div class="switch four psort" role="group" aria-label="Order"><button data-plsort="min" aria-pressed="${how === 'min'}">Minutes</button><button data-plsort="pts" aria-pressed="${how === 'pts'}">PTS %</button><button data-plsort="reb" aria-pressed="${how === 'reb'}">REB %</button><button data-plsort="ast" aria-pressed="${how === 'ast'}">AST %</button><button data-plsort="pts-proj" aria-pressed="${how === 'pts-proj'}">PTS proj</button><button data-plsort="reb-proj" aria-pressed="${how === 'reb-proj'}">REB proj</button><button data-plsort="ast-proj" aria-pressed="${how === 'ast-proj'}">AST proj</button></div>
     ${team(away, c.away, 'away')}${team(home, c.home, 'home')}
@@ -614,7 +600,7 @@ function chancesView(g, away, home) {
         const actual = g.final ? g.final.actual[p.id]?.[idx] : undefined;
         const won = actual !== undefined && actual !== null && (isOver ? actual > pr.line : actual < pr.line);
         const res = actual === undefined ? '' : actual === null ? ' · didn\'t play' : ` · <b class="${won ? 'ok' : 'no'}">got ${actual} ${won ? '✓' : '✗'}</b>`;
-        return `<li class="top"><a href="#/game/${g.id}/player/${p.id}"><span class="ch-name"><span class="ou ${isOver ? 'o' : 'u'}">${isOver ? 'Over' : 'Under'}</span> ${esc(p.name)}<span class="mins">${isOver ? 'Over' : 'Under'} ${pr.line} · projected ${one(p[stat])}${res}</span></span><span class="ch-fig"><b>${pct(chance)}</b><small class="${above ? 'above' : ''}">SB ${price ? `$${price.toFixed(2)}` : '—'} · fair ${fair === null ? '—' : `$${fair.toFixed(2)}`}</small></span></a></li>`;
+        return `<li class="top"><a href="#/game/${g.id}/player/${p.id}"><span class="ch-name"><span class="ou ${isOver ? 'o' : 'u'}">${isOver ? 'Over' : 'Under'}</span> ${esc(p.name)}<span class="mins">${isOver ? 'Over' : 'Under'} ${pr.line} · projected ${whole(p[stat])}${res}</span></span><span class="ch-fig"><b>${pct(chance)}</b><small class="${above ? 'above' : ''}">SB ${price ? `$${price.toFixed(2)}` : '—'} · fair ${fair === null ? '—' : `$${fair.toFixed(2)}`}</small></span></a></li>`;
       };
       return `<div class="ch-team"><h4>${pill(t)} ${esc(t.name)}</h4><ul class="ch-list">${row(over, true)}${row(under, false)}</ul></div>`;
     };
@@ -838,7 +824,7 @@ function sportsbetCard(g, p) {
       const res = !g.final ? '' : a === undefined || a === null ? '<td class="res">–</td>' : `<td class="res">${a >= r.n ? '<b class="ok">✓</b>' : '<b class="no">✗</b>'}</td>`;
       return `<tr${better ? ' class="above"' : ''}><td>${r.n}+</td><td><b>$${r.price.toFixed(2)}</b> <small>${pct(1 / r.price)}</small></td><td><b>${pct(c)}</b></td><td>${fair === null ? '—' : `$${fair.toFixed(2)}`}</td>${res}</tr>`;
     }).join('');
-    return rows ? `<h4 class="sb-h">${LADDER_NAMES[s]} <small>projected ${one(p[s])}${a !== undefined && a !== null ? ` · got ${a}` : ''}</small></h4>
+    return rows ? `<h4 class="sb-h">${LADDER_NAMES[s]} <small>projected ${whole(p[s])}${a !== undefined && a !== null ? ` · got ${a}` : ''}</small></h4>
       <table class="sb"><thead><tr><th></th><th>Sportsbet</th><th>Claude</th><th>Fair</th>${g.final ? '<th></th>' : ''}</tr></thead><tbody>${rows}</tbody></table>` : '';
   }).join('');
   if (!blocks) return '';
@@ -869,8 +855,8 @@ function gamePlayerPage(g, p) {
     const at100 = (x) => Math.min(100, (100 * x) / max);
     const band = r ? `<span class="band" style="left:${at100(r[0])}%;width:${Math.max(1, at100(r[1]) - at100(r[0]))}%"></span>` : '';
     const gotS = g.final ? g.final.actual[p.id]?.[LADDER_STATS.indexOf(s)] : undefined;
-    return `<div class="prow"><p><span>${LONG[s]}</span><span><b>${one(p[s])}</b>${r ? ` <small>likely ${r[0]}–${r[1]}</small>` : ''}${projRungHtml(g, p.id, s, p[s], gotS, 'prung page')}</span></p>
-      <div class="track">${band}${pr ? `<span class="bookmark" style="left:${at100(pr.line)}%"></span>` : ''}<span class="mark" style="left:${at100(p[s])}%"></span></div><p class="ends"><span>0</span><span>${max}</span></p>${bookLine(pr, s)}</div>`;
+    return `<div class="prow"><p><span>${LONG[s]}</span><span><b>${whole(p[s])}</b>${r ? ` <small>likely ${r[0]}–${r[1]}</small>` : ''}${projRungHtml(g, p.id, s, p[s], gotS, 'prung page')}</span></p>
+      <div class="track">${band}${pr ? `<span class="bookmark" style="left:${at100(pr.line)}%"></span>` : ''}<span class="mark" style="left:${at100(Math.floor(p[s]))}%"></span></div><p class="ends"><span>0</span><span>${max}</span></p>${bookLine(pr, s)}</div>`;
   };
   const why = [];
   const n = p.missed ?? 0;
@@ -892,7 +878,7 @@ function gamePlayerPage(g, p) {
   return `${bar(p.name, `#/game/${g.id}`, `${t.code} · ${roleTag(p)} · ${at} ${opp.code}, ${startText(g.start)}`)}${playerNav(g, p)}
     <section class="min-hero" style="${colours(t)}"><span><span class="mh-label">Projected minutes</span>${isBack(p) ? `<span class="tag back">Back from injury · missed ${n}</span>` : ''}</span><span class="pmin"><b>${mins}</b> MIN</span></section>
     <section class="card"><h3 class="card-h">Tonight's projection</h3>${['pts', 'reb', 'ast'].map(statRow).join('')}${got}
-      <p class="card-small">Likely = he lands inside the shaded band about half the time (learned nightly from every finished game). "15+ · 56%" = the ladder rung at or below his projection (points 5+, 10+, 15+ …; rebounds 4+, 6+ … 20+; assists 2+, 4+ … 20+; the lowest rung if he's projected under it), Claude's chance he reaches it, and under it Sportsbet's price for that rung (— = Sportsbet doesn't offer it).${Object.keys(g.props?.[p.id] ?? {}).length ? (g.oddsSource === 'sportsbet' ? ' Grey line = Sportsbet\'s line, taken when the lineup was confirmed' : ' Grey line = the bookmakers\' line (the middle of the Australian bookmakers\' main lines, taken when the lineup was confirmed)') + '; "Claude N% over" = how often a player with this projection goes over it.' : ''}</p></section>
+      <p class="card-small">Projections are shown without decimals. Likely = 1 either side of the projection (the shaded band). "15+ · 56%" = the ladder rung at or below his projection (points 5+, 10+, 15+ …; rebounds 4+, 6+ … 20+; assists 2+, 4+ … 20+; the lowest rung if he's projected under it), Claude's chance he reaches it, and under it Sportsbet's price for that rung (— = Sportsbet doesn't offer it).${Object.keys(g.props?.[p.id] ?? {}).length ? (g.oddsSource === 'sportsbet' ? ' Grey line = Sportsbet\'s line, taken when the lineup was confirmed' : ' Grey line = the bookmakers\' line (the middle of the Australian bookmakers\' main lines, taken when the lineup was confirmed)') + '; "Claude N% over" = how often a player with this projection goes over it.' : ''}</p></section>
     ${sportsbetCard(g, p)}
     <section class="card"><h3 class="card-h">Why ${mins} minutes?</h3><ol class="why">${why.map((x) => `<li>${x}</li>`).join('')}</ol></section>
     ${playerStatsCards(g, p, t.id, opp.id)}
