@@ -121,8 +121,8 @@ function teamAveragesBox(away, home) {
   // Expected tonight (14 Nov 2026, Nate's request): meet in the middle, (his average + what the opponent
   // gives up) ÷ 2, worked in whole numbers: cut(100 × (total × oppGP + oppAllowed × GP), 2 × GP × oppGP).
   const tonight = `<h4 class="avg-title">Expected tonight<span class="mins">(average + opponent gives up) ÷ 2</span></h4>
-      <div class="table-wrap"><table class="results team-avgs"><thead><tr><th></th><th scope="col">${pill(away)}</th><th scope="col">${pill(home)}</th></tr></thead><tbody>${stats.map(([s, label]) => `<tr><th scope="row">${label}</th><td>${hundredths(expectedTonight(away, home, s))}</td><td>${hundredths(expectedTonight(home, away, s))}</td></tr>`).join('')}</tbody></table></div>
-      <p class="working">e.g. ${esc(away.code)} points: (${hundredths(teamAverage(away.totals.pts, away.gp))} + ${hundredths(teamAverage(home.allowed.pts, home.gp))}) ÷ 2. Tested on this season's games, this beat a team's own average for points, rebounds and assists.</p>`;
+      <div class="table-wrap"><table class="results team-avgs"><thead><tr><th></th><th scope="col">${pill(away)}</th><th scope="col">${pill(home)}</th></tr></thead><tbody>${stats.map(([s, label]) => `<tr><th scope="row">${label}</th><td>${cut(expectedTonight(away, home, s), 100)}</td><td>${cut(expectedTonight(home, away, s), 100)}</td></tr>`).join('')}</tbody></table></div>
+      <p class="working">e.g. ${esc(away.code)} points: (${hundredths(teamAverage(away.totals.pts, away.gp))} + ${hundredths(teamAverage(home.allowed.pts, home.gp))}) ÷ 2 = ${hundredths(expectedTonight(away, home, 'pts'))}, shown ${cut(expectedTonight(away, home, 'pts'), 100)} (decimals dropped). Tested on this season's games, this beat a team's own average for points, rebounds and assists.</p>`;
   return `<section class="stat team-box"><h3>Team averages</h3>
     ${both}
     ${tonight}
