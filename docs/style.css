@@ -517,6 +517,7 @@ table.sb.gaps th, table.sb.gaps td { padding: 4px 2px; }
 table.sb.gaps td.dif { padding: 4px 4px; }
 table.sb.mins th:not(:first-child), table.sb.mins td:not(:first-child) { text-align: center; }
 table.sb.mins td:last-child { font-weight: 700; }
+table.sb.mins thead th:not(:first-child)::after { content: "m"; }
 table.sb.gaps td:first-child a { color: inherit; font-weight: 600; text-decoration: none; }
 table.sb.gaps td:first-child small { display: block; }
 table.sb td.dif.ten { background: #facc15; color: #111; font-weight: 700; border-radius: 4px; }

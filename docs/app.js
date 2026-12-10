@@ -725,8 +725,8 @@ function playerNav(g, p) {
 // Sportsbet's implied chances ran ~10% high (their margin). Betting where the price beat fair only broke even.
 // By minutes view (10 Dec 2026, Nate: "the same thing but for minutes… how many points, rebounds, assists with 9
 // minutes of game time, 18 minutes, 27 minutes, 36 minutes"): tonight's projection per minute (projection ÷
-// projected minutes) × 9, 18, 27 and 36, decimals dropped; per team and stat, biggest at 36 first.
-const MINUTE_MARKS = [9, 18, 27, 36];
+// projected minutes) × each mark, decimals dropped; per team and stat, biggest at 36 first.
+const MINUTE_MARKS = [6, 12, 18, 24, 30, 36]; // 6-minute steps (10 Dec 2026, Nate: "Maybe do 6 minute intervals instead")
 function minutesView(g, away, home) {
   const c = g.claude;
   const team = (t, side) => {
@@ -734,12 +734,12 @@ function minutesView(g, away, home) {
     const blocks = SHOWN_STATS.map((s) => {
       const list = players.map((p) => ({ p, rate: p[s] / p.min })).sort((a, b) => b.rate - a.rate || b.p.min - a.p.min);
       const rows = list.map(({ p, rate }) => `<tr><td><a href="#/game/${g.id}/player/${p.id}">${esc(p.name)}</a> <small>${Math.floor(p.min)} min · proj ${whole(p[s])}</small></td>${MINUTE_MARKS.map((m) => `<td>${whole(rate * m)}</td>`).join('')}</tr>`).join('');
-      return `<h4 class="sb-h">${LADDER_NAMES[s]}</h4><table class="sb gaps mins"><thead><tr><th>Player</th>${MINUTE_MARKS.map((m) => `<th>${m} min</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+      return `<h4 class="sb-h">${LADDER_NAMES[s]}</h4><table class="sb gaps mins"><thead><tr><th>Player</th>${MINUTE_MARKS.map((m) => `<th>${m}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
     }).join('');
     return `<section class="card"><h3 class="team-head" style="${colours(t)}"><span>${esc(t.name)}</span></h3>${players.length ? blocks : '<p class="none">No players projected 15+ minutes</p>'}</section>`;
   };
   return `${team(away, c.away)}${team(home, c.home)}
-    <p class="working">What each player is on track for after 9, 18, 27 and 36 minutes on court: tonight's projection divided by his projected minutes (so the same matchup, opponent and Sportsbet mix), times those minutes, decimals dropped. Players projected 15+ minutes, those scoring fastest first. Tap a name for his page.</p>`;
+    <p class="working">What each player is on track for after 6, 12, 18, 24, 30 and 36 minutes on court: tonight's projection divided by his projected minutes (so the same matchup, opponent and Sportsbet mix), times those minutes, decimals dropped. Players projected 15+ minutes, those scoring fastest first. Tap a name for his page.</p>`;
 }
 
 // Fair minus Sportsbet's price for each saved ladder rung, in whole cents from the two shown prices, and the
