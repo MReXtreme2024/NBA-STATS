@@ -180,11 +180,11 @@ async function main() {
   }
 
   // Today's (US date) games that haven't started, for the Upcoming games screen. Games that started in the
-  // last 5 days (120 hours since 10 Dec 2026, Nate: "re upload a few days of finished games"; was 48) stay as "earlier", with their pre-game projections, so their ladders can be checked once
+  // last 15 days (360 hours since 10 Dec 2026, Nate: "put all of the last two weeks games up"; was 48, then 120) stay as "earlier", with their pre-game projections, so their ladders can be checked once
   // the result is in (22 Nov 2026).
   const upcomingFile = path.join(DATA_DIR, 'upcoming.json');
   const prev = fs.existsSync(upcomingFile) ? JSON.parse(fs.readFileSync(upcomingFile, 'utf8')) : null;
-  const since = new Date(Date.now() - 120 * 3600 * 1000).toISOString();
+  const since = new Date(Date.now() - 360 * 3600 * 1000).toISOString();
   const earlier = [];
   for (const g of [...(prev?.earlier ?? []), ...(prev?.games ?? [])]) {
     if (g.start >= since && !upcoming.some((u) => u.id === g.id) && !earlier.some((e) => e.id === g.id)) earlier.push(g);
