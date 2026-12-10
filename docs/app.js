@@ -681,14 +681,14 @@ function ladderMatchup(g, away, home) {
   if (!lineupReady(g)) {
     return `${teamAveragesBox(away, home)}${teamStatsCard(g, away, home)}<p class="message">Projections for this game appear once both lineups are confirmed. RotoWire's lineups are checked from ${checkFrom(g)} (30 minutes before tip-off), then every 5 minutes until both teams are confirmed. Then the projections are worked out again with the confirmed starters and who's out. Close and reopen the app after that time to see them.</p>`;
   }
-  const view = readStored(GAME_VIEW_KEY, ['players', 'props', 'gaps', 'mins'], 'players');
+  const view = readStored(GAME_VIEW_KEY, ['players', 'props', 'gaps', 'mins', 'top6'], 'players');
   const lineupNote = g.lineup?.confirmed ? `<p class="out-line"><b>Lineups confirmed</b> (RotoWire, ${clockText(g.lineup.at)}). Projections use the confirmed starters and who's out.</p>` : '';
   const startedNote = !g.started ? '' : g.final
     ? `<p class="out-line"><b>Final: ${esc(away.code)} ${g.final.score[g.awayId]} – ${esc(home.code)} ${g.final.score[g.homeId]}.</b> Figures are from Claude's projection before tip-off: ✓ = he went over it, ✗ = he didn't.</p>`
     : '<p class="out-line"><b>This game has started.</b> Figures are from Claude\'s projection before tip-off; each is ticked or crossed once the result is in (after the next update).</p>';
-  const viewSwitch = `<div class="switch four" role="group" aria-label="View"><button data-gview="players" aria-pressed="${view === 'players'}">Players</button><button data-gview="props" aria-pressed="${view === 'props'}">Best props</button><button data-gview="gaps" aria-pressed="${view === 'gaps'}">Biggest +</button><button data-gview="mins" aria-pressed="${view === 'mins'}">Minutes</button></div>`;
+  const viewSwitch = `<div class="switch four" role="group" aria-label="View"><button data-gview="players" aria-pressed="${view === 'players'}">Players</button><button data-gview="props" aria-pressed="${view === 'props'}">Best props</button><button data-gview="gaps" aria-pressed="${view === 'gaps'}">Biggest +</button><button data-gview="mins" aria-pressed="${view === 'mins'}">Minutes</button><button data-gview="top6" aria-pressed="${view === 'top6'}">Top in 6 min</button></div>`;
   return `${startedNote}${lineupNote}${teamAveragesBox(away, home)}${teamStatsCard(g, away, home)}${scoreCard(g, away, home)}${changesCard(g, away, home)}
-    ${viewSwitch}${view === 'props' ? propsView(g, away, home) : view === 'gaps' ? gapsView(g, away, home) : view === 'mins' ? minutesView(g, away, home) : playersView(g, away, home)}`;
+    ${viewSwitch}${view === 'props' ? propsView(g, away, home) : view === 'gaps' ? gapsView(g, away, home) : view === 'mins' ? minutesView(g, away, home) : view === 'top6' ? top6View(g, away, home) : playersView(g, away, home)}`;
 }
 
 // Players in the Players view's order (away team then home, each by projected minutes), for swiping between them.
@@ -723,6 +723,25 @@ function playerNav(g, p) {
 // projection (bookmakers mixed in) and the nightly calibration, and Claude's fair price (1 ÷ his chance).
 // Tested on 320 games: Claude's chances matched what happened (58% v 57.5%, 77% v 77%, 88% v 88%);
 // Sportsbet's implied chances ran ~10% high (their margin). Betting where the price beat fair only broke even.
+// Top in 6 minutes view (10 Dec 2026, Nate: "a second minutes page that only shows the highest from both teams that
+// will score in 6 minutes, rebound in 6 minutes, assist in 6 minutes… If they are tied it shows nothing"): per stat,
+// the one player (either team, projected 15+ min) with the highest 6-minute figure as shown (decimals dropped);
+// nobody if two or more share the top figure.
+function top6View(g, away, home) {
+  const c = g.claude;
+  const all = [...byMinutes(c.away).map((p) => ({ p, t: away })), ...byMinutes(c.home).map((p) => ({ p, t: home }))].filter(({ p }) => p.min > 0);
+  const rows = SHOWN_STATS.map((s) => {
+    const list = all.map((x) => ({ ...x, v: Math.floor((x.p[s] / x.p.min) * 6 + 1e-9) })).sort((a, b) => b.v - a.v);
+    const best = list[0];
+    const tied = !best || (list[1] && list[1].v === best.v);
+    const body = tied
+      ? `<p class="none">${best ? `Tied at ${best.v} (${list.filter((x) => x.v === best.v).length} players), so nobody is shown` : 'No players'}</p>`
+      : `<a class="sug-top" href="#/game/${g.id}/player/${best.p.id}"><span class="sug-name">${pill(best.t)} ${esc(best.p.name)}<span class="sug-bet">${Math.floor(best.p.min)} min · proj ${whole(best.p[s])}</span></span><span class="sug-fig"><b>${best.v}</b><small>in 6 min · next best ${list[1] ? list[1].v : '—'}</small></span></a>`;
+    return `<section class="stat sug"><h3>${LADDER_NAMES[s]}</h3>${body}</section>`;
+  }).join('');
+  return `${rows}<p class="working">Of every player projected 15+ minutes in this game (both teams), the one on track for the most in his first 6 minutes on court: tonight's projection ÷ his projected minutes × 6, decimals dropped. If two or more players share the top figure, nobody is shown.</p>`;
+}
+
 // By minutes view (10 Dec 2026, Nate: "the same thing but for minutes… how many points, rebounds, assists with 9
 // minutes of game time, 18 minutes, 27 minutes, 36 minutes"): tonight's projection per minute (projection ÷
 // projected minutes) × each mark, decimals dropped; per team and stat, biggest at 30 first.
