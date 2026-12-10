@@ -89,39 +89,46 @@ const WIN_CLASS = { 3: 'c3', 2: 'c2', 1: 'c1' };
 const expectedTonight = (t, o, s) => cut(100 * (t.totals[s] * o.gp + o.allowed[s] * t.gp), 2 * t.gp * o.gp);
 function teamAveragesBox(away, home) {
   if (!away.gp || !home.gp) return '';
-  // Two groups of three, each coloured on its own (14 Nov 2026: Nate added 3-pointers, steals and blocks).
-  const groups = [[['pts', 'Points'], ['reb', 'Rebounds'], ['ast', 'Assists']], [['tpm', '3-pointers'], ['stl', 'Steals'], ['blk', 'Blocks']]];
-  const table = (title, key, lowerWins, note) => {
-    const avg = (t, s) => teamAverage(t[key][s], t.gp);
-    const lines = [];
-    const body = groups.map((stats) => {
-      const winner = Object.fromEntries(stats.map(([s]) => {
-        const a = avg(away, s);
-        const h = avg(home, s);
-        return [s, a === h ? null : (lowerWins ? a < h : a > h) ? away : home];
-      }));
-      const wins = (t) => stats.filter(([s]) => winner[s] === t).length;
-      const cls = { [away.id]: WIN_CLASS[wins(away)] ?? '', [home.id]: WIN_CLASS[wins(home)] ?? '' };
-      const lead = [away, home].map((t) => ({ t, n: wins(t) })).sort((x, y) => y.n - x.n)[0];
-      lines.push(`<b>${esc(lead.t.code)}</b> ${lowerWins ? 'gives up less' : 'is higher'} in ${lead.n} of 3 (${stats.map(([, l]) => l.toLowerCase()).join(', ')})`);
-      const cell = (t, s) => `<td class="${winner[s] === t ? `best ${cls[t.id]}` : ''}">${hundredths(avg(t, s))}</td>`;
-      return `<tbody>${stats.map(([s, label]) => `<tr><th scope="row">${label}</th>${cell(away, s)}${cell(home, s)}</tr>`).join('')}</tbody>`;
-    }).join('');
-    return `<h4 class="avg-title">${title}<span class="mins">${note}</span></h4>
-      <div class="table-wrap"><table class="results team-avgs"><thead><tr><th></th><th scope="col">${pill(away)}</th><th scope="col">${pill(home)}</th></tr></thead>${body}</table></div>
-      <p class="working">${lines.join('.<br>')}.</p>`;
+  // Points, rebounds and assists only; Per game and Given up shown as whole numbers, decimals dropped, and
+  // the better team is decided on those whole numbers (10 Dec 2026, Nate: 3PM, steals and blocks taken away,
+  // "in the highest and gives up the least I don't want the decimal").
+  const stats = [['pts', 'Points'], ['reb', 'Rebounds'], ['ast', 'Assists']];
+  const whole = (t, key, s) => cut(t[key][s], t.gp);
+  const better = (key, lowerWins, s) => {
+    const a = whole(away, key, s);
+    const h = whole(home, key, s);
+    return a === h ? null : (lowerWins ? a < h : a > h) ? away : home;
   };
+  const table = (title, key, lowerWins, note) => {
+    const winner = Object.fromEntries(stats.map(([s]) => [s, better(key, lowerWins, s)]));
+    const wins = (t) => stats.filter(([s]) => winner[s] === t).length;
+    const cls = { [away.id]: WIN_CLASS[wins(away)] ?? '', [home.id]: WIN_CLASS[wins(home)] ?? '' };
+    const lead = [away, home].map((t) => ({ t, n: wins(t) })).sort((x, y) => y.n - x.n)[0];
+    const line = lead.n ? `<b>${esc(lead.t.code)}</b> ${lowerWins ? 'gives up less' : 'is higher'} in ${lead.n} of 3` : 'Level in all three';
+    const cell = (t, s) => `<td class="${winner[s] === t ? `best ${cls[t.id]}` : ''}">${whole(t, key, s)}</td>`;
+    return `<h4 class="avg-title">${title}<span class="mins">${note}</span></h4>
+      <div class="table-wrap"><table class="results team-avgs"><thead><tr><th></th><th scope="col">${pill(away)}</th><th scope="col">${pill(home)}</th></tr></thead><tbody>${stats.map(([s, label]) => `<tr><th scope="row">${label}</th>${cell(away, s)}${cell(home, s)}</tr>`).join('')}</tbody></table></div>
+      <p class="working">${line}.</p>`;
+  };
+  // Gets the most and gives up the least (10 Dec 2026, Nate): the team that is higher per game AND gives up
+  // less in that stat, else "No team".
+  const both = `<h4 class="avg-title">Gets the most and gives up the least</h4>
+      <div class="table-wrap"><table class="results team-avgs both-box"><tbody>${stats.map(([s, label]) => {
+        const t = better('totals', false, s);
+        const ok = t && better('allowed', true, s) === t;
+        return `<tr><th scope="row">${label}</th><td class="${ok ? 'best c3' : 'noteam'}">${ok ? pill(t) : 'No team'}</td></tr>`;
+      }).join('')}</tbody></table></div>`;
   // Expected tonight (14 Nov 2026, Nate's request): meet in the middle, (his average + what the opponent
   // gives up) ÷ 2, worked in whole numbers: cut(100 × (total × oppGP + oppAllowed × GP), 2 × GP × oppGP).
-  const expected = expectedTonight;
   const tonight = `<h4 class="avg-title">Expected tonight<span class="mins">(average + opponent gives up) ÷ 2</span></h4>
-      <div class="table-wrap"><table class="results team-avgs"><thead><tr><th></th><th scope="col">${pill(away)}</th><th scope="col">${pill(home)}</th></tr></thead><tbody>${[['pts', 'Points'], ['reb', 'Rebounds'], ['ast', 'Assists'], ['tpm', '3-pointers']].map(([s, label]) => `<tr><th scope="row">${label}</th><td>${hundredths(expected(away, home, s))}</td><td>${hundredths(expected(home, away, s))}</td></tr>`).join('')}</tbody></table></div>
+      <div class="table-wrap"><table class="results team-avgs"><thead><tr><th></th><th scope="col">${pill(away)}</th><th scope="col">${pill(home)}</th></tr></thead><tbody>${stats.map(([s, label]) => `<tr><th scope="row">${label}</th><td>${hundredths(expectedTonight(away, home, s))}</td><td>${hundredths(expectedTonight(home, away, s))}</td></tr>`).join('')}</tbody></table></div>
       <p class="working">e.g. ${esc(away.code)} points: (${hundredths(teamAverage(away.totals.pts, away.gp))} + ${hundredths(teamAverage(home.allowed.pts, home.gp))}) ÷ 2. Tested on this season's games, this beat a team's own average for points, rebounds and assists.</p>`;
   return `<section class="stat team-box"><h3>Team averages</h3>
+    ${both}
     ${tonight}
     ${table('Per game', 'totals', false, 'higher is better')}
     ${table('Given up per game', 'allowed', true, 'lower is better')}
-    <p class="legend"><span class="chip c3">3 of 3</span><span class="chip c2">2 of 3</span><span class="chip c1">1 of 3</span> how many of the three in each group (points, rebounds, assists / 3-pointers, steals, blocks) the team is better in. Given up = what opponents average against them. Season averages over ${away.gp} (${esc(away.code)}) and ${home.gp} (${esc(home.code)}) games, cut to 2 decimals.</p></section>`;
+    <p class="legend"><span class="chip c3">3 of 3</span><span class="chip c2">2 of 3</span><span class="chip c1">1 of 3</span> how many of the three the team is better in. Given up = what opponents average against them. Season averages over ${away.gp} (${esc(away.code)}) and ${home.gp} (${esc(home.code)}) games, decimals dropped.</p></section>`;
 }
 
 // The Your formula / Claude's formula tabs on the results page.
@@ -485,10 +492,17 @@ function projRungHtml(g, id, stat, mu, actual, cls) {
   const sb = !r.hasSb ? '' : r.price ? `SB $${r.price.toFixed(2)}` : 'SB —';
   return `<span class="${cls}"><b>${r.n}+ · ${r.chance === null ? '—' : pct(r.chance)}${sb ? '' : mark}</b>${sb ? `<span>${sb}${mark}</span>` : ''}</span>`;
 }
-// Players view order (9 Dec 2026, Nate: "sort by highest Claude % in all three categories"): projected minutes
-// (default), or Claude's chance of reaching the points / rebounds / assists rung, highest first (ties: higher rung, then minutes).
+// Players view order (9 Dec 2026, Nate: "sort by highest Claude % in all three categories"; 10 Dec: "sort points,
+// rebounds, assists by Claude % and highest projection"): projected minutes (default); 'pts'/'reb'/'ast' = Claude's
+// chance of reaching that rung, highest first (ties: higher rung, then minutes); 'pts-proj' etc. = highest projection
+// (ties: minutes).
 const PSORT_KEY = 'playerSort';
+const PSORT_VALUES = ['min', ...RUNG_STATS, ...RUNG_STATS.map((s) => `${s}-proj`)];
 function sortPlayers(g, list, how) {
+  if (how.endsWith('-proj')) {
+    const s = how.slice(0, -5);
+    return [...list].sort((a, b) => b[s] - a[s] || b.min - a.min);
+  }
   if (!RUNG_STATS.includes(how)) return list;
   const key = (p) => projRung(g, p.id, how, p[how]);
   return list.map((p) => ({ p, r: key(p) })).sort((a, b) => (b.r.chance ?? 0) - (a.r.chance ?? 0) || b.r.n - a.r.n || b.p.min - a.p.min).map((x) => x.p);
@@ -527,7 +541,7 @@ function changesCard(g, away, home) {
 // the likely range; tapping one opens his projection page.
 function playersView(g, away, home) {
   const c = g.claude;
-  const how = readStored(PSORT_KEY, ['min', ...RUNG_STATS], 'min');
+  const how = readStored(PSORT_KEY, PSORT_VALUES, 'min');
   const team = (t, side, where) => {
     const cards = sortPlayers(g, byMinutes(side), how).map((p) => {
       const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small><b>${one(p[s])}</b><span class="rng">${rangeText(p[s], s)}</span>${projRungHtml(g, p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], 'prung')}</span>`;
@@ -538,7 +552,7 @@ function playersView(g, away, home) {
     return `<section class="team-card"><h3 class="team-head" style="${colours(t)}"><span>${esc(t.name)}</span><small>${where} · ${Math.floor(side.score)}</small></h3>${cards || '<p class="none">No players projected 15+ minutes</p>'}</section>`;
   };
   return `<p class="legend"><span>Big number = projected minutes</span><span>Grey = likely range (middle half)</span><span>15+ · 56% = the ladder rung at or below the projection and Claude's chance he reaches it; under it, Sportsbet's price for that rung (— = not offered)</span></p>
-    <div class="switch four" role="group" aria-label="Order"><button data-plsort="min" aria-pressed="${how === 'min'}">Minutes</button><button data-plsort="pts" aria-pressed="${how === 'pts'}">Points %</button><button data-plsort="reb" aria-pressed="${how === 'reb'}">Rebounds %</button><button data-plsort="ast" aria-pressed="${how === 'ast'}">Assists %</button></div>
+    <div class="switch four psort" role="group" aria-label="Order"><button data-plsort="min" aria-pressed="${how === 'min'}">Minutes</button><button data-plsort="pts" aria-pressed="${how === 'pts'}">PTS %</button><button data-plsort="reb" aria-pressed="${how === 'reb'}">REB %</button><button data-plsort="ast" aria-pressed="${how === 'ast'}">AST %</button><button data-plsort="pts-proj" aria-pressed="${how === 'pts-proj'}">PTS proj</button><button data-plsort="reb-proj" aria-pressed="${how === 'reb-proj'}">REB proj</button><button data-plsort="ast-proj" aria-pressed="${how === 'ast-proj'}">AST proj</button></div>
     ${team(away, c.away, 'away')}${team(home, c.home, 'home')}
     ${g.lineup?.confirmed && Object.keys(g.props ?? {}).length ? '<p class="working">Points, rebounds, assists and 3-pointers mix Claude\'s formula with Sportsbet\'s figure for each player (the point its ladder makes 50/50, where it has one): 75% Sportsbet for points and assists, 60% for rebounds, 40% for 3-pointers. Tested on 320 games this season: misses about 4% smaller for points and 2–3% for rebounds and assists.</p>' : ''}
     <a class="upcoming-link" href="#/accuracy"><span>How accurate is it?</span><span class="gp">›</span></a>`;
