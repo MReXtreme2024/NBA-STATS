@@ -542,6 +542,7 @@ span.ou.u { background: #fee2e2; color: #b91c1c; }
 .drank { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); }
 .drank.page { text-align: right; font-size: 12px; }
 .switch.psort button[data-plsort="pts-proj"] { grid-column-start: 2; }
+.switch.psort button[data-plsort="off"] { grid-column-start: 2; }
 .team-box .legend .chip { white-space: nowrap; flex: none; }
 table.tst, table.fst { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 table.tst th, table.tst td, table.fst th, table.fst td { padding: 5px 4px; border-top: 1px solid var(--line); text-align: right; }
