@@ -539,19 +539,25 @@ function changesCard(g, away, home) {
 
 // Players view (7 Dec 2026): each team's players projected 15+ minutes, by projected minutes, with PTS/REB/AST and
 // the likely range; tapping one opens his projection page.
+// Starters / Bench switch (10 Dec 2026, Nate: "get rid of the bench players. They still get projections I just
+// don't want to see them. Maybe have a bench button instead"): the Players view shows one group at a time.
+const GROUP_KEY = 'playerGroup';
+const inGroup = (group) => (p) => (group === 'bench' ? !p.starter : Boolean(p.starter));
 function playersView(g, away, home) {
   const c = g.claude;
   const how = readStored(PSORT_KEY, PSORT_VALUES, 'min');
+  const group = readStored(GROUP_KEY, ['starters', 'bench'], 'starters');
   const team = (t, side, where) => {
-    const cards = sortPlayers(g, byMinutes(side), how).map((p) => {
+    const cards = sortPlayers(g, byMinutes(side).filter(inGroup(group)), how).map((p) => {
       const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small><b>${one(p[s])}</b><span class="rng">${rangeText(p[s], s)}</span>${projRungHtml(g, p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], 'prung')}</span>`;
       const actual = g.final ? g.final.actual[p.id] : undefined;
       const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast</p>` : '<p class="pgot">Didn\'t play</p>';
       return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${esc(p.name)}<span class="prole">${roleTag(p)}${tagOf(p)}${backTag(p)}</span></span><span class="pmin"><b>${Math.floor(p.min)}</b> MIN</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${got}</a>`;
     }).join('');
-    return `<section class="team-card"><h3 class="team-head" style="${colours(t)}"><span>${esc(t.name)}</span><small>${where} · ${Math.floor(side.score)}</small></h3>${cards || '<p class="none">No players projected 15+ minutes</p>'}</section>`;
+    return `<section class="team-card"><h3 class="team-head" style="${colours(t)}"><span>${esc(t.name)}</span><small>${where} · ${Math.floor(side.score)}</small></h3>${cards || `<p class="none">No ${group === 'bench' ? 'bench players' : 'starters'} projected 15+ minutes</p>`}</section>`;
   };
   return `<p class="legend"><span>Big number = projected minutes</span><span>Grey = likely range (middle half)</span><span>15+ · 56% = the ladder rung at or below the projection and Claude's chance he reaches it; under it, Sportsbet's price for that rung (— = not offered)</span></p>
+    <div class="switch" role="group" aria-label="Players shown"><button data-group="starters" aria-pressed="${group === 'starters'}">Starters</button><button data-group="bench" aria-pressed="${group === 'bench'}">Bench</button></div>
     <div class="switch four psort" role="group" aria-label="Order"><button data-plsort="min" aria-pressed="${how === 'min'}">Minutes</button><button data-plsort="pts" aria-pressed="${how === 'pts'}">PTS %</button><button data-plsort="reb" aria-pressed="${how === 'reb'}">REB %</button><button data-plsort="ast" aria-pressed="${how === 'ast'}">AST %</button><button data-plsort="pts-proj" aria-pressed="${how === 'pts-proj'}">PTS proj</button><button data-plsort="reb-proj" aria-pressed="${how === 'reb-proj'}">REB proj</button><button data-plsort="ast-proj" aria-pressed="${how === 'ast-proj'}">AST proj</button></div>
     ${team(away, c.away, 'away')}${team(home, c.home, 'home')}
     ${g.lineup?.confirmed && Object.keys(g.props ?? {}).length ? '<p class="working">Points, rebounds, assists and 3-pointers mix Claude\'s formula with Sportsbet\'s figure for each player (the point its ladder makes 50/50, where it has one): 75% Sportsbet for points and assists, 60% for rebounds, 40% for 3-pointers. Tested on 320 games this season: misses about 4% smaller for points and 2–3% for rebounds and assists.</p>' : ''}
@@ -655,14 +661,19 @@ function ladderMatchup(g, away, home) {
 
 // Players in the Players view's order (away team then home, each by projected minutes), for swiping between them.
 const byMinutes = (side) => overPlayers(side).sort((x, y) => y.min - x.min || y.pts - x.pts);
-const gamePlayers = (g) => [...byMinutes(g.claude.away), ...byMinutes(g.claude.home)];
+// Swiping stays within the group the Players view shows (starters or bench), unless he isn't in it.
+const gamePlayers = (g, pid) => {
+  const all = [...byMinutes(g.claude.away), ...byMinutes(g.claude.home)];
+  const shown = all.filter(inGroup(readStored(GROUP_KEY, ['starters', 'bench'], 'starters')));
+  return shown.some((p) => p.id === pid) ? shown : all;
+};
 function neighbourPlayer(g, pid, step) {
-  const list = gamePlayers(g);
+  const list = gamePlayers(g, pid);
   const i = list.findIndex((p) => p.id === pid);
   return i === -1 || list.length < 2 ? null : list[(i + step + list.length) % list.length];
 }
 function playerNav(g, p) {
-  const list = gamePlayers(g);
+  const list = gamePlayers(g, p.id);
   const i = list.findIndex((x) => x.id === p.id);
   if (i === -1 || list.length < 2) return '';
   const prev = neighbourPlayer(g, p.id, -1);
@@ -920,6 +931,8 @@ app.addEventListener('click', (e) => {
   if (ladderBtn) { store(LADDER_KEY, ladderBtn.dataset.ladder); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const gviewBtn = e.target.closest('[data-gview]');
   if (gviewBtn) { store(GAME_VIEW_KEY, gviewBtn.dataset.gview); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  const groupBtn = e.target.closest('[data-group]');
+  if (groupBtn) { store(GROUP_KEY, groupBtn.dataset.group); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const psortBtn = e.target.closest('[data-plsort]');
   if (psortBtn) { store(PSORT_KEY, psortBtn.dataset.plsort); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const orderBtn = e.target.closest('[data-order]');
