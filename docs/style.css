@@ -510,6 +510,8 @@ table.sb td { padding: 4px; border-top: 1px solid var(--line); }
 table.sb td small { color: var(--muted); font-size: 12px; }
 table.sb tr.above td { background: rgba(21, 128, 61, 0.1); }
 table.sb tr.above td:nth-child(2) b { color: #15803d; }
+table.sb td.dif { text-align: right; white-space: nowrap; }
+table.sb td.dif.ten { background: #facc15; color: #111; font-weight: 700; border-radius: 4px; }
 table.sb td.res b.ok { color: #15803d; }
 table.sb td.res b.no { color: #b91c1c; }
 

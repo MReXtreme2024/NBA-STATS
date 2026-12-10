@@ -735,14 +735,19 @@ function sportsbetCard(g, p) {
       const fair = c >= 0.995 ? null : 1 / c;
       const better = fair !== null && r.price > fair;
       const res = !g.final ? '' : a === undefined || a === null ? '<td class="res">–</td>' : `<td class="res">${a >= r.n ? '<b class="ok">✓</b>' : '<b class="no">✗</b>'}</td>`;
-      return `<tr${better ? ' class="above"' : ''}><td>${r.n}+</td><td><b>$${r.price.toFixed(2)}</b> <small>${pct(1 / r.price)}</small></td><td><b>${pct(c)}</b></td><td>${fair === null ? '—' : `$${fair.toFixed(2)}`}</td>${res}</tr>`;
+      // Fair minus Sportsbet's price, in whole cents from the two shown prices (10 Dec 2026, Nate: "show me the fair
+      // price minus Sportsbet's price… highlight when it is exactly -0.10c difference or exactly +0.10c").
+      const dc = fair === null ? null : Math.round(fair * 100) - Math.round(r.price * 100);
+      const diff = dc === null ? '<td class="dif">—</td>'
+        : `<td class="dif${Math.abs(dc) === 10 ? ' ten' : ''}">${dc > 0 ? '+' : dc < 0 ? '−' : ''}${(Math.abs(dc) / 100).toFixed(2)}</td>`;
+      return `<tr${better ? ' class="above"' : ''}><td>${r.n}+</td><td><b>$${r.price.toFixed(2)}</b> <small>${pct(1 / r.price)}</small></td><td><b>${pct(c)}</b></td><td>${fair === null ? '—' : `$${fair.toFixed(2)}`}</td>${diff}${res}</tr>`;
     }).join('');
     return rows ? `<h4 class="sb-h">${LADDER_NAMES[s]} <small>projected ${whole(p[s])}${a !== undefined && a !== null ? ` · got ${a}` : ''}</small></h4>
-      <table class="sb"><thead><tr><th></th><th>Sportsbet</th><th>Claude</th><th>Fair</th>${g.final ? '<th></th>' : ''}</tr></thead><tbody>${rows}</tbody></table>` : '';
+      <table class="sb"><thead><tr><th></th><th>Sportsbet</th><th>Claude</th><th>Fair</th><th>Diff</th>${g.final ? '<th></th>' : ''}</tr></thead><tbody>${rows}</tbody></table>` : '';
   }).join('');
   if (!blocks) return '';
   return `<section class="card"><h3 class="card-h">Sportsbet ladder</h3>${blocks}
-    <p class="card-small">Sportsbet = their price and the chance it implies (1 ÷ price). Claude = how often a player with tonight's projection reaches it. Fair = the price that matches Claude's chance (1 ÷ chance). Green rows: Sportsbet's price is above fair. Prices taken when the lineup was confirmed. On 320 games this season Claude's chances matched what happened (e.g. said 77%, happened 77%), while Sportsbet's prices implied about 10% more than happened. Betting the green rows only broke even, so treat them as information, not a sure profit.</p></section>`;
+    <p class="card-small">Sportsbet = their price and the chance it implies (1 ÷ price). Claude = how often a player with tonight's projection reaches it. Fair = the price that matches Claude's chance (1 ÷ chance). Diff = fair minus Sportsbet's price: minus = Sportsbet pays more than fair, plus = it pays less; exactly 0.10 either way is highlighted. Green rows: Sportsbet's price is above fair. Prices taken when the lineup was confirmed. On 320 games this season Claude's chances matched what happened (e.g. said 77%, happened 77%), while Sportsbet's prices implied about 10% more than happened. Betting the green rows only broke even, so treat them as information, not a sure profit.</p></section>`;
 }
 
 function gamePlayerPage(g, p) {
