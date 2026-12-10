@@ -485,6 +485,18 @@ function defRank(opp, stat) {
   return 1 + data.teams.filter((t) => { const v = per(t); return v !== null && v < mine; }).length;
 }
 const defRankHtml = (opp, stat, cls) => { const r = defRank(opp, stat); return r ? `<span class="${cls}">${esc(opp.code)} def ${ordinal(r)}</span>` : ''; };
+// Each player's own offence and defence scores (10 Dec 2026, Nate: "add each players individual offence and defense
+// score"): his on-court ratings from the play-by-play, points per 100 possessions his team scores / allows with him
+// on court against its usual (pulled toward 0 until he has played enough; for defence minus is good). Taken from
+// the game's projection inputs (as known before tip-off), else his season figure in app-data.
+function ratingOf(g, side, pid) {
+  const c = side?.inputs?.candidates?.find((x) => x.id === pid)?.rating;
+  const ap = teamById(side?.teamId)?.players?.find((x) => x.id === pid)?.rating;
+  const r = c ?? ap;
+  return r ? { off: r.off, def: r.def, poss: ap?.poss ?? null } : null;
+}
+const signed1 = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}`;
+const ratingLine = (r) => (r ? `<span class="prate">Off ${signed1(r.off)} · Def ${signed1(r.def)}</span>` : '');
 // Player projections are shown as whole numbers, decimals dropped (10 Dec 2026, Nate: "Please remove the decimals").
 const whole = (x) => String(Math.floor(x + 1e-9));
 // Bookmakers' line for a player and stat (7 Dec 2026, The Odds API, saved once the lineup is confirmed).
@@ -571,11 +583,11 @@ function playersView(g, away, home) {
       const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small><b>${whole(p[s])}</b><span class="rng">${rangeText(p[s], s)}</span>${defRankHtml(oppT, s, 'drank')}${projRungHtml(g, p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], 'prung')}</span>`;
       const actual = g.final ? g.final.actual[p.id] : undefined;
       const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast</p>` : '<p class="pgot">Didn\'t play</p>';
-      return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${esc(p.name)}<span class="prole">${roleTag(p)}${tagOf(p)}${backTag(p)}</span></span><span class="pmin"><b>${Math.floor(p.min)}</b> MIN</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${got}</a>`;
+      return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${esc(p.name)}<span class="prole">${roleTag(p)}${tagOf(p)}${backTag(p)}</span>${ratingLine(ratingOf(g, side, p.id))}</span><span class="pmin"><b>${Math.floor(p.min)}</b> MIN</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${got}</a>`;
     }).join('');
     return `<section class="team-card"><h3 class="team-head" style="${colours(t)}"><span>${esc(t.name)}</span><small>${where} · ${Math.floor(side.score)}</small></h3>${cards || `<p class="none">No ${group === 'bench' ? 'bench players' : 'starters'} projected 15+ minutes</p>`}</section>`;
   };
-  return `<p class="legend"><span>Big number = projected minutes</span><span>Grey = likely range (1 either side of the projection)</span><span>OPP def 25th = opponent's defence rank for that stat (1st gives up the least, 30th the most)</span><span>15+ · 56% = the ladder rung at or below the projection and Claude's chance he reaches it; under it, Sportsbet's price for that rung (— = not offered)</span></p>
+  return `<p class="legend"><span>Big number = projected minutes</span><span>Grey = likely range (1 either side of the projection)</span><span>Off / Def = his offence and defence scores: points per 100 possessions his team scores / allows with him on court v its usual (Def: minus is good)</span><span>OPP def 25th = opponent's defence rank for that stat (1st gives up the least, 30th the most)</span><span>15+ · 56% = the ladder rung at or below the projection and Claude's chance he reaches it; under it, Sportsbet's price for that rung (— = not offered)</span></p>
     <div class="switch" role="group" aria-label="Players shown"><button data-group="starters" aria-pressed="${group === 'starters'}">Starters</button><button data-group="bench" aria-pressed="${group === 'bench'}">Bench</button></div>
     <div class="switch four psort" role="group" aria-label="Order"><button data-plsort="min" aria-pressed="${how === 'min'}">Minutes</button><button data-plsort="pts" aria-pressed="${how === 'pts'}">PTS %</button><button data-plsort="reb" aria-pressed="${how === 'reb'}">REB %</button><button data-plsort="ast" aria-pressed="${how === 'ast'}">AST %</button><button data-plsort="pts-proj" aria-pressed="${how === 'pts-proj'}">PTS proj</button><button data-plsort="reb-proj" aria-pressed="${how === 'reb-proj'}">REB proj</button><button data-plsort="ast-proj" aria-pressed="${how === 'ast-proj'}">AST proj</button></div>
     ${team(away, c.away, 'away', home)}${team(home, c.home, 'home', away)}
@@ -894,6 +906,7 @@ function gamePlayerPage(g, p) {
       <p class="card-small">Projections are shown without decimals. Likely = 1 either side of the projection (the shaded band). "def 25th" = the opponent's defence rank for that stat this season: points by points allowed per 100 possessions, rebounds and assists by how many it gives up a game (1st gives up the least, 30th the most). "15+ · 56%" = the ladder rung at or below his projection (points 5+, 10+, 15+ …; rebounds 4+, 6+ … 20+; assists 2+, 4+ … 20+; the lowest rung if he's projected under it), Claude's chance he reaches it, and under it Sportsbet's price for that rung (— = Sportsbet doesn't offer it).${Object.keys(g.props?.[p.id] ?? {}).length ? (g.oddsSource === 'sportsbet' ? ' Grey line = Sportsbet\'s line, taken when the lineup was confirmed' : ' Grey line = the bookmakers\' line (the middle of the Australian bookmakers\' main lines, taken when the lineup was confirmed)') + '; "Claude N% over" = how often a player with this projection goes over it.' : ''}</p></section>
     ${sportsbetCard(g, p)}
     <section class="card"><h3 class="card-h">Why ${mins} minutes?</h3><ol class="why">${why.map((x) => `<li>${x}</li>`).join('')}</ol></section>
+    ${ratingsCard({ rating: ratingOf(g, side, p.id) })}
     ${playerStatsCards(g, p, t.id, opp.id)}
     ${overs ? `<h2 class="group">Over rates</h2>${overs}` : ''}`;
 }
@@ -987,13 +1000,13 @@ function ratingsCard(p) {
   if (!r) return '';
   const signed = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}`;
   const net = r.off - r.def;
-  return `<section class="stat"><h3>On-court ratings · points per 100 possessions vs his team</h3>
+  return `<section class="stat"><h3>Offence and defence · points per 100 possessions vs his team</h3>
     <div class="figures">
       <div><b>${signed(r.off)}</b><span>Offence (scored)</span></div>
       <div><b>${signed(r.def)}</b><span>Defence (allowed)</span></div>
       <div><b>${signed(net)}</b><span>Net</span></div>
     </div>
-    <p class="working">With him on the court, his team scores ${signed(r.off)} and allows ${signed(r.def)} points per 100 possessions compared with its usual (for defence, minus is good). Based on about ${r.poss} possessions; early in the season these are pulled toward 0 until he has played enough.</p></section>`;
+    <p class="working">With him on the court, his team scores ${signed(r.off)} and allows ${signed(r.def)} points per 100 possessions compared with its usual (for defence, minus is good). ${r.poss ? `Based on about ${r.poss} possessions this season; e` : 'E'}arly in the season these are pulled toward 0 until he has played enough.</p></section>`;
 }
 
 // 5. Player page: share % and projection per stat, two modes

@@ -449,6 +449,7 @@ ul.ranking .rung { padding: 2px 6px; border-radius: 6px; }
 .ptop { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
 .pname { font-weight: 600; font-size: 17px; min-width: 0; }
 .prole { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
+.prate { display: block; font-weight: 400; font-size: 12px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
 .prole .tag:not(.back) { font-size: 10px; font-weight: 700; padding: 1px 4px; border-radius: 4px; background: var(--accent); color: var(--bg); margin-left: 4px; }
 .pmin { white-space: nowrap; font-size: 12px; color: var(--muted); }
 .pmin b { font-size: 28px; color: var(--text); font-variant-numeric: tabular-nums; }
