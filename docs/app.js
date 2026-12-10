@@ -634,6 +634,27 @@ function chancesView(g, away, home) {
   return `${LADDER_STATS.map(section).join('')}
     <p class="working">For each category and team: the player with the highest chance (Claude's) of going over Sportsbet's line, and the player with the highest chance of going under it. The chance comes from tonight's projection (Sportsbet's figure mixed in) and how past results have landed around projections like it; on 320 games this season these chances matched what happened. SB = Sportsbet's over or under price; fair = the price that matches Claude's chance (1 ÷ chance), green when Sportsbet pays more than fair. Information, not a sure profit. Tap a player for his page.</p>`;
 }
+// Suggested props (10 Dec 2026, Nate: "a button where you suggest the best player props for the game with a brief
+// explanation as to why"): up to 3 Sportsbet bets (one per player) where Claude's chance is 60%+ and worth at
+// least the price, best value first, picked by updater/suggest.js and saved before tip-off; each with its
+// reasons, ✓/✗ once finished, and the season record above.
+function propsView(g, away, home) {
+  const rec = data.suggestRecord?.season;
+  const pl = rec ? rec.back - rec.picks : 0;
+  const money = `${pl >= 0 ? '+' : '−'}$${Math.abs(pl).toFixed(2)}`;
+  const record = rec?.picks ? `<section class="stat sug-rec"><h3>Record so far</h3><p>Won <b>${rec.won} of ${rec.picks}</b> (${pct(rec.won / rec.picks)}) where Claude said ${pct(rec.said / rec.picks)} on average. $1 on each: <b>${money}</b> (${pl >= 0 ? '+' : '−'}${Math.abs(Math.round((100 * pl) / rec.picks))}%).</p></section>` : '';
+  const picks = g.suggest;
+  if (!picks) return `${record}<p class="message">Suggestions appear once the lineups are confirmed and Sportsbet's lines are in.</p>`;
+  if (!picks.length) return `${record}<p class="message">No Sportsbet bet in this game reaches Claude's bar (60%+ and worth at least the price), so no suggestions.</p>`;
+  const team = (id) => (id === home.id ? home : away);
+  const cards = picks.map((pk) => {
+    const res = !pk.result ? '' : pk.result === 'void' ? '<p class="sug-res">Didn\'t play (void)</p>' : `<p class="sug-res ${pk.result === 'won' ? 'ok' : 'no'}">Got ${pk.got} ${pk.result === 'won' ? '✓ won' : '✗ lost'}</p>`;
+    return `<section class="stat sug"><a href="#/game/${g.id}/player/${pk.id}" class="sug-top"><span class="sug-name">${pill(team(pk.teamId))} ${esc(pk.name)}<span class="sug-bet">${esc(pk.label)}</span></span><span class="sug-fig"><b>$${pk.price.toFixed(2)}</b><small>Claude ${pct(pk.chance)}</small></span></a>
+      <ul class="sug-why">${pk.why.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>${res}</section>`;
+  }).join('');
+  return `${record}${cards}
+    <p class="working">Picked from every Sportsbet line and ladder rung on players projected 15+ minutes: Claude's chance has to be at least 60% and Claude's chance × the price at least 1 (worth the price by Claude's numbers); the best 3 by that, one per player. Saved before tip-off. Tested on the 39 games of 2–9 Dec: won 71% (Claude said 73%), average price $1.48, +3%. That's too few games to prove an edge, so treat these as suggestions, not a sure profit.</p>`;
+}
 // More stats (10 Dec 2026, Nate: "I want more stats"; he chose player form, player splits, team stats and the
 // projection record). Each team's game log (data/logs/<teamId>.json, built nightly) is opened with a game page.
 // Everything is worked out from games before this game's tip-off, so earlier games show what was known then.
@@ -754,7 +775,7 @@ function ladderMatchup(g, away, home) {
     return `${teamAveragesBox(away, home)}${teamStatsCard(g, away, home)}<p class="message">Projections for this game appear once both lineups are confirmed. RotoWire's lineups are checked from ${checkFrom(g)} (30 minutes before tip-off), then every 5 minutes until both teams are confirmed. Then the projections are worked out again with the confirmed starters and who's out. Close and reopen the app after that time to see them.</p>`;
   }
   const stat = readStored(LADDER_KEY, LADDER_STATS, 'pts');
-  const view = readStored(GAME_VIEW_KEY, ['players', 'overs', 'chances'], 'players');
+  const view = readStored(GAME_VIEW_KEY, ['players', 'overs', 'chances', 'props'], 'players');
   const order = readStored(ORDER_KEY, ['proj', 'min', 'games'], 'proj');
   const T = overTools(g, stat);
   // Gold list at the top (5 Dec 2026, Nate: "under the points, rebounds, assists, 3pm… the list of the players with the
@@ -793,14 +814,14 @@ function ladderMatchup(g, away, home) {
   const startedNote = !g.started ? '' : g.final
     ? `<p class="out-line"><b>Final: ${esc(away.code)} ${g.final.score[g.awayId]} – ${esc(home.code)} ${g.final.score[g.homeId]}.</b> Figures are from Claude's projection before tip-off: ✓ = he went over it, ✗ = he didn't.</p>`
     : '<p class="out-line"><b>This game has started.</b> Figures are from Claude\'s projection before tip-off; each is ticked or crossed once the result is in (after the next update).</p>';
-  const viewSwitch = `<div class="switch three" role="group" aria-label="View"><button data-gview="players" aria-pressed="${view === 'players'}">Players</button><button data-gview="overs" aria-pressed="${view === 'overs'}">Over rates</button><button data-gview="chances" aria-pressed="${view === 'chances'}">Top %</button></div>`;
+  const viewSwitch = `<div class="switch four" role="group" aria-label="View"><button data-gview="players" aria-pressed="${view === 'players'}">Players</button><button data-gview="overs" aria-pressed="${view === 'overs'}">Over rates</button><button data-gview="chances" aria-pressed="${view === 'chances'}">Top %</button><button data-gview="props" aria-pressed="${view === 'props'}">Best props</button></div>`;
   const overs = `${ladderStatButtons(stat)}
     <div class="switch three" role="group" aria-label="Order"><button data-order="proj" aria-pressed="${order === 'proj'}">Highest projection</button><button data-order="min" aria-pressed="${order === 'min'}">Projected minutes</button><button data-order="games" aria-pressed="${order === 'games'}">Most games counted</button></div>
     ${data.overRates ? goldList() : ''}
     ${data.overRates ? `${block(away, c.away)}${block(home, c.home)}` : '<p class="message">Over rates appear after the next nightly update.</p>'}
     <p class="working">For each player: tonight's ${LADDER_UNITS[stat]} projection (Proj) and 90%, 80%, 75%, 70%, 60% and 50% of it, and under each, how many of his games this season he went over that share of Claude's projection for that game (e.g. 15/18 = over it in 15 of 18 games). "Likely" is how often he's likely to go over from here: his record pulled toward the league's rate as if he'd played ${LIKELY_GAMES} more average games, because on past seasons a player's own record flattered him (a player at 85% went on to about 77%). Green = 90%+ of his games, yellow 80%+, red 70%+. Games counted: every finished game he played where Claude projected him 15+ minutes, using the projection saved before tip-off where there is one (from 24 Oct), otherwise one made from only the games before it. Players projected under ${MIN_LADDER_MINUTES} minutes and anyone ruled out are left off. Tap a name for his projection page.</p>`;
   return `${startedNote}${lineupNote}${teamAveragesBox(away, home)}${teamStatsCard(g, away, home)}${scoreCard(g, away, home)}${changesCard(g, away, home)}
-    ${viewSwitch}${view === 'players' ? playersView(g, away, home) : view === 'chances' ? chancesView(g, away, home) : overs}`;
+    ${viewSwitch}${view === 'players' ? playersView(g, away, home) : view === 'chances' ? chancesView(g, away, home) : view === 'props' ? propsView(g, away, home) : overs}`;
 }
 
 // Players in the Players view's order (away team then home, each by projected minutes), for swiping between them.

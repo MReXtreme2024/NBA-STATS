@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { checkAppData, checkGame } from './checks.js';
 import { scoreResults } from './results.js';
 import { playerRatings, lineOf, teamRatings } from './model.js';
-import { updateCalibration } from './calibrate.js';
+import { learn, updateCalibration } from './calibrate.js';
+import { recordSuggestions } from './suggest.js';
 import { LADDER_STATS, MIN_LADDER_MINUTES, SAFETY, ladderPicks } from '../docs/ladders.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -338,6 +339,17 @@ export function build(now = new Date()) {
   data.overRates = overRates;
   writeTeamLogs(path.join(ROOT, 'docs', 'data', 'logs'), games, data, config.season);
   data.ladderRecord = recordLadders(path.join(ROOT, 'data', 'ladders', config.season), data, games, now, config.timeZone);
+  // Suggested player props (10 Dec 2026): saved before tip-off, scored once finished. A game that started before
+  // it was ever saved gets the calibration learned only from earlier days' results.
+  const store = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'calibration', `${config.season}-results.json`), 'utf8'));
+  const calByDay = new Map();
+  const calFor = (g) => {
+    if (new Date(g.start) > now) return data.calibration;
+    const day = g.start.slice(0, 10);
+    if (!calByDay.has(day)) calByDay.set(day, learn(Object.values(store).filter((e) => e.start.slice(0, 10) < day).flatMap((e) => e.records)));
+    return calByDay.get(day);
+  };
+  data.suggestRecord = recordSuggestions(path.join(ROOT, 'data', 'suggest', config.season), data, games, now, config.timeZone, calFor);
   const file = path.join(ROOT, 'docs', 'data', 'app-data.json');
   const previous = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
   checkAppData(data, previous);
