@@ -1,43 +1,26 @@
 {
  "gameId": "401910073",
  "start": "2026-12-02T02:00Z",
- "made": "2026-12-10T14:49:28.184Z",
+ "made": "2026-12-10T14:54:16.258Z",
  "backfilled": true,
  "picks": [
-  {
-   "id": "3936099",
-   "name": "Derrick Jones Jr.",
-   "teamId": "12",
-   "stat": "tpm",
-   "kind": "rung",
-   "line": 0.5,
-   "n": 1,
-   "label": "1+ 3-pointers",
-   "price": 1.47,
-   "chance": 0.712,
-   "projection": 1.16,
-   "why": [
-    "Claude gives it 71%; Sportsbet's $1.47 needs 68%.",
-    "Projected 1 3-pointer in 25 min as a starter.",
-    "Got there in 7 of his last 10; last 5 average 0.8."
-   ]
-  },
   {
    "id": "4065778",
    "name": "Max Strus",
    "teamId": "12",
-   "stat": "tpm",
+   "stat": "pts",
    "kind": "rung",
-   "line": 1.5,
-   "n": 2,
-   "label": "2+ 3-pointers",
-   "price": 1.61,
-   "chance": 0.648,
-   "projection": 2.12,
+   "line": 6.5,
+   "n": 7,
+   "label": "7+ points",
+   "price": 1.6,
+   "chance": 0.633,
+   "projection": 8.38,
    "why": [
-    "Claude gives it 64%; Sportsbet's $1.61 needs 62%.",
-    "Projected 2 3-pointers in 22 min.",
-    "Got there in 5 of his last 10; last 5 average 1.8."
+    "Claude gives it 63%; Sportsbet's $1.60 needs 63%.",
+    "Projected 8 points in 22 min.",
+    "Got there in 6 of his last 10; last 5 average 6.8.",
+    "PHX give up the 9th-most points."
    ]
   },
   {
@@ -57,6 +40,24 @@
     "Projected 2 assists in 20 min.",
     "Got there in 8 of his last 10; last 5 average 2.8.",
     "LAC give up the 7th-most assists."
+   ]
+  },
+  {
+   "id": "4396907",
+   "name": "Darius Garland",
+   "teamId": "12",
+   "stat": "ast",
+   "kind": "rung",
+   "line": 3.5,
+   "n": 4,
+   "label": "4+ assists",
+   "price": 1.08,
+   "chance": 0.929,
+   "projection": 6.73,
+   "why": [
+    "Claude gives it 92%; Sportsbet's $1.08 needs 93%.",
+    "Projected 6 assists in 30 min as a starter.",
+    "Got there in 9 of his last 10; last 5 average 6.2."
    ]
   }
  ]

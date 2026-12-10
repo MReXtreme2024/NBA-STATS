@@ -4,9 +4,10 @@
 // the projection and calibration (chanceOver, as on player pages). A bet is suggested when Claude's chance is at
 // least SUGGEST.minChance and Claude's chance × the price is at least SUGGEST.minValue (Claude thinks it is worth
 // at least the price); the best SUGGEST.perGame by chance × price, one per player.
-// Tested walk-forward on the 39 games of 2–9 Dec (calibration learned only from earlier days): 104 picks, won
-// 71.2% where Claude said 73.2%, average price $1.48, return +3.1% (too few games to call it an edge; the 8 Dec
-// test on 320 games found Claude 50%+ bets about break-even). Picks are saved before tip-off in
+// Tested walk-forward on the 39 games of 2–9 Dec (calibration learned only from earlier days): with 3PM, 104
+// picks, won 71.2% where Claude said 73.2%, +3.1%; points, rebounds and assists only (as shown from 10 Dec,
+// Nate: no 3PM anywhere), 81 picks, won 60.5% where Claude said 70.1%, average $1.51, −10.0%. Too few games to
+// judge either way (the 8 Dec test on 320 games found Claude 50%+ bets about break-even). Picks are saved before tip-off in
 // data/suggest/<season>/<gameId>.json and scored once the game is finished, so the record shows how they do.
 
 import fs from 'node:fs';
@@ -15,7 +16,7 @@ import { chanceOver } from '../docs/slips.js';
 import { lineOf, teamRatings } from './model.js';
 
 export const SUGGEST = { minChance: 0.6, minValue: 1, perGame: 3, minMinutes: 15 };
-const STATS = ['pts', 'reb', 'ast', 'tpm'];
+const STATS = ['pts', 'reb', 'ast']; // no 3-pointers (10 Dec 2026, Nate: "I also don't want 3pm anywhere on the app")
 const NAME = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: '3-pointers' };
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 const one = (x) => (Math.floor(x * 10 + 1e-9) / 10).toFixed(1);

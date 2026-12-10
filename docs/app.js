@@ -1,14 +1,14 @@
 import { MODES, cut, hundredths, playerStat, show, teamAverage, working } from './calc.js';
 import { chanceOver } from './slips.js';
 import { MODEL } from './claude.js';
-import { LADDERS, LADDER_STATS, LIKELY_GAMES, MIN_LADDER_MINUTES, OVER_LEVELS, leagueOverRates, likelyRate, overLine } from './ladders.js';
+import { LADDERS, LADDER_STATS, MIN_LADDER_MINUTES } from './ladders.js';
 
 const app = document.getElementById('app');
 const TZ = 'Australia/Melbourne';
-const STATS = ['pts', 'reb', 'ast', 'tpm', 'blk', 'stl'];
-const SHORT = { pts: 'PTS', reb: 'REB', ast: 'AST', tpm: '3PM', blk: 'BLK', stl: 'STL' };
-const LONG = { pts: 'Points', reb: 'Rebounds', ast: 'Assists', tpm: '3PM', blk: 'Blocks', stl: 'Steals' };
-const PROJ_STATS = ['pts', 'reb', 'ast', 'tpm']; // the Projections page shows only these
+const STATS = ['pts', 'reb', 'ast', 'blk', 'stl']; // no 3PM anywhere (10 Dec 2026, Nate)
+const SHORT = { pts: 'PTS', reb: 'REB', ast: 'AST', blk: 'BLK', stl: 'STL' };
+const LONG = { pts: 'Points', reb: 'Rebounds', ast: 'Assists', blk: 'Blocks', stl: 'Steals' };
+const PROJ_STATS = ['pts', 'reb', 'ast']; // the Projections page shows only these
 const MODE_KEY = 'playerMode';
 const FORMULA_KEY = 'upcomingFormula';
 const D = { decimals: true };
@@ -69,7 +69,7 @@ function saveFormula(f) {
   try { localStorage.setItem(FORMULA_KEY, f); } catch { /* private mode: just don't remember */ }
 }
 
-// The Upcoming games page: Games, Over rates (every player across the day's games) or Differences.
+// The Upcoming games page: Games or Differences (Over rates tab removed 10 Dec 2026, Nate).
 const VIEW_KEY = 'upcomingView';
 const readStored = (key, allowed, fallback) => {
   try { const v = localStorage.getItem(key); return allowed.includes(v) ? v : fallback; } catch { return fallback; }
@@ -77,7 +77,7 @@ const readStored = (key, allowed, fallback) => {
 const store = (key, v) => { try { localStorage.setItem(key, v); } catch { /* private mode: not remembered */ } };
 function viewTabs(view) {
   const btn = (v, label) => `<button data-view="${v}" aria-pressed="${view === v}">${label}</button>`;
-  return `<div class="switch tabs three" role="group" aria-label="View">${btn('games', 'Games')}${btn('overs', 'Over rates')}${btn('diffs', 'Differences')}</div>`;
+  return `<div class="switch tabs" role="group" aria-label="View">${btn('games', 'Games')}${btn('diffs', 'Differences')}</div>`;
 }
 
 // Team averages at the top of a game page (14 Nov 2026, Nate's request, replacing the ratings box): each
@@ -167,7 +167,6 @@ function teamPage(t) {
     `Total points ${t.totals.pts} (average ${avg('pts')} points)`,
     `Total rebounds ${t.totals.reb} (average ${avg('reb')} rebounds)`,
     `Total assists ${t.totals.ast} (average ${avg('ast')} assists)`,
-    `Total 3 pointers made ${t.totals.tpm} (average ${avg('tpm')} 3PM)`,
     `Total blocks made ${t.totals.blk} (average ${avg('blk')} blocks)`,
     `Total steals ${t.totals.stl} (average ${avg('stl')} steals)`,
   ];
@@ -186,7 +185,7 @@ function teamPage(t) {
 
 // 3. Games, newest first
 function gamesPage(t) {
-  const heads = ['Opponent', 'Points', 'Rebounds', 'Assists', '3PM', 'Blocks', 'Steals'];
+  const heads = ['Opponent', 'Points', 'Rebounds', 'Assists', 'Blocks', 'Steals'];
   const rows = t.games.map((g) => `
     <tr><td><span class="opp">${g.home ? 'vs' : '@'} ${esc(g.opp)}</span><span class="date">${dateText(g.date)}</span></td>
     ${STATS.map((s) => `<td>${g[s]}</td>`).join('')}</tr>`).join('');
@@ -232,7 +231,7 @@ const statFor = (t, p, s, mode) => playerStat({
   teamTotalInHisGames: p.teamTotalsInHisGames[s], playerGP: p.gp,
 }, mode);
 
-// 4b. Projections: players with a projection of 1 or more in Points, Rebounds, Assists or 3PM.
+// 4b. Projections: players with a projection of 1 or more in Points, Rebounds or Assists.
 // Projections below 1 are left blank.
 function projectionsPage(t) {
   const mode = readMode();
@@ -277,7 +276,7 @@ const pill = (t) => `<span class="pill" style="${colours(t)}">${esc(t.code)}</sp
 
 // 6. Upcoming games: today's (US date) games not yet started, from the nightly update.
 function upcomingPage() {
-  const view = readStored(VIEW_KEY, ['games', 'overs', 'diffs'], 'games');
+  const view = readStored(VIEW_KEY, ['games', 'diffs'], 'games');
   const games = data.upcoming?.games ?? [];
   const rows = games.map((g) => {
     const away = teamById(g.awayId);
@@ -307,7 +306,7 @@ function upcomingPage() {
       <span class="when">${status}${startText(g.start)}</span></a></li>`;
   }).join('')}</ul>`).join('');
   const earlierList = earlier ? `<h2 class="group">Earlier games <small>pre-game projections${data.upcoming.earlier.some((g) => g.final) ? ', checked' : ''}</small></h2>${earlier}` : '';
-  const body = !games.length && !earlier ? null : view === 'overs' ? (games.length ? overRankings(games) : '<p class="message">No games still to start.</p>') : view === 'diffs' ? differences(games) : `${games.length ? `<ul class="games-list">${rows}</ul>` : ''}${earlierList}`;
+  const body = !games.length && !earlier ? null : view === 'diffs' ? differences(games) : `${games.length ? `<ul class="games-list">${rows}</ul>` : ''}${earlierList}`;
   const shown = body !== null
     ? body
     : '<p class="message">No upcoming games right now. The list refreshes with each nightly update.</p>';
@@ -320,41 +319,10 @@ function upcomingPage() {
 // Over rates (2 Dec 2026, Nate's request, replacing the ladders): for each player projected 15+ minutes, how many
 // of his finished games he went over his projection for that game, and over 90%, 80%, 75%, 70%, 60% and 50% of
 // it (app-data overRates, worked out nightly), next to tonight's figure for each.
-const LADDER_KEY = 'ladderStat';
-const OVER_KEY = 'overLevel';
-const ORDER_KEY = 'overOrder'; // game pages: players by highest projection or projected minutes (2 Dec 2026, Nate)
-const MIN_RANK_GAMES = 5; // the Over rates tab only ranks players with at least this many games
-const LADDER_NAMES = { pts: 'Points', reb: 'Rebounds', ast: 'Assists', tpm: '3PM' };
-const LADDER_UNITS = { pts: 'points', reb: 'rebounds', ast: 'assists', tpm: '3-pointers' };
+const LADDER_NAMES = { pts: 'Points', reb: 'Rebounds', ast: 'Assists' };
 const pct = (x) => `${Math.floor(x * 100)}%`;
-const levelName = (lv) => (lv === 1 ? 'Proj' : `${Math.round(lv * 100)}%`);
-const rateClass = (hits, n) => (!n ? '' : hits / n >= 0.9 ? ' c3' : hits / n >= 0.8 ? ' c2' : hits / n >= 0.7 ? ' c1' : '');
-const overOf = (id, stat) => data.overRates?.[id]?.[stat] ?? null; // [games, over 100%, 90%, …, 50%]
-let leagueCache = null;
-const leagueRate = (stat, i) => ((leagueCache ??= leagueOverRates(data.overRates))[stat]?.[i] ?? 0);
-const likelyOf = (r, stat, i) => (r ? likelyRate(r[i + 1], r[0], leagueRate(stat, i)) : leagueRate(stat, i));
 const overPlayers = (side) => side.players.filter((p) => p.min >= MIN_LADDER_MINUTES);
-const ladderStatButtons = (stat) => `<div class="switch four" role="group" aria-label="Stat">${LADDER_STATS.map((k) => `<button data-ladder="${k}" aria-pressed="${stat === k}">${LADDER_NAMES[k]}</button>`).join('')}</div>`;
 const tagOf = (p) => (p.status ? ` <span class="tag">${esc(p.status === 'Day-To-Day' ? 'GTD' : p.status)}</span>` : '');
-
-// Upcoming games → Over rates: every player in the day's games, ranked by how often he went over the chosen level.
-function overRankings(games) {
-  const stat = readStored(LADDER_KEY, LADDER_STATS, 'pts');
-  const level = Number(readStored(OVER_KEY, OVER_LEVELS.map(String), '0.9'));
-  const li = OVER_LEVELS.indexOf(level);
-  if (!data.overRates) return '<p class="message">Over rates appear after the next nightly update.</p>';
-  const waiting = games.filter((g) => g.claude && !lineupReady(g));
-  const all = games.filter((g) => g.claude && lineupReady(g)).flatMap((g) => [[g.claude.away, g.homeId, false], [g.claude.home, g.awayId, true]]
-    .flatMap(([side, oppId, home]) => overPlayers(side).map((p) => ({ p, g, team: teamById(side.teamId), opp: teamById(oppId), home, r: overOf(p.id, stat) }))));
-  const waitNote = waiting.length ? `<p class="out-line"><b>Waiting for confirmed lineups:</b> ${waiting.map((g) => `${esc(teamById(g.awayId).code)} @ ${esc(teamById(g.homeId).code)} (from ${checkFrom(g)})`).join(', ')}. Their players appear here once RotoWire confirms both lineups.</p>` : '';
-  const ranked = all.filter((x) => x.r && x.r[0] >= MIN_RANK_GAMES)
-    .sort((a, b) => likelyOf(b.r, stat, li) - likelyOf(a.r, stat, li) || b.r[0] - a.r[0] || b.p[stat] - a.p[stat]);
-  const items = ranked.map(({ p, g, team, opp, home, r }, i) => `<li><a href="#/game/${g.id}"><span class="rank">${i + 1}</span><span class="name">${pill(team)} ${esc(p.name)}${tagOf(p)}${p.starter ? '' : ' <span class="tag">Bench</span>'}<span class="mins">${home ? 'vs' : '@'} ${esc(opp.code)} · ${startText(g.start)} · ${Math.floor(p.min)} min · projected ${overLine(1, p[stat])}</span></span><span class="rung${rateClass(r[li + 1], r[0])}"><b>${r[li + 1]}/${r[0]}</b><small>${pct(r[li + 1] / r[0])} · likely ${pct(likelyOf(r, stat, li))} · ${overLine(level, p[stat])}</small></span></a></li>`).join('');
-  const levelBtns = `<div class="switch overlv" role="group" aria-label="Level">${OVER_LEVELS.map((lv) => `<button data-over="${lv}" aria-pressed="${lv === level}">${levelName(lv)}</button>`).join('')}</div>`;
-  return `${ladderStatButtons(stat)}${levelBtns}${waitNote}
-    <section class="stat"><h3>${LADDER_NAMES[stat]} · over ${level === 1 ? 'his projection' : `${Math.round(level * 100)}% of his projection`}</h3>${items ? `<ul class="ranking">${items}</ul>` : '<p class="none">No players yet</p>'}</section>
-    <p class="working">How many of his games this season each player went over ${level === 1 ? 'Claude\'s projection for that game' : `${Math.round(level * 100)}% of Claude's projection for that game`} (${LADDER_UNITS[stat]}), and how likely he is to go over from here, best first: his record pulled toward the league's rate as if he'd played ${LIKELY_GAMES} more average games (tested on two past seasons, a player's own record on its own flatters him). The last figure is tonight's: ${level === 1 ? 'his projection' : `${Math.round(level * 100)}% of his projection`}. Green 90%+ of games, yellow 80%+, red 70%+. Only players projected ${MIN_LADDER_MINUTES}+ minutes tonight with at least ${MIN_RANK_GAMES} games counted are ranked. Tap a player for his game.</p>`;
-}
 
 // 8. Results: both formulas' real pre-game projections against what happened.
 function resultsPage() {
@@ -396,7 +364,7 @@ const claudeFor = (g) => g.claude;
 // Upcoming games → Differences (14 Nov 2026, Nate's request): each game's gap between the two teams'
 // Expected tonight figures (e.g. NYK 112.13 v IND 107.51 points = NYK +4.62), ranked biggest first, per stat.
 const DIFF_KEY = 'diffStat';
-const DIFF_STATS = [['pts', 'Points'], ['reb', 'Rebounds'], ['ast', 'Assists'], ['tpm', '3PM']];
+const DIFF_STATS = [['pts', 'Points'], ['reb', 'Rebounds'], ['ast', 'Assists']];
 function differences(games) {
   const stat = readStored(DIFF_KEY, DIFF_STATS.map(([k]) => k), 'pts');
   const rows = games.map((g) => {
@@ -410,51 +378,9 @@ function differences(games) {
   }).filter(Boolean).sort((x, y) => y.gap - x.gap);
   const items = rows.map(({ g, top, other, topV, otherV, gap }, i) => `<li><a href="#/game/${g.id}"><span class="rank">${i + 1}</span><span class="name">${pill(top)} over ${esc(other.code)}<span class="mins">${esc(top.code)} ${hundredths(topV)} – ${esc(other.code)} ${hundredths(otherV)} · ${top.id === g.homeId ? 'home' : 'away'} · ${startText(g.start)}</span></span><b>+${hundredths(gap)}</b></a></li>`).join('');
   const name = Object.fromEntries(DIFF_STATS)[stat];
-  return `<div class="switch four" role="group" aria-label="Stat">${DIFF_STATS.map(([k, label]) => `<button data-diff="${k}" aria-pressed="${stat === k}">${label}</button>`).join('')}</div>
+  return `<div class="switch three" role="group" aria-label="Stat">${DIFF_STATS.map(([k, label]) => `<button data-diff="${k}" aria-pressed="${stat === k}">${label}</button>`).join('')}</div>
     <section class="stat"><h3>${name} · biggest Expected tonight gap first · ${rows.length} games</h3>${items ? `<ul class="ranking">${items}</ul>` : '<p class="none">No games yet</p>'}</section>
-    <p class="working">For each game: both teams' Expected tonight ${name === '3PM' ? '3-pointers' : name.toLowerCase()} ((team's average + what the opponent gives up) ÷ 2), and how far ahead the higher team is. Tap a game to open it. Whole-number maths, cut to 2 decimals.</p>`;
-}
-
-// A game's over rates: team averages, projected scores, then each team's players with, for the chosen stat, his
-// projection and 90% … 50% of it for tonight, and how many of his past games he went over each.
-// Over-rate helpers for one game and stat, shared by the game page and the player page.
-function overTools(g, stat) {
-  const k = LADDER_STATS.indexOf(stat);
-  const actualOf = (id) => (g.final ? g.final.actual[id]?.[k] ?? null : null);
-  // Gold (5 Dec 2026, Nate: "the gold in your projection box only… the highest % a player in a team has cleared that
-  // line"): in the Proj column, each team's highest raw over rate (whole %, players with counted games); ties all gold.
-  const rawPct = (r) => Math.floor((100 * r[1]) / r[0]);
-  // Only players projected at least 10 points, 6 rebounds, 4 assists or 2 3PM (5 Dec 2026, Nate), decimals dropped.
-  const GOLD_MIN = { pts: 10, reb: 6, ast: 4, tpm: 2 };
-  const goldable = (p) => overLine(1, p[stat]) >= GOLD_MIN[stat] && overOf(p.id, stat)?.[0] > 0;
-  const teamBest = (side) => Math.max(-1, ...overPlayers(side).filter(goldable).map((p) => rawPct(overOf(p.id, stat))));
-  const likelyPct = (p) => Math.floor(likelyOf(overOf(p.id, stat), stat, 0) * 100);
-  // The Avg box's number: the seven whole-number figures added up ÷ 7, decimals dropped.
-  const avgOf = (p) => Math.floor(OVER_LEVELS.reduce((t, lv) => t + overLine(lv, p[stat]), 0) / OVER_LEVELS.length);
-  const teamBestLikely = (side) => Math.max(-1, ...overPlayers(side).filter(goldable).map(likelyPct));
-  // One player's 8-box grid. Gold on the likely number too (5 Dec 2026, Nate: "the highest likely percentage ONLY
-  // the percentage not the word likely"): Proj column, each team's highest likely rate among the same players.
-  const grid = (p, side) => {
-    const best = teamBest(side);
-    const bestLikely = teamBestLikely(side);
-    const r = overOf(p.id, stat);
-    const n = r?.[0] ?? 0;
-    const actual = actualOf(p.id);
-    const cells = OVER_LEVELS.map((lv, i) => {
-      const line = overLine(lv, p[stat]); // whole number; reaching it counts as over
-      const mark = actual === null ? '' : actual >= line ? ' ✓' : ' ✗';
-      const res = actual === null ? '' : actual >= line ? ' hit' : ' miss';
-      const gold = i === 0 && goldable(p) && rawPct(r) === best ? ' gold' : '';
-      const lkGold = i === 0 && goldable(p) && likelyPct(p) === bestLikely ? ' gold' : '';
-      return `<span class="cell${rateClass(r?.[i + 1] ?? 0, n)}${res}${gold}"><span class="lv">${levelName(lv)}</span><b>${line}${mark}</b><span class="cnt">${n ? `${r[i + 1]}/${n}` : '—'}</span>${n ? `<span class="pc">${pct(r[i + 1] / n)}</span>` : ''}<span class="lk">likely <span class="lkn${lkGold}">${pct(likelyOf(r, stat, i))}</span></span></span>`;
-    }).join('');
-    // Average box (5 Dec 2026, Nate: "15 + 13 + 12 + 11 + 10 + 9 + 7 = 77, then 77 / 7 = 11… just the number").
-    const avg = avgOf(p);
-    const avgMark = actual === null ? '' : actual >= avg ? ' ✓' : ' ✗';
-    const avgCell = `<span class="cell avg${actual === null ? '' : actual >= avg ? ' hit' : ' miss'}"><span class="lv">Avg</span><b>${avg}${avgMark}</b></span>`;
-    return `<div class="over-grid">${cells}${avgCell}</div>`;
-  };
-  return { actualOf, rawPct, goldable, teamBest, teamBestLikely, likelyPct, avgOf, grid };
+    <p class="working">For each game: both teams' Expected tonight ${name.toLowerCase()} ((team's average + what the opponent gives up) ÷ 2), and how far ahead the higher team is. Tap a game to open it. Whole-number maths, cut to 2 decimals.</p>`;
 }
 
 // "Back from injury" (7 Dec 2026, Nate's laptop designs): a player who missed the team's last 3+ games before this one.
@@ -508,6 +434,7 @@ const chanceOverLine = (mu, stat, line) => { const cal = data.calibration?.[stat
 // Claude's chance he reaches it (chanceOverLine(projection, N − 0.5)) and Sportsbet's price for that rung when it
 // offers it. Points, rebounds and assists only.
 const RUNG_STATS = ['pts', 'reb', 'ast'];
+const SHOWN_STATS = RUNG_STATS; // the stats shown on game pages (no 3PM, 10 Dec 2026)
 function projRung(g, id, stat, mu) {
   const rungs = LADDERS[stat];
   if (!rungs) return null;
@@ -591,49 +518,12 @@ function playersView(g, away, home) {
     <div class="switch" role="group" aria-label="Players shown"><button data-group="starters" aria-pressed="${group === 'starters'}">Starters</button><button data-group="bench" aria-pressed="${group === 'bench'}">Bench</button></div>
     <div class="switch four psort" role="group" aria-label="Order"><button data-plsort="min" aria-pressed="${how === 'min'}">Minutes</button><button data-plsort="pts" aria-pressed="${how === 'pts'}">PTS %</button><button data-plsort="reb" aria-pressed="${how === 'reb'}">REB %</button><button data-plsort="ast" aria-pressed="${how === 'ast'}">AST %</button><button data-plsort="pts-proj" aria-pressed="${how === 'pts-proj'}">PTS proj</button><button data-plsort="reb-proj" aria-pressed="${how === 'reb-proj'}">REB proj</button><button data-plsort="ast-proj" aria-pressed="${how === 'ast-proj'}">AST proj</button></div>
     ${team(away, c.away, 'away', home)}${team(home, c.home, 'home', away)}
-    ${g.lineup?.confirmed && Object.keys(g.props ?? {}).length ? '<p class="working">Points, rebounds, assists and 3-pointers mix Claude\'s formula with Sportsbet\'s figure for each player (the point its ladder makes 50/50, where it has one): 75% Sportsbet for points and assists, 60% for rebounds, 40% for 3-pointers. Tested on 320 games this season: misses about 4% smaller for points and 2–3% for rebounds and assists.</p>' : ''}
+    ${g.lineup?.confirmed && Object.keys(g.props ?? {}).length ? '<p class="working">Points, rebounds and assists mix Claude\'s formula with Sportsbet\'s figure for each player (the point its ladder makes 50/50, where it has one): 75% Sportsbet for points and assists, 60% for rebounds. Tested on 320 games this season: misses about 4% smaller for points and 2–3% for rebounds and assists.</p>' : ''}
     <a class="upcoming-link" href="#/accuracy"><span>How accurate is it?</span><span class="gp">›</span></a>`;
 }
 
 
 const GAME_VIEW_KEY = 'gameView';
-// Best chances (8 Dec 2026, Nate: "a button that lists the highest Claude % of going over for each team and
-// category"): for Points, Rebounds, Assists and 3PM, each team's players with Sportsbet's line, ranked by Claude's
-// chance of going over it (the same chance as on player pages), top 3, with Sportsbet's over price and Claude's
-// fair price.
-// Over and under (8 Dec 2026, Nate: "I also want the highest % to go under. Just the top one from each category"):
-// per team and category, the one player most likely to go over Sportsbet's line and the one most likely to go
-// under it (under = 1 − over: the lines end in .5, so there's no push).
-function chancesView(g, away, home) {
-  if (!Object.keys(g.props ?? {}).length) return '<p class="message">Top % appears once Sportsbet\'s lines are in (taken when the lineup is confirmed).</p>';
-  const section = (stat) => {
-    const idx = LADDER_STATS.indexOf(stat);
-    const pick = (t, side) => {
-      const all = side.players.map((p) => {
-        const pr = propOf(g, p.id, stat);
-        const c = pr ? chanceOverLine(p[stat], stat, pr.line) : null;
-        return c === null ? null : { p, pr, c };
-      }).filter(Boolean);
-      if (!all.length) return `<div class="ch-team"><h4>${pill(t)} ${esc(t.name)}</h4><p class="none">No Sportsbet lines</p></div>`;
-      const over = [...all].sort((x, y) => y.c - x.c || y.p.min - x.p.min)[0];
-      const under = [...all].sort((x, y) => x.c - y.c || y.p.min - x.p.min)[0];
-      const row = ({ p, pr, c }, isOver) => {
-        const chance = isOver ? c : 1 - c;
-        const price = isOver ? pr.over : pr.under;
-        const fair = chance >= 0.995 ? null : 1 / chance;
-        const above = fair !== null && price && price > fair;
-        const actual = g.final ? g.final.actual[p.id]?.[idx] : undefined;
-        const won = actual !== undefined && actual !== null && (isOver ? actual > pr.line : actual < pr.line);
-        const res = actual === undefined ? '' : actual === null ? ' · didn\'t play' : ` · <b class="${won ? 'ok' : 'no'}">got ${actual} ${won ? '✓' : '✗'}</b>`;
-        return `<li class="top"><a href="#/game/${g.id}/player/${p.id}"><span class="ch-name"><span class="ou ${isOver ? 'o' : 'u'}">${isOver ? 'Over' : 'Under'}</span> ${esc(p.name)}<span class="mins">${isOver ? 'Over' : 'Under'} ${pr.line} · projected ${whole(p[stat])}${res}</span></span><span class="ch-fig"><b>${pct(chance)}</b><small class="${above ? 'above' : ''}">SB ${price ? `$${price.toFixed(2)}` : '—'} · fair ${fair === null ? '—' : `$${fair.toFixed(2)}`}</small></span></a></li>`;
-      };
-      return `<div class="ch-team"><h4>${pill(t)} ${esc(t.name)}</h4><ul class="ch-list">${row(over, true)}${row(under, false)}</ul></div>`;
-    };
-    return `<section class="stat"><h3>${LADDER_NAMES[stat]}</h3>${pick(away, g.claude.away)}${pick(home, g.claude.home)}</section>`;
-  };
-  return `${LADDER_STATS.map(section).join('')}
-    <p class="working">For each category and team: the player with the highest chance (Claude's) of going over Sportsbet's line, and the player with the highest chance of going under it. The chance comes from tonight's projection (Sportsbet's figure mixed in) and how past results have landed around projections like it; on 320 games this season these chances matched what happened. SB = Sportsbet's over or under price; fair = the price that matches Claude's chance (1 ÷ chance), green when Sportsbet pays more than fair. Information, not a sure profit. Tap a player for his page.</p>`;
-}
 // Suggested props (10 Dec 2026, Nate: "a button where you suggest the best player props for the game with a brief
 // explanation as to why"): up to 3 Sportsbet bets (one per player) where Claude's chance is 60%+ and worth at
 // least the price, best value first, picked by updater/suggest.js and saved before tip-off; each with its
@@ -653,7 +543,7 @@ function propsView(g, away, home) {
       <ul class="sug-why">${pk.why.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>${res}</section>`;
   }).join('');
   return `${record}${cards}
-    <p class="working">Picked from every Sportsbet line and ladder rung on players projected 15+ minutes: Claude's chance has to be at least 60% and Claude's chance × the price at least 1 (worth the price by Claude's numbers); the best 3 by that, one per player. Saved before tip-off. Tested on the 39 games of 2–9 Dec: won 71% (Claude said 73%), average price $1.48, +3%. That's too few games to prove an edge, so treat these as suggestions, not a sure profit.</p>`;
+    <p class="working">Picked from every Sportsbet line and ladder rung on players projected 15+ minutes: Claude's chance has to be at least 60% and Claude's chance × the price at least 1 (worth the price by Claude's numbers); the best 3 by that, one per player. Saved before tip-off. Points, rebounds and assists only. Tested on the 39 games of 2–9 Dec: won 60% where Claude said 70%, average price $1.51, −10%. That's too few games to judge, but it hasn't made money so far, so treat these as suggestions, not a sure profit.</p>`;
 }
 // More stats (10 Dec 2026, Nate: "I want more stats"; he chose player form, player splits, team stats and the
 // projection record). Each team's game log (data/logs/<teamId>.json, built nightly) is opened with a game page.
@@ -719,7 +609,7 @@ function teamStatsCard(g, away, home) {
 }
 
 // Player form, splits, ladder reach and projection record on a game's player page.
-const FORM_STATS = [['min', 2, 'MIN'], ['pts', 3, 'PTS'], ['reb', 4, 'REB'], ['ast', 5, 'AST'], ['tpm', 6, '3PM']];
+const FORM_STATS = [['min', 2, 'MIN'], ['pts', 3, 'PTS'], ['reb', 4, 'REB'], ['ast', 5, 'AST']];
 function playerStatsCards(g, p, teamId, oppId) {
   const L = logFiles.get(teamId);
   const gs = teamGames(teamId, g.start);
@@ -754,7 +644,7 @@ function playerStatsCards(g, p, teamId, oppId) {
     <p class="card-small">How many of his games he reached each ladder rung (all games he played for this team before this one).</p></section>`;
   const before = new Set(gs.map((x) => x.id));
   const proj = (pl?.proj ?? []).filter((r) => before.has(r[0]));
-  const projRows = LADDER_STATS.map((s) => {
+  const projRows = SHOWN_STATS.map((s) => {
     const rows = proj.filter((r) => r[1] === s);
     if (!rows.length) return '';
     const miss = rows.reduce((t, r) => t + Math.abs(r[3] - r[2]), 0) / rows.length;
@@ -774,54 +664,14 @@ function ladderMatchup(g, away, home) {
   if (!lineupReady(g)) {
     return `${teamAveragesBox(away, home)}${teamStatsCard(g, away, home)}<p class="message">Projections for this game appear once both lineups are confirmed. RotoWire's lineups are checked from ${checkFrom(g)} (30 minutes before tip-off), then every 5 minutes until both teams are confirmed. Then the projections are worked out again with the confirmed starters and who's out. Close and reopen the app after that time to see them.</p>`;
   }
-  const stat = readStored(LADDER_KEY, LADDER_STATS, 'pts');
-  const view = readStored(GAME_VIEW_KEY, ['players', 'overs', 'chances', 'props'], 'players');
-  const order = readStored(ORDER_KEY, ['proj', 'min', 'games'], 'proj');
-  const T = overTools(g, stat);
-  // Gold list at the top (5 Dec 2026, Nate: "under the points, rebounds, assists, 3pm… the list of the players with the
-  // gold highlight"): each team's players with a gold Proj box, their figure, record and likely rate.
-  const goldList = () => {
-    const rows = [[away, c.away], [home, c.home]].flatMap(([t, side]) => {
-      const best = T.teamBest(side);
-      const bestLk = T.teamBestLikely(side);
-      return overPlayers(side).filter(T.goldable).filter((p) => T.rawPct(overOf(p.id, stat)) === best || T.likelyPct(p) === bestLk).map((p) => {
-        const r = overOf(p.id, stat);
-        const isRaw = T.rawPct(r) === best;
-        const isLk = T.likelyPct(p) === bestLk;
-        const actual = T.actualOf(p.id);
-        const line = overLine(1, p[stat]);
-        const mark = actual === null ? '' : actual >= line ? ' ✓' : ' ✗';
-        return `<li>${pill(t)} <span class="gname">${esc(p.name)}</span><span class="gfig">${line}+ ${LADDER_UNITS[stat]} <span class="gavg">(${T.avgOf(p)} avg)</span>${mark}</span>${g.final ? `<span class="ggot">${actual === null ? "Didn't play" : `Got ${actual} ${LADDER_UNITS[stat]}`}</span>` : ''}<span class="gstat"><span class="${isRaw ? 'gpct' : ''}">${r[1]}/${r[0]} · ${T.rawPct(r)}%</span> · likely <span class="${isLk ? 'gpct' : ''}">${T.likelyPct(p)}%</span></span></li>`;
-      });
-    }).join('');
-    return rows ? `<section class="stat gold-list"><h3>Gold · ${LADDER_NAMES[stat]}</h3><ul>${rows}</ul><p class="working">Highest cleared % and highest likely % on the projection in each team (players projected ${({ pts: '10+ points', reb: '6+ rebounds', ast: '4+ assists', tpm: '2+ 3-pointers' })[stat]}).</p></section>` : '';
-  };
-  const block = (t, side) => {
-    const row = (p) => {
-      const n = overOf(p.id, stat)?.[0] ?? 0;
-      const actual = T.actualOf(p.id);
-      const got = !g.final ? '' : actual === null ? ' · didn\'t play' : ` · <b>got ${actual}</b>`;
-      return `<div class="over-row"><p class="who"><a href="#/game/${g.id}/player/${p.id}">${esc(p.name)}</a>${tagOf(p)}${p.starter ? '' : ' <span class="tag">Bench</span>'}${backTag(p)}<span class="mins">${Math.floor(p.min)} min · ${n} game${n === 1 ? '' : 's'} counted${got}</span></p>${T.grid(p, side)}</div>`;
-    };
-    const games = (p) => overOf(p.id, stat)?.[0] ?? 0;
-    const sorted = overPlayers(side).sort((a, b) => (order === 'min' ? b.min - a.min || b[stat] - a[stat] : order === 'games' ? games(b) - games(a) || b[stat] - a[stat] : b[stat] - a[stat] || b.min - a.min) || a.name.localeCompare(b.name));
-    // One list, starters and bench together (5 Dec 2026, Nate: "remove the bench section so those players will be
-    // ranked properly"); bench players keep a small "Bench" tag.
-    const rows = sorted.map(row).join('');
-    return `<section class="stat"><h3>${pill(t)} ${esc(t.name)}</h3>${rows || '<p class="none">No players projected 15+ minutes</p>'}</section>`;
-  };
+  const view = readStored(GAME_VIEW_KEY, ['players', 'props'], 'players');
   const lineupNote = g.lineup?.confirmed ? `<p class="out-line"><b>Lineups confirmed</b> (RotoWire, ${clockText(g.lineup.at)}). Projections use the confirmed starters and who's out.</p>` : '';
   const startedNote = !g.started ? '' : g.final
     ? `<p class="out-line"><b>Final: ${esc(away.code)} ${g.final.score[g.awayId]} – ${esc(home.code)} ${g.final.score[g.homeId]}.</b> Figures are from Claude's projection before tip-off: ✓ = he went over it, ✗ = he didn't.</p>`
     : '<p class="out-line"><b>This game has started.</b> Figures are from Claude\'s projection before tip-off; each is ticked or crossed once the result is in (after the next update).</p>';
-  const viewSwitch = `<div class="switch four" role="group" aria-label="View"><button data-gview="players" aria-pressed="${view === 'players'}">Players</button><button data-gview="overs" aria-pressed="${view === 'overs'}">Over rates</button><button data-gview="chances" aria-pressed="${view === 'chances'}">Top %</button><button data-gview="props" aria-pressed="${view === 'props'}">Best props</button></div>`;
-  const overs = `${ladderStatButtons(stat)}
-    <div class="switch three" role="group" aria-label="Order"><button data-order="proj" aria-pressed="${order === 'proj'}">Highest projection</button><button data-order="min" aria-pressed="${order === 'min'}">Projected minutes</button><button data-order="games" aria-pressed="${order === 'games'}">Most games counted</button></div>
-    ${data.overRates ? goldList() : ''}
-    ${data.overRates ? `${block(away, c.away)}${block(home, c.home)}` : '<p class="message">Over rates appear after the next nightly update.</p>'}
-    <p class="working">For each player: tonight's ${LADDER_UNITS[stat]} projection (Proj) and 90%, 80%, 75%, 70%, 60% and 50% of it, and under each, how many of his games this season he went over that share of Claude's projection for that game (e.g. 15/18 = over it in 15 of 18 games). "Likely" is how often he's likely to go over from here: his record pulled toward the league's rate as if he'd played ${LIKELY_GAMES} more average games, because on past seasons a player's own record flattered him (a player at 85% went on to about 77%). Green = 90%+ of his games, yellow 80%+, red 70%+. Games counted: every finished game he played where Claude projected him 15+ minutes, using the projection saved before tip-off where there is one (from 24 Oct), otherwise one made from only the games before it. Players projected under ${MIN_LADDER_MINUTES} minutes and anyone ruled out are left off. Tap a name for his projection page.</p>`;
+  const viewSwitch = `<div class="switch" role="group" aria-label="View"><button data-gview="players" aria-pressed="${view === 'players'}">Players</button><button data-gview="props" aria-pressed="${view === 'props'}">Best props</button></div>`;
   return `${startedNote}${lineupNote}${teamAveragesBox(away, home)}${teamStatsCard(g, away, home)}${scoreCard(g, away, home)}${changesCard(g, away, home)}
-    ${viewSwitch}${view === 'players' ? playersView(g, away, home) : view === 'chances' ? chancesView(g, away, home) : view === 'props' ? propsView(g, away, home) : overs}`;
+    ${viewSwitch}${view === 'props' ? propsView(g, away, home) : playersView(g, away, home)}`;
 }
 
 // Players in the Players view's order (away team then home, each by projected minutes), for swiping between them.
@@ -850,7 +700,7 @@ function playerNav(g, p) {
 }
 
 // A player's projection page (7 Dec 2026, Nate's laptop designs): projected minutes, PTS/REB/AST with the likely
-// range on a bar, why he gets those minutes, then his over-rate grids for all four stats.
+// range on a bar, why he gets those minutes, his offence/defence and more stats.
 // Sportsbet's ladder (8 Dec 2026, Nate: "only sportsbet's ladders… what probability you give each player"):
 // each rung with Sportsbet's price and the chance it implies (1 ÷ price), Claude's chance from tonight's
 // projection (bookmakers mixed in) and the nightly calibration, and Claude's fair price (1 ÷ his chance).
@@ -860,7 +710,7 @@ function sportsbetCard(g, p) {
   const lad = g.sportsbet?.[p.id];
   if (!lad) return '';
   const actual = g.final ? g.final.actual[p.id] : undefined;
-  const blocks = LADDER_STATS.filter((s) => lad[s]?.length).map((s) => {
+  const blocks = SHOWN_STATS.filter((s) => lad[s]?.length).map((s) => {
     const a = actual?.[LADDER_STATS.indexOf(s)];
     const rows = lad[s].map((r) => {
       const c = chanceOverLine(p[s], s, r.n - 0.5);
@@ -884,7 +734,7 @@ function gamePlayerPage(g, p) {
   const opp = teamById(side.teamId === g.homeId ? g.awayId : g.homeId);
   const at = side.teamId === g.homeId ? 'vs' : '@';
   const mins = Math.floor(p.min);
-  const SCALE = { pts: 35, reb: 12, ast: 12, tpm: 6 };
+  const SCALE = { pts: 35, reb: 12, ast: 12 };
   // The bookmakers' line under each bar: the line, Claude's chance he goes over it, and the best over / under prices.
   const bookLine = (pr, s) => {
     if (!pr) return '';
@@ -914,13 +764,8 @@ function gamePlayerPage(g, p) {
   else if (p.starter) why.push('Expected starter, from his recent games. The team\'s minutes are scaled to add up to 240.');
   else why.push('Coming off the bench, so his minutes come mostly from his bench games. The team\'s minutes are scaled to add up to 240.');
   if (p.status) why.push(`Listed ${esc(p.status === 'Day-To-Day' ? 'game-time decision' : p.status)} on the injury report.`);
-  const overs = !data.overRates ? '' : LADDER_STATS.map((s) => {
-    const r = overOf(p.id, s);
-    const nG = r?.[0] ?? 0;
-    return `<section class="stat"><h3>${LADDER_NAMES[s]} <span class="proj">· ${nG} game${nG === 1 ? '' : 's'} counted</span></h3>${overTools(g, s).grid(p, side)}</section>`;
-  }).join('');
   const actual = g.final ? g.final.actual[p.id] : undefined;
-  const got = !g.final ? '' : `<p class="card-line">${actual ? `Got ${actual[0]} points, ${actual[1]} rebounds, ${actual[2]} assists, ${actual[3]} 3-pointers.` : 'Didn\'t play.'}</p>`;
+  const got = !g.final ? '' : `<p class="card-line">${actual ? `Got ${actual[0]} points, ${actual[1]} rebounds, ${actual[2]} assists.` : 'Didn\'t play.'}</p>`;
   return `${bar(p.name, `#/game/${g.id}`, `${t.code} · ${roleTag(p)} · ${at} ${opp.code}, ${startText(g.start)}`)}${playerNav(g, p)}
     <section class="min-hero" style="${colours(t)}"><span><span class="mh-label">Projected minutes</span>${isBack(p) ? `<span class="tag back">Back from injury · missed ${n}</span>` : ''}</span><span class="pmin"><b>${mins}</b> MIN</span></section>
     <section class="card"><h3 class="card-h">Tonight's projection</h3>${['pts', 'reb', 'ast'].map(statRow).join('')}${got}
@@ -928,8 +773,7 @@ function gamePlayerPage(g, p) {
     ${sportsbetCard(g, p)}
     <section class="card"><h3 class="card-h">Why ${mins} minutes?</h3><ol class="why">${why.map((x) => `<li>${x}</li>`).join('')}</ol></section>
     ${ratingsCard({ rating: ratingOf(g, side, p.id) })}
-    ${playerStatsCards(g, p, t.id, opp.id)}
-    ${overs ? `<h2 class="group">Over rates</h2>${overs}` : ''}`;
+    ${playerStatsCards(g, p, t.id, opp.id)}`;
 }
 
 // How accurate is it? (7 Dec 2026): the laptop test of the new minutes model against the formula before it, 13
@@ -1114,18 +958,12 @@ app.addEventListener('click', (e) => {
   if (sortBtn) { playerSort = sortBtn.dataset.sort; render(); return; }
   const projSortBtn = e.target.closest('[data-psort]');
   if (projSortBtn) { projectionSort = projSortBtn.dataset.psort; render(); return; }
-  const ladderBtn = e.target.closest('[data-ladder]');
-  if (ladderBtn) { store(LADDER_KEY, ladderBtn.dataset.ladder); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const gviewBtn = e.target.closest('[data-gview]');
   if (gviewBtn) { store(GAME_VIEW_KEY, gviewBtn.dataset.gview); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const groupBtn = e.target.closest('[data-group]');
   if (groupBtn) { store(GROUP_KEY, groupBtn.dataset.group); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const psortBtn = e.target.closest('[data-plsort]');
   if (psortBtn) { store(PSORT_KEY, psortBtn.dataset.plsort); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
-  const orderBtn = e.target.closest('[data-order]');
-  if (orderBtn) { store(ORDER_KEY, orderBtn.dataset.order); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
-  const overBtn = e.target.closest('[data-over]');
-  if (overBtn) { store(OVER_KEY, overBtn.dataset.over); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const diffBtn = e.target.closest('[data-diff]');
   if (diffBtn) { store(DIFF_KEY, diffBtn.dataset.diff); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const viewBtn = e.target.closest('[data-view]');

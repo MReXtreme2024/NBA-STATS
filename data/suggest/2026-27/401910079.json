@@ -1,28 +1,9 @@
 {
  "gameId": "401910079",
  "start": "2026-12-03T01:00Z",
- "made": "2026-12-10T14:49:28.184Z",
+ "made": "2026-12-10T14:54:16.258Z",
  "backfilled": true,
  "picks": [
-  {
-   "id": "6442",
-   "name": "Kyrie Irving",
-   "teamId": "6",
-   "stat": "tpm",
-   "kind": "rung",
-   "line": 2.5,
-   "n": 3,
-   "label": "3+ 3-pointers",
-   "price": 1.6,
-   "chance": 0.675,
-   "projection": 3.4,
-   "why": [
-    "Claude gives it 67%; Sportsbet's $1.60 needs 63%.",
-    "Projected 3 3-pointers in 35 min as a starter.",
-    "Got there in 4 of his last 10; last 5 average 2.0.",
-    "ORL give up the 8th-most 3-pointers."
-   ]
-  },
   {
    "id": "4348700",
    "name": "Goga Bitadze",
@@ -42,21 +23,40 @@
    ]
   },
   {
-   "id": "4066320",
-   "name": "Desmond Bane",
+   "id": "4432165",
+   "name": "Jalen Suggs",
    "teamId": "19",
-   "stat": "tpm",
+   "stat": "ast",
    "kind": "rung",
-   "line": 2.5,
-   "n": 3,
-   "label": "3+ 3-pointers",
-   "price": 1.58,
-   "chance": 0.661,
-   "projection": 3.32,
+   "line": 3.5,
+   "n": 4,
+   "label": "4+ assists",
+   "price": 1.4,
+   "chance": 0.73,
+   "projection": 4.84,
    "why": [
-    "Claude gives it 66%; Sportsbet's $1.58 needs 63%.",
-    "Projected 3 3-pointers in 32 min as a starter.",
-    "Got there in 9 of his last 10; last 5 average 3.8."
+    "Claude gives it 73%; Sportsbet's $1.40 needs 71%.",
+    "Projected 4 assists in 28 min as a starter.",
+    "Got there in 7 of his last 10; last 5 average 5.2.",
+    "DAL give up the 9th-most assists."
+   ]
+  },
+  {
+   "id": "6442",
+   "name": "Kyrie Irving",
+   "teamId": "6",
+   "stat": "pts",
+   "kind": "rung",
+   "line": 19.5,
+   "n": 20,
+   "label": "20+ points",
+   "price": 1.64,
+   "chance": 0.618,
+   "projection": 21.74,
+   "why": [
+    "Claude gives it 61%; Sportsbet's $1.64 needs 61%.",
+    "Projected 21 points in 35 min as a starter.",
+    "Got there in 4 of his last 10; last 5 average 16.8."
    ]
   }
  ]
