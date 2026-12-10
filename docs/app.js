@@ -681,14 +681,14 @@ function ladderMatchup(g, away, home) {
   if (!lineupReady(g)) {
     return `${teamAveragesBox(away, home)}${teamStatsCard(g, away, home)}<p class="message">Projections for this game appear once both lineups are confirmed. RotoWire's lineups are checked from ${checkFrom(g)} (30 minutes before tip-off), then every 5 minutes until both teams are confirmed. Then the projections are worked out again with the confirmed starters and who's out. Close and reopen the app after that time to see them.</p>`;
   }
-  const view = readStored(GAME_VIEW_KEY, ['players', 'props'], 'players');
+  const view = readStored(GAME_VIEW_KEY, ['players', 'props', 'gaps'], 'players');
   const lineupNote = g.lineup?.confirmed ? `<p class="out-line"><b>Lineups confirmed</b> (RotoWire, ${clockText(g.lineup.at)}). Projections use the confirmed starters and who's out.</p>` : '';
   const startedNote = !g.started ? '' : g.final
     ? `<p class="out-line"><b>Final: ${esc(away.code)} ${g.final.score[g.awayId]} – ${esc(home.code)} ${g.final.score[g.homeId]}.</b> Figures are from Claude's projection before tip-off: ✓ = he went over it, ✗ = he didn't.</p>`
     : '<p class="out-line"><b>This game has started.</b> Figures are from Claude\'s projection before tip-off; each is ticked or crossed once the result is in (after the next update).</p>';
-  const viewSwitch = `<div class="switch" role="group" aria-label="View"><button data-gview="players" aria-pressed="${view === 'players'}">Players</button><button data-gview="props" aria-pressed="${view === 'props'}">Best props</button></div>`;
+  const viewSwitch = `<div class="switch three" role="group" aria-label="View"><button data-gview="players" aria-pressed="${view === 'players'}">Players</button><button data-gview="props" aria-pressed="${view === 'props'}">Best props</button><button data-gview="gaps" aria-pressed="${view === 'gaps'}">Biggest +</button></div>`;
   return `${startedNote}${lineupNote}${teamAveragesBox(away, home)}${teamStatsCard(g, away, home)}${scoreCard(g, away, home)}${changesCard(g, away, home)}
-    ${viewSwitch}${view === 'props' ? propsView(g, away, home) : playersView(g, away, home)}`;
+    ${viewSwitch}${view === 'props' ? propsView(g, away, home) : view === 'gaps' ? gapsView(g, away, home) : playersView(g, away, home)}`;
 }
 
 // Players in the Players view's order (away team then home, each by projected minutes), for swiping between them.
@@ -723,31 +723,66 @@ function playerNav(g, p) {
 // projection (bookmakers mixed in) and the nightly calibration, and Claude's fair price (1 ÷ his chance).
 // Tested on 320 games: Claude's chances matched what happened (58% v 57.5%, 77% v 77%, 88% v 88%);
 // Sportsbet's implied chances ran ~10% high (their margin). Betting where the price beat fair only broke even.
+// Fair minus Sportsbet's price for each saved ladder rung, in whole cents from the two shown prices, and the
+// biggest plus among rungs at or below his projection (decimals dropped). (10 Dec 2026, Nate: "highlight the
+// biggest + from your projections and under".)
+function ladderGaps(g, p, s) {
+  const proj = Math.floor(p[s] + 1e-9);
+  const info = (g.sportsbet?.[p.id]?.[s] ?? []).map((r) => {
+    const c = chanceOverLine(p[s], s, r.n - 0.5);
+    if (c === null || c < 0.03) return null;
+    const fair = c >= 0.995 ? null : 1 / c;
+    const dc = fair === null ? null : Math.round(fair * 100) - Math.round(r.price * 100);
+    return { r, c, fair, dc };
+  });
+  const top = Math.max(0, ...info.filter((x) => x && x.dc !== null && x.r.n <= proj).map((x) => x.dc));
+  return { info, top, proj };
+}
+const centsText = (dc) => `${dc > 0 ? '+' : dc < 0 ? '−' : ''}${(Math.abs(dc) / 100).toFixed(2)}`;
+
+// Biggest + view (10 Dec 2026, Nate: "highlight the biggest one for all players in the team red. Have this show on a
+// separate page"): for each team and stat, every player's highlighted rung (his biggest plus at or below his
+// projection), biggest first; the team's biggest in red (ties all red).
+function gapsView(g, away, home) {
+  const c = g.claude;
+  if (!g.sportsbet || !Object.keys(g.sportsbet).length) return '<p class="message">This appears once Sportsbet\'s ladders are in (when the lineups are confirmed).</p>';
+  const team = (t, side) => {
+    const blocks = SHOWN_STATS.map((s) => {
+      const list = byMinutes(side).map((p) => {
+        const { info, top, proj } = ladderGaps(g, p, s);
+        if (!(top > 0)) return null;
+        const best = info.filter((x) => x && x.dc === top && x.r.n <= proj).sort((a, b) => b.r.n - a.r.n)[0];
+        return { p, ...best };
+      }).filter(Boolean).sort((a, b) => b.dc - a.dc || b.r.n - a.r.n);
+      if (!list.length) return `<h4 class="sb-h">${LADDER_NAMES[s]}</h4><p class="none">No player has a plus at or below his projection</p>`;
+      const red = list[0].dc;
+      const rows = list.map(({ p, r, c: ch, fair, dc }) => {
+        const a = g.final ? g.final.actual[p.id]?.[LADDER_STATS.indexOf(s)] : undefined;
+        const res = !g.final ? '' : a === undefined || a === null ? '<td class="res">–</td>' : `<td class="res">${a >= r.n ? '<b class="ok">✓</b>' : '<b class="no">✗</b>'}</td>`;
+        return `<tr><td><a href="#/game/${g.id}/player/${p.id}">${esc(p.name)}</a> <small>proj ${whole(p[s])}</small></td><td>${r.n}+</td><td><b>$${r.price.toFixed(2)}</b></td><td>${pct(ch)}</td><td>$${fair.toFixed(2)}</td><td class="dif ${dc === red ? 'red' : 'ten'}">${centsText(dc)}</td>${res}</tr>`;
+      }).join('');
+      return `<h4 class="sb-h">${LADDER_NAMES[s]}</h4><table class="sb gaps"><thead><tr><th>Player</th><th>Rung</th><th>SB</th><th>Claude</th><th>Fair</th><th>Diff</th>${g.final ? '<th></th>' : ''}</tr></thead><tbody>${rows}</tbody></table>`;
+    }).join('');
+    return `<section class="card"><h3 class="team-head" style="${colours(t)}"><span>${esc(t.name)}</span></h3>${blocks}</section>`;
+  };
+  return `${team(away, c.away)}${team(home, c.home)}
+    <p class="working">Each player's yellow figure from his Sportsbet ladder: of the rungs at or below his projection, the one where fair (1 ÷ Claude's chance) minus Sportsbet's price is the biggest plus. Red = the biggest in the team for that stat. Plus means Sportsbet pays less than fair. Players projected 15+ minutes; tap a name for his full ladder.</p>`;
+}
+
 function sportsbetCard(g, p) {
   const lad = g.sportsbet?.[p.id];
   if (!lad) return '';
   const actual = g.final ? g.final.actual[p.id] : undefined;
   const blocks = SHOWN_STATS.filter((s) => lad[s]?.length).map((s) => {
     const a = actual?.[LADDER_STATS.indexOf(s)];
-    // Fair minus Sportsbet's price, in whole cents from the two shown prices. Highlight (10 Dec 2026, Nate: "highlight
-    // the biggest + from your projections and under"): among rungs at or below his projection (decimals dropped),
-    // the biggest plus difference; ties all highlighted.
-    const proj = Math.floor(p[s] + 1e-9);
-    const info = lad[s].map((r) => {
-      const c = chanceOverLine(p[s], s, r.n - 0.5);
-      if (c === null || c < 0.03) return null;
-      const fair = c >= 0.995 ? null : 1 / c;
-      const dc = fair === null ? null : Math.round(fair * 100) - Math.round(r.price * 100);
-      return { r, c, fair, dc };
-    });
-    const top = Math.max(0, ...info.filter((x) => x && x.dc !== null && x.r.n <= proj).map((x) => x.dc));
+    const { info, top, proj } = ladderGaps(g, p, s);
     const rows = info.map((x) => {
       if (!x) return '';
       const { r, c, fair, dc } = x;
       const better = fair !== null && r.price > fair;
       const res = !g.final ? '' : a === undefined || a === null ? '<td class="res">–</td>' : `<td class="res">${a >= r.n ? '<b class="ok">✓</b>' : '<b class="no">✗</b>'}</td>`;
       const diff = dc === null ? '<td class="dif">—</td>'
-        : `<td class="dif${top > 0 && dc === top && r.n <= proj ? ' ten' : ''}">${dc > 0 ? '+' : dc < 0 ? '−' : ''}${(Math.abs(dc) / 100).toFixed(2)}</td>`;
+        : `<td class="dif${top > 0 && dc === top && r.n <= proj ? ' ten' : ''}">${centsText(dc)}</td>`;
       return `<tr${better ? ' class="above"' : ''}><td>${r.n}+</td><td><b>$${r.price.toFixed(2)}</b> <small>${pct(1 / r.price)}</small></td><td><b>${pct(c)}</b></td><td>${fair === null ? '—' : `$${fair.toFixed(2)}`}</td>${diff}${res}</tr>`;
     }).join('');
     return rows ? `<h4 class="sb-h">${LADDER_NAMES[s]} <small>projected ${whole(p[s])}${a !== undefined && a !== null ? ` · got ${a}` : ''}</small></h4>
