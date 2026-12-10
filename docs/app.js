@@ -583,6 +583,13 @@ function teamGames(teamId, before) {
   return gs;
 }
 const wl = (gs) => `${gs.filter((x) => x.won).length}–${gs.filter((x) => !x.won).length}`;
+// Win % beside a record (10 Dec 2026, Nate: "put the percentages next to these"): whole-number maths, 2 decimals cut.
+const wlPct = (gs) => {
+  const w = gs.filter((x) => x.won).length;
+  if (!gs.length) return wl(gs);
+  const h = (10000 * w - ((10000 * w) % gs.length)) / gs.length;
+  return `${wl(gs)} <small>${Math.floor(h / 100)}.${String(h % 100).padStart(2, '0')}%</small>`;
+};
 
 // Team stats card on game pages: record, home/away, last 10, rest, and season ratings with league ranks.
 function teamStatsCard(g, away, home) {
@@ -600,10 +607,10 @@ function teamStatsCard(g, away, home) {
   const streak = (gs) => { if (!gs.length) return '—'; const w = gs.at(-1).won; let n = 0; for (let k = gs.length - 1; k >= 0 && gs[k].won === w; k--) n++; return `${w ? 'W' : 'L'}${n}`; };
   const rating = (t, k) => (t.ratings?.[k] ? `${Number(t.ratings[k][0]).toFixed(1)} <small>${ordinal(t.ratings[k][1])}</small>` : '—');
   const rows = [
-    ['Record', wl(A), wl(H)],
-    ['Home', wl(A.filter((x) => x.home)), wl(H.filter((x) => x.home))],
-    ['Away', wl(A.filter((x) => !x.home)), wl(H.filter((x) => !x.home))],
-    ['Last 10', wl(last10(A)), wl(last10(H))],
+    ['Record', wlPct(A), wlPct(H)],
+    ['Home', wlPct(A.filter((x) => x.home)), wlPct(H.filter((x) => x.home))],
+    ['Away', wlPct(A.filter((x) => !x.home)), wlPct(H.filter((x) => !x.home))],
+    ['Last 10', wlPct(last10(A)), wlPct(last10(H))],
     ['Streak', streak(A), streak(H)],
     ['Points (last 10)', ptsFor(last10(A)), ptsFor(last10(H))],
     ['Allowed (last 10)', ptsAg(last10(A)), ptsAg(last10(H))],
@@ -615,7 +622,7 @@ function teamStatsCard(g, away, home) {
   ];
   return `<section class="card tstats"><h3 class="card-h">Team stats</h3><table class="tst"><thead><tr><th></th><th>${pill(away)}</th><th>${pill(home)}</th></tr></thead>
     <tbody>${rows.map(([k, a, h]) => `<tr><th>${k}</th><td>${a}</td><td>${h}</td></tr>`).join('')}</tbody></table>
-    <p class="card-small">Before this game's tip-off. Points and allowed: averages over the last 10 games. Rest: days off before this game. Offence / defence = points scored / allowed per 100 possessions, net = the difference, pace = possessions a game, with the league rank (1st = best offence, best defence, best net, fastest pace); these four are for the season so far.</p></section>`;
+    <p class="card-small">Before this game's tip-off. Records show the share of games won (decimals cut). Points and allowed: averages over the last 10 games. Rest: days off before this game. Offence / defence = points scored / allowed per 100 possessions, net = the difference, pace = possessions a game, with the league rank (1st = best offence, best defence, best net, fastest pace); these four are for the season so far.</p></section>`;
 }
 
 // Player form, splits, ladder reach and projection record on a game's player page.
