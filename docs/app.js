@@ -425,7 +425,7 @@ const signed1 = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed
 // Defence is shown flipped so plus is good for both (10 Dec 2026, Nate: "Yes please" to plus always good):
 // Def +2 = his team gives up 2 fewer points per 100 possessions with him on court.
 const defScore = (r) => -r.def;
-const ratingLine = (r) => (r ? `<span class="prate">Off ${signed1(r.off)} · Def ${signed1(defScore(r))}</span>` : '');
+const ratingLine = (r) => (r ? `<span class="prate">Off ${signed1(r.off)} · Def ${signed1(defScore(r))} · Net ${signed1(r.off + defScore(r))}</span>` : '');
 // Player projections are shown as whole numbers, decimals dropped (10 Dec 2026, Nate: "Please remove the decimals").
 const whole = (x) => String(Math.floor(x + 1e-9));
 // Bookmakers' line for a player and stat (7 Dec 2026, The Odds API, saved once the lineup is confirmed).
@@ -458,12 +458,13 @@ function projRungHtml(g, id, stat, mu, actual, cls) {
 // chance of reaching that rung, highest first (ties: higher rung, then minutes); 'pts-proj' etc. = highest projection
 // (ties: minutes).
 const PSORT_KEY = 'playerSort';
-const PSORT_VALUES = ['min', ...RUNG_STATS, ...RUNG_STATS.map((s) => `${s}-proj`), 'off', 'def'];
+const PSORT_VALUES = ['min', ...RUNG_STATS, ...RUNG_STATS.map((s) => `${s}-proj`), 'off', 'def', 'net'];
 function sortPlayers(g, list, how, side) {
   // Offence / Defence (10 Dec 2026, Nate: "one for higher offense and one for higher defense"): his on-court
-  // scores, best first (defence: plus is good), players without one last, ties by minutes.
-  if (how === 'off' || how === 'def') {
-    const v = (p) => { const r = ratingOf(g, side, p.id); return r ? (how === 'off' ? r.off : defScore(r)) : -Infinity; };
+  // scores, best first (defence: plus is good), players without one last, ties by minutes. Net = Off + Def
+  // (10 Dec 2026, Nate: "add defense + offense").
+  if (how === 'off' || how === 'def' || how === 'net') {
+    const v = (p) => { const r = ratingOf(g, side, p.id); return r ? (how === 'off' ? r.off : how === 'def' ? defScore(r) : r.off + defScore(r)) : -Infinity; };
     return [...list].sort((a, b) => v(b) - v(a) || b.min - a.min);
   }
   if (how.endsWith('-proj')) {
@@ -525,7 +526,7 @@ function playersView(g, away, home) {
   };
   return `<p class="legend"><span>Big number = projected minutes</span><span>Grey = likely range (1 either side of the projection)</span><span>Off / Def = his offence and defence scores (points per 100 possessions v his team's usual with him on court); plus is good for both</span><span>OPP def 25th = opponent's defence rank for that stat (1st gives up the least, 30th the most)</span><span>15+ · 56% = the ladder rung at or below the projection and Claude's chance he reaches it; under it, Sportsbet's price for that rung (— = not offered)</span></p>
     <div class="switch" role="group" aria-label="Players shown"><button data-group="starters" aria-pressed="${group === 'starters'}">Starters</button><button data-group="bench" aria-pressed="${group === 'bench'}">Bench</button></div>
-    <div class="switch four psort" role="group" aria-label="Order"><button data-plsort="min" aria-pressed="${how === 'min'}">Minutes</button><button data-plsort="pts" aria-pressed="${how === 'pts'}">PTS %</button><button data-plsort="reb" aria-pressed="${how === 'reb'}">REB %</button><button data-plsort="ast" aria-pressed="${how === 'ast'}">AST %</button><button data-plsort="pts-proj" aria-pressed="${how === 'pts-proj'}">PTS proj</button><button data-plsort="reb-proj" aria-pressed="${how === 'reb-proj'}">REB proj</button><button data-plsort="ast-proj" aria-pressed="${how === 'ast-proj'}">AST proj</button><button data-plsort="off" aria-pressed="${how === 'off'}">Offence</button><button data-plsort="def" aria-pressed="${how === 'def'}">Defence</button></div>
+    <div class="switch four psort" role="group" aria-label="Order"><button data-plsort="min" aria-pressed="${how === 'min'}">Minutes</button><button data-plsort="pts" aria-pressed="${how === 'pts'}">PTS %</button><button data-plsort="reb" aria-pressed="${how === 'reb'}">REB %</button><button data-plsort="ast" aria-pressed="${how === 'ast'}">AST %</button><button data-plsort="pts-proj" aria-pressed="${how === 'pts-proj'}">PTS proj</button><button data-plsort="reb-proj" aria-pressed="${how === 'reb-proj'}">REB proj</button><button data-plsort="ast-proj" aria-pressed="${how === 'ast-proj'}">AST proj</button><button data-plsort="off" aria-pressed="${how === 'off'}">Offence</button><button data-plsort="def" aria-pressed="${how === 'def'}">Defence</button><button data-plsort="net" aria-pressed="${how === 'net'}">Net</button></div>
     ${team(away, c.away, 'away', home)}${team(home, c.home, 'home', away)}
     ${g.lineup?.confirmed && Object.keys(g.props ?? {}).length ? '<p class="working">Points, rebounds and assists mix Claude\'s formula with Sportsbet\'s figure for each player (the point its ladder makes 50/50, where it has one): 75% Sportsbet for points and assists, 60% for rebounds. Tested on 320 games this season: misses about 4% smaller for points and 2–3% for rebounds and assists.</p>' : ''}
     <a class="upcoming-link" href="#/accuracy"><span>How accurate is it?</span><span class="gp">›</span></a>`;
