@@ -10,6 +10,7 @@ import { scoreResults } from './results.js';
 import { playerRatings, lineOf } from './model.js';
 import { updateCalibration } from './calibrate.js';
 import { LADDER_STATS, MIN_LADDER_MINUTES, SAFETY, ladderPicks } from '../docs/ladders.js';
+import { safeMulti, multiResult } from '../docs/multi.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -211,6 +212,48 @@ export function recordLadders(dir, data, games, now, timeZone) {
   return { season, games: [...days.values()].reduce((t, d) => t + d.games, 0), lastDate, lastDay: lastDate ? days.get(lastDate) : null };
 }
 
+// Safe same game multis (10 Dec 2026, Nate: "make each one of those games a safe same game multi"): picked from
+// Sportsbet's saved ladders (docs/multi.js) for every confirmed-lineup game until tip-off and saved in
+// data/multis/<season>/<id>.json; an earlier game without a saved one is picked once (marked `after`, picked after
+// tip-off with the calibration of that day) and kept. Each game gets `multi` (with `result` once final), and the
+// record (won / lost / void, $1 a multi at the legs' prices multiplied) is returned for app-data.
+export function recordMultis(dir, data, now, timeZone) {
+  fs.mkdirSync(dir, { recursive: true });
+  const file = (id) => path.join(dir, `${id}.json`);
+  const read = (id) => (fs.existsSync(file(id)) ? JSON.parse(fs.readFileSync(file(id), 'utf8')) : null);
+  const save = (id, m) => fs.writeFileSync(file(id), JSON.stringify(m) + '\n');
+  for (const g of data.upcoming.games) {
+    if (!g.lineup?.confirmed || new Date(g.start) <= now) continue;
+    const m = safeMulti(g, data.calibration);
+    if (m) { save(g.id, { ...m, made: now.toISOString() }); g.multi = m; }
+  }
+  const blank = () => ({ multis: 0, won: 0, lost: 0, void: 0, returned: 0, said: 0 });
+  const season = blank();
+  const days = new Map();
+  for (const g of data.upcoming.earlier) {
+    let m = read(g.id);
+    if (!m) {
+      const picked = safeMulti(g, data.calibration);
+      if (!picked) continue;
+      m = { ...picked, made: now.toISOString(), after: true };
+      save(g.id, m);
+    }
+    const result = multiResult(m, g.final?.actual);
+    g.multi = result ? { ...m, result } : m;
+    if (!result) continue;
+    const day = dateIn(g.start, timeZone);
+    if (!days.has(day)) days.set(day, blank());
+    for (const r of [season, days.get(day)]) {
+      if (result === 'V') { r.void++; continue; }
+      r.multis++; r.said += m.chance;
+      if (result === 'W') { r.won++; r.returned += m.price; } else r.lost++;
+    }
+  }
+  const tidy = (r) => ({ ...r, returned: Math.round(r.returned * 100) / 100, said: r.multis ? Math.round((1000 * r.said) / r.multis) / 1000 : null });
+  const lastDate = [...days.keys()].sort().at(-1) ?? null;
+  return { season: tidy(season), lastDate, lastDay: lastDate ? tidy(days.get(lastDate)) : null };
+}
+
 export function loadGames(gamesDir) {
   if (!fs.existsSync(gamesDir)) return [];
   return fs.readdirSync(gamesDir)
@@ -231,8 +274,9 @@ function splitEarlier(data, dir) {
     if (!fs.existsSync(f) || fs.readFileSync(f, 'utf8') !== text) fs.writeFileSync(f, text);
   }
   for (const f of fs.readdirSync(dir)) if (f.endsWith('.json') && !keep.has(f)) fs.unlinkSync(path.join(dir, f));
-  const summary = ({ id, start, homeId, awayId, final }) => ({
-    id, start, homeId, awayId, started: true, ...(final ? { final: { score: final.score } } : {}), split: true,
+  const summary = ({ id, start, homeId, awayId, final, multi }) => ({
+    id, start, homeId, awayId, started: true, ...(final ? { final: { score: final.score } } : {}),
+    ...(multi?.result ? { multiResult: multi.result } : {}), split: true,
   });
   return { ...data, upcoming: { ...data.upcoming, earlier: data.upcoming.earlier.map(summary) } };
 }
@@ -280,6 +324,7 @@ export function build(now = new Date()) {
   data.calibration = { ...calibration, history: history.slice(-30) };
   // How often each player has gone over his projection, and over 90% … 50% of it, in every finished game.
   data.overRates = overRates;
+  data.multiRecord = recordMultis(path.join(ROOT, 'data', 'multis', config.season), data, now, config.timeZone);
   data.ladderRecord = recordLadders(path.join(ROOT, 'data', 'ladders', config.season), data, games, now, config.timeZone);
   const file = path.join(ROOT, 'docs', 'data', 'app-data.json');
   const previous = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
