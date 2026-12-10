@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkAppData, checkGame } from './checks.js';
 import { scoreResults } from './results.js';
-import { playerRatings, lineOf } from './model.js';
+import { playerRatings, lineOf, teamRatings } from './model.js';
 import { updateCalibration } from './calibrate.js';
 import { LADDER_STATS, MIN_LADDER_MINUTES, SAFETY, ladderPicks } from '../docs/ladders.js';
 
@@ -211,6 +211,62 @@ export function recordLadders(dir, data, games, now, timeZone) {
   return { season, games: [...days.values()].reduce((t, d) => t + d.games, 0), lastDate, lastDay: lastDate ? days.get(lastDate) : null };
 }
 
+// More stats (10 Dec 2026, Nate: "I want more stats": player form, player splits, team stats, projection record).
+// One file per team, docs/data/logs/<teamId>.json, opened by the app with a game or player page:
+//   games: [gameId, start, oppId, home 1/0, score, oppScore] for each finished game, oldest first
+//   players: { id: { name, log: [game index, starter 1/0, minutes, pts, reb, ast, tpm] (games he played),
+//              proj: [gameId, stat, Claude's pre-game projection, result, Sportsbet's main line or null] } }
+// Projections are the saved pre-game ones where there is one, otherwise a replay from earlier games (the same
+// records the over rates use). Season-so-far team ratings (pace, offence, defence, net, league ranks) go in app-data.
+export function writeTeamLogs(dir, games, data, season) {
+  const sorted = [...games].sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
+  const logs = new Map(data.teams.map((t) => [t.id, { games: [], players: {} }]));
+  const where = new Map(); // `${gameId}:${playerId}` -> team id
+  for (const g of sorted) {
+    for (const side of g.teams) {
+      const L = logs.get(side.id);
+      if (!L) continue;
+      const opp = g.teams.find((t) => t !== side);
+      const gi = L.games.push([g.id, g.start, opp.id, side.homeAway === 'home' ? 1 : 0, side.score, opp.score]) - 1;
+      for (const p of side.players) {
+        where.set(`${g.id}:${p.id}`, side.id);
+        if (!p.played) continue;
+        const l = lineToStats(p.stats);
+        const pl = (L.players[p.id] ??= { name: p.name, log: [], proj: [] });
+        pl.name = p.name;
+        pl.log.push([gi, p.starter ? 1 : 0, Number.parseInt(p.stats.minutes, 10) || 0, l.pts, l.reb, l.ast, l.tpm]);
+      }
+    }
+  }
+  const resultsFile = path.join(ROOT, 'data', 'calibration', `${season}-results.json`);
+  const results = fs.existsSync(resultsFile) ? JSON.parse(fs.readFileSync(resultsFile, 'utf8')) : {};
+  const oddsDir = path.join(ROOT, 'data', 'odds', season);
+  for (const [gameId, entry] of Object.entries(results)) {
+    const oddsFile = path.join(oddsDir, `${gameId}.json`);
+    const props = fs.existsSync(oddsFile) ? JSON.parse(fs.readFileSync(oddsFile, 'utf8')).props ?? {} : {};
+    for (const r of entry.records ?? []) {
+      const pl = logs.get(where.get(`${gameId}:${r.id}`))?.players[r.id];
+      if (!pl) continue;
+      pl.proj.push([gameId, r.stat, Math.round(r.mu * 10) / 10, r.x, props[r.id]?.[r.stat]?.line ?? null]);
+    }
+  }
+  fs.mkdirSync(dir, { recursive: true });
+  for (const [id, L] of logs) {
+    const f = path.join(dir, `${id}.json`);
+    const text = JSON.stringify(L) + '\n';
+    if (!fs.existsSync(f) || fs.readFileSync(f, 'utf8') !== text) fs.writeFileSync(f, text);
+  }
+  // season-so-far team ratings with league ranks (1 = best: highest offence, lowest defence, highest net, fastest pace)
+  const tr = teamRatings(games);
+  const rows = data.teams.map((t) => { const r = tr.team(t.id).raw; return r ? { t, pace: r.pace, off: r.ortg, def: r.drtg, net: r.ortg - r.drtg } : null; }).filter(Boolean);
+  const rank = (key, high) => { const s = [...rows].sort((a, b) => (high ? b[key] - a[key] : a[key] - b[key])); return (row) => s.indexOf(row) + 1; };
+  const rk = { pace: rank('pace', true), off: rank('off', true), def: rank('def', false), net: rank('net', true) };
+  const r1 = (x) => Math.round(x * 10) / 10;
+  for (const row of rows) {
+    row.t.ratings = Object.fromEntries(['pace', 'off', 'def', 'net'].map((k) => [k, [r1(row[k]), rk[k](row)]]));
+  }
+}
+
 export function loadGames(gamesDir) {
   if (!fs.existsSync(gamesDir)) return [];
   return fs.readdirSync(gamesDir)
@@ -280,6 +336,7 @@ export function build(now = new Date()) {
   data.calibration = { ...calibration, history: history.slice(-30) };
   // How often each player has gone over his projection, and over 90% … 50% of it, in every finished game.
   data.overRates = overRates;
+  writeTeamLogs(path.join(ROOT, 'docs', 'data', 'logs'), games, data, config.season);
   data.ladderRecord = recordLadders(path.join(ROOT, 'data', 'ladders', config.season), data, games, now, config.timeZone);
   const file = path.join(ROOT, 'docs', 'data', 'app-data.json');
   const previous = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;

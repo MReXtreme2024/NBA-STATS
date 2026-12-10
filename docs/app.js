@@ -623,11 +623,124 @@ function chancesView(g, away, home) {
   return `${LADDER_STATS.map(section).join('')}
     <p class="working">For each category and team: the player with the highest chance (Claude's) of going over Sportsbet's line, and the player with the highest chance of going under it. The chance comes from tonight's projection (Sportsbet's figure mixed in) and how past results have landed around projections like it; on 320 games this season these chances matched what happened. SB = Sportsbet's over or under price; fair = the price that matches Claude's chance (1 ÷ chance), green when Sportsbet pays more than fair. Information, not a sure profit. Tap a player for his page.</p>`;
 }
+// More stats (10 Dec 2026, Nate: "I want more stats"; he chose player form, player splits, team stats and the
+// projection record). Each team's game log (data/logs/<teamId>.json, built nightly) is opened with a game page.
+// Everything is worked out from games before this game's tip-off, so earlier games show what was known then.
+const logFiles = new Map();
+async function loadLogs(id) {
+  try {
+    const res = await fetch(`data/logs/${id}.json`, { cache: 'no-cache' });
+    if (!res.ok) throw new Error(res.status);
+    logFiles.set(id, await res.json());
+  } catch {
+    logFiles.set(id, null);
+  }
+}
+const dayIn = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(iso));
+const dayGap = (a, b) => Math.round((Date.parse(dayIn(b)) - Date.parse(dayIn(a))) / 86400000);
+// averages to one decimal, decimals dropped (whole-number maths)
+const avg1 = (total, n) => (n ? (cut(10 * total, n) / 10).toFixed(1) : '—');
+const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+// The team's finished games before this tip-off, each with rest days before it (0 = back-to-back).
+function teamGames(teamId, before) {
+  const L = logFiles.get(teamId);
+  if (!L) return null;
+  const gs = L.games.map(([id, start, oppId, home, score, oppScore], i) => ({ i, id, start, oppId, home: home === 1, score, oppScore, won: score > oppScore }))
+    .filter((x) => x.start < before);
+  gs.forEach((x, k) => { x.rest = k ? dayGap(gs[k - 1].start, x.start) - 1 : null; });
+  return gs;
+}
+const wl = (gs) => `${gs.filter((x) => x.won).length}–${gs.filter((x) => !x.won).length}`;
+
+// Team stats card on game pages: record, home/away, last 10, rest, and season ratings with league ranks.
+function teamStatsCard(g, away, home) {
+  const A = teamGames(away.id, g.start);
+  const H = teamGames(home.id, g.start);
+  if (!A || !H) return '';
+  const restText = (gs) => {
+    if (!gs.length) return '—';
+    const d = dayGap(gs.at(-1).start, g.start) - 1;
+    return d <= 0 ? '<b class="b2b">Back-to-back</b>' : `${d} day${d === 1 ? '' : 's'}`;
+  };
+  const last10 = (gs) => gs.slice(-10);
+  const ptsFor = (gs) => avg1(gs.reduce((t, x) => t + x.score, 0), gs.length);
+  const ptsAg = (gs) => avg1(gs.reduce((t, x) => t + x.oppScore, 0), gs.length);
+  const streak = (gs) => { if (!gs.length) return '—'; const w = gs.at(-1).won; let n = 0; for (let k = gs.length - 1; k >= 0 && gs[k].won === w; k--) n++; return `${w ? 'W' : 'L'}${n}`; };
+  const rating = (t, k) => (t.ratings?.[k] ? `${Number(t.ratings[k][0]).toFixed(1)} <small>${ordinal(t.ratings[k][1])}</small>` : '—');
+  const rows = [
+    ['Record', wl(A), wl(H)],
+    ['Home', wl(A.filter((x) => x.home)), wl(H.filter((x) => x.home))],
+    ['Away', wl(A.filter((x) => !x.home)), wl(H.filter((x) => !x.home))],
+    ['Last 10', wl(last10(A)), wl(last10(H))],
+    ['Streak', streak(A), streak(H)],
+    ['Points (last 10)', ptsFor(last10(A)), ptsFor(last10(H))],
+    ['Allowed (last 10)', ptsAg(last10(A)), ptsAg(last10(H))],
+    ['Rest', restText(A), restText(H)],
+    ['Offence', rating(away, 'off'), rating(home, 'off')],
+    ['Defence', rating(away, 'def'), rating(home, 'def')],
+    ['Net', rating(away, 'net'), rating(home, 'net')],
+    ['Pace', rating(away, 'pace'), rating(home, 'pace')],
+  ];
+  return `<section class="card tstats"><h3 class="card-h">Team stats</h3><table class="tst"><thead><tr><th></th><th>${pill(away)}</th><th>${pill(home)}</th></tr></thead>
+    <tbody>${rows.map(([k, a, h]) => `<tr><th>${k}</th><td>${a}</td><td>${h}</td></tr>`).join('')}</tbody></table>
+    <p class="card-small">Before this game's tip-off. Points and allowed: averages over the last 10 games. Rest: days off before this game. Offence / defence = points scored / allowed per 100 possessions, net = the difference, pace = possessions a game, with the league rank (1st = best offence, best defence, best net, fastest pace); these four are for the season so far.</p></section>`;
+}
+
+// Player form, splits, ladder reach and projection record on a game's player page.
+const FORM_STATS = [['min', 2, 'MIN'], ['pts', 3, 'PTS'], ['reb', 4, 'REB'], ['ast', 5, 'AST'], ['tpm', 6, '3PM']];
+function playerStatsCards(g, p, teamId, oppId) {
+  const L = logFiles.get(teamId);
+  const gs = teamGames(teamId, g.start);
+  if (!L || !gs) return '';
+  const pl = L.players[p.id];
+  const byI = new Map(gs.map((x) => [x.i, x]));
+  const log = (pl?.log ?? []).filter((r) => byI.has(r[0])).map((r) => ({ r, game: byI.get(r[0]) }));
+  if (!log.length) return '<section class="card"><h3 class="card-h">Form</h3><p class="card-line">No games for this team before this one.</p></section>';
+  const avgRow = (label, rows) => `<tr><th>${label} <small>${rows.length}</small></th>${FORM_STATS.map(([, k]) => `<td>${avg1(rows.reduce((t, x) => t + x.r[k], 0), rows.length)}</td>`).join('')}</tr>`;
+  const head = `<thead><tr><th></th>${FORM_STATS.map(([, , h]) => `<th>${h}</th>`).join('')}</tr></thead>`;
+  const short = (iso) => new Intl.DateTimeFormat('en-AU', { timeZone: TZ, day: 'numeric', month: 'short' }).format(new Date(iso));
+  const recent = log.slice(-5).reverse().map(({ r, game }) => `<tr><th>${short(game.start)} <small>${game.home ? 'v' : '@'} ${esc(teamById(game.oppId)?.code ?? '')}${r[1] ? '' : ' · bench'}</small></th>${FORM_STATS.map(([, k]) => `<td>${r[k]}</td>`).join('')}</tr>`).join('');
+  const form = `<section class="card"><h3 class="card-h">Form</h3><table class="fst">${head}<tbody>${avgRow('Last 5', log.slice(-5))}${avgRow('Last 10', log.slice(-10))}${avgRow('Season', log)}</tbody></table>
+    <h4 class="sb-h">Last 5 games</h4><table class="fst">${head}<tbody>${recent}</tbody></table>
+    <p class="card-small">Averages in games he played for ${esc(teamById(teamId)?.code ?? '')} before this game (small number = games), decimals dropped.</p></section>`;
+  const splitDefs = [
+    ['Home', (x) => x.game.home], ['Away', (x) => !x.game.home],
+    ['Starter', (x) => x.r[1] === 1], ['Bench', (x) => x.r[1] === 0],
+    ['Back-to-back', (x) => x.game.rest === 0], ['1+ days rest', (x) => x.game.rest !== null && x.game.rest > 0],
+    [`v ${esc(teamById(oppId)?.code ?? '')}`, (x) => x.game.oppId === oppId],
+  ];
+  const splits = `<section class="card"><h3 class="card-h">Splits</h3><table class="fst">${head}<tbody>${splitDefs.map(([label, f]) => { const rows = log.filter(f); return rows.length ? avgRow(label, rows) : `<tr><th>${label} <small>0</small></th>${FORM_STATS.map(() => '<td>—</td>').join('')}</tr>`; }).join('')}</tbody></table>
+    <p class="card-small">His averages in each kind of game this season (small number = games). Back-to-back = his team played the day before.</p></section>`;
+  const reachRow = (stat, k, name) => {
+    const rungs = LADDERS[stat];
+    const counts = rungs.map((n) => [n, log.filter((x) => x.r[k] >= n).length]);
+    const last = counts.findIndex(([, c]) => c === 0);
+    const shown = counts.slice(0, last === -1 ? counts.length : last + 1);
+    return `<p class="reach"><b>${name}</b>${shown.map(([n, c]) => `<span>${n}+ <b>${c}/${log.length}</b> <small>${pct(c / log.length)}</small></span>`).join('')}</p>`;
+  };
+  const reach = `<section class="card"><h3 class="card-h">Ladder reached this season</h3>${reachRow('pts', 3, 'Points')}${reachRow('reb', 4, 'Rebounds')}${reachRow('ast', 5, 'Assists')}
+    <p class="card-small">How many of his games he reached each ladder rung (all games he played for this team before this one).</p></section>`;
+  const before = new Set(gs.map((x) => x.id));
+  const proj = (pl?.proj ?? []).filter((r) => before.has(r[0]));
+  const projRows = LADDER_STATS.map((s) => {
+    const rows = proj.filter((r) => r[1] === s);
+    if (!rows.length) return '';
+    const miss = rows.reduce((t, r) => t + Math.abs(r[3] - r[2]), 0) / rows.length;
+    const over = rows.filter((r) => r[3] > r[2]).length;
+    const lined = rows.filter((r) => r[4] !== null);
+    const sbOver = lined.filter((r) => r[3] > r[4]).length;
+    return `<tr><th>${LADDER_NAMES[s]}</th><td>${rows.length}</td><td>${(Math.floor(miss * 10) / 10).toFixed(1)}</td><td>${over}/${rows.length} <small>${pct(over / rows.length)}</small></td><td>${lined.length ? `${sbOver}/${lined.length} <small>${pct(sbOver / lined.length)}</small>` : '—'}</td></tr>`;
+  }).join('');
+  const record = projRows ? `<section class="card"><h3 class="card-h">Projection record</h3><table class="fst prec"><thead><tr><th></th><th>Games</th><th>Avg miss</th><th>Over Claude</th><th>Over SB line</th></tr></thead><tbody>${projRows}</tbody></table>
+    <p class="card-small">His games this season before this one where Claude projected him 15+ minutes. Avg miss = how far the result was from Claude's projection on average. Over Claude = games he went over Claude's projection. Over SB line = games he went over Sportsbet's main line (games with a saved line only).</p></section>` : '';
+  return `<h2 class="group">More stats</h2>${form}${splits}${reach}${record}`;
+}
+
 function ladderMatchup(g, away, home) {
   const c = g.claude;
   if (!c) return '<p class="message">Claude\'s projections aren\'t ready for this game yet. They appear after the next nightly update.</p>';
   if (!lineupReady(g)) {
-    return `${teamAveragesBox(away, home)}<p class="message">Projections for this game appear once both lineups are confirmed. RotoWire's lineups are checked from ${checkFrom(g)} (30 minutes before tip-off), then every 5 minutes until both teams are confirmed. Then the projections are worked out again with the confirmed starters and who's out. Close and reopen the app after that time to see them.</p>`;
+    return `${teamAveragesBox(away, home)}${teamStatsCard(g, away, home)}<p class="message">Projections for this game appear once both lineups are confirmed. RotoWire's lineups are checked from ${checkFrom(g)} (30 minutes before tip-off), then every 5 minutes until both teams are confirmed. Then the projections are worked out again with the confirmed starters and who's out. Close and reopen the app after that time to see them.</p>`;
   }
   const stat = readStored(LADDER_KEY, LADDER_STATS, 'pts');
   const view = readStored(GAME_VIEW_KEY, ['players', 'overs', 'chances'], 'players');
@@ -675,7 +788,7 @@ function ladderMatchup(g, away, home) {
     ${data.overRates ? goldList() : ''}
     ${data.overRates ? `${block(away, c.away)}${block(home, c.home)}` : '<p class="message">Over rates appear after the next nightly update.</p>'}
     <p class="working">For each player: tonight's ${LADDER_UNITS[stat]} projection (Proj) and 90%, 80%, 75%, 70%, 60% and 50% of it, and under each, how many of his games this season he went over that share of Claude's projection for that game (e.g. 15/18 = over it in 15 of 18 games). "Likely" is how often he's likely to go over from here: his record pulled toward the league's rate as if he'd played ${LIKELY_GAMES} more average games, because on past seasons a player's own record flattered him (a player at 85% went on to about 77%). Green = 90%+ of his games, yellow 80%+, red 70%+. Games counted: every finished game he played where Claude projected him 15+ minutes, using the projection saved before tip-off where there is one (from 24 Oct), otherwise one made from only the games before it. Players projected under ${MIN_LADDER_MINUTES} minutes and anyone ruled out are left off. Tap a name for his projection page.</p>`;
-  return `${startedNote}${lineupNote}${teamAveragesBox(away, home)}${scoreCard(g, away, home)}${changesCard(g, away, home)}
+  return `${startedNote}${lineupNote}${teamAveragesBox(away, home)}${teamStatsCard(g, away, home)}${scoreCard(g, away, home)}${changesCard(g, away, home)}
     ${viewSwitch}${view === 'players' ? playersView(g, away, home) : view === 'chances' ? chancesView(g, away, home) : overs}`;
 }
 
@@ -782,6 +895,7 @@ function gamePlayerPage(g, p) {
       <p class="card-small">Likely = he lands inside the shaded band about half the time (learned nightly from every finished game). "15+ · 56%" = the ladder rung at or below his projection (points 5+, 10+, 15+ …; rebounds 4+, 6+ … 20+; assists 2+, 4+ … 20+; the lowest rung if he's projected under it), Claude's chance he reaches it, and under it Sportsbet's price for that rung (— = Sportsbet doesn't offer it).${Object.keys(g.props?.[p.id] ?? {}).length ? (g.oddsSource === 'sportsbet' ? ' Grey line = Sportsbet\'s line, taken when the lineup was confirmed' : ' Grey line = the bookmakers\' line (the middle of the Australian bookmakers\' main lines, taken when the lineup was confirmed)') + '; "Claude N% over" = how often a player with this projection goes over it.' : ''}</p></section>
     ${sportsbetCard(g, p)}
     <section class="card"><h3 class="card-h">Why ${mins} minutes?</h3><ol class="why">${why.map((x) => `<li>${x}</li>`).join('')}</ol></section>
+    ${playerStatsCards(g, p, t.id, opp.id)}
     ${overs ? `<h2 class="group">Over rates</h2>${overs}` : ''}`;
 }
 
@@ -922,6 +1036,13 @@ function render() {
     gameFiles.delete(game.id); // try again next time
     document.title = 'NBA Team Stats';
     app.innerHTML = html;
+    return;
+  }
+  const needLogs = game ? [game.awayId, game.homeId].filter((id) => !logFiles.has(id)) : [];
+  if (needLogs.length) { // the two teams' game logs (More stats), opened with the game page
+    if (!app.innerHTML.includes('Loading')) app.innerHTML = `${bar('Loading…', '#/upcoming')}<p class="message">Loading the game…</p>`;
+    const hash = location.hash;
+    Promise.all(needLogs.map(loadLogs)).then(() => { if (location.hash === hash) render(); });
     return;
   }
   if (parts.length === 0) {

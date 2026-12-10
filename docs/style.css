@@ -540,3 +540,19 @@ span.ou.u { background: #fee2e2; color: #b91c1c; }
 .prung b.no { display: inline !important; color: #b91c1c !important; }
 .switch.psort button[data-plsort="pts-proj"] { grid-column-start: 2; }
 .team-box .legend .chip { white-space: nowrap; flex: none; }
+table.tst, table.fst { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+table.tst th, table.tst td, table.fst th, table.fst td { padding: 5px 4px; border-top: 1px solid var(--line); text-align: right; }
+table.tst thead th, table.fst thead th { border-top: 0; font-size: 12px; color: var(--muted); }
+table.tst tbody th, table.fst tbody th { text-align: left; font-weight: 600; }
+table.tst td { text-align: center; }
+table.tst thead th:not(:first-child) { text-align: center; }
+table.tst small, table.fst small { color: var(--muted); font-weight: 400; font-size: 11px; }
+table.fst.prec td { white-space: nowrap; }
+.b2b { color: #b45309; }
+p.reach { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 6px 0; font-size: 14px; }
+p.reach > b { flex-basis: 100%; }
+p.reach span { white-space: nowrap; }
+p.reach small { color: var(--muted); }
+table.tst th, table.tst td, table.fst th, table.fst td { height: auto; padding: 6px 4px; border-bottom: 0; color: inherit; }
+table.tst tbody th, table.fst tbody th { white-space: normal; }
+table.tst thead th, table.fst thead th { color: var(--muted); }
