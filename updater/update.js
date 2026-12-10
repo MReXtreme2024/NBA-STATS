@@ -179,15 +179,21 @@ async function main() {
       snapshot(g, g.claude, appTeams, new Date().toISOString()));
   }
 
-  // Today's (US date) games that haven't started, for the Upcoming games screen. Games that started in the
-  // last 15 days (360 hours since 10 Dec 2026, Nate: "put all of the last two weeks games up"; was 48, then 120) stay as "earlier", with their pre-game projections, so their ladders can be checked once
-  // the result is in (22 Nov 2026).
+  // Today's (US date) games that haven't started, for the Upcoming games screen. Every game that has started
+  // is kept for the rest of the season (10 Dec 2026, Nate: "Keep everything from 2 December for the rest of
+  // the season"): its saved copy, with the pre-game projections and Sportsbet lines, goes to
+  // data/earlier/<season>/<id>.json, which build.js publishes from config.earlierFrom on. upcoming.json keeps
+  // only the last 48 hours of them as "earlier" (lineups.js uses those to wait for same-day results).
   const upcomingFile = path.join(DATA_DIR, 'upcoming.json');
   const prev = fs.existsSync(upcomingFile) ? JSON.parse(fs.readFileSync(upcomingFile, 'utf8')) : null;
-  const since = new Date(Date.now() - 360 * 3600 * 1000).toISOString();
+  const since = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
   const earlier = [];
+  const seen = new Set(upcoming.map((u) => u.id));
   for (const g of [...(prev?.earlier ?? []), ...(prev?.games ?? [])]) {
-    if (g.start >= since && !upcoming.some((u) => u.id === g.id) && !earlier.some((e) => e.id === g.id)) earlier.push(g);
+    if (seen.has(g.id)) continue;
+    seen.add(g.id);
+    writeJson(path.join(DATA_DIR, 'earlier', config.season, `${g.id}.json`), g);
+    if (g.start >= since) earlier.push(g);
   }
   writeJson(upcomingFile, { usDate: today, games: upcoming, earlier });
   console.log(`Upcoming: ${upcoming.length} games on ${today}`);

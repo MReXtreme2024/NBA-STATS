@@ -68,7 +68,7 @@ export function isoIn(date, timeZone) {
 
 // games: trimmed game objects; teams: ESPN's 30-team list; now: the check time.
 // upcoming: { usDate, games } not yet played; rosters: { teamId: [playerId] } current rosters.
-export function buildAppData(games, teams, config, now, { upcoming = null, rosters = {} } = {}) {
+export function buildAppData(games, teams, config, now, { upcoming = null, rosters = {}, earlier = null } = {}) {
   const byId = new Map(
     teams.map((t) => {
       const code = nbaCode(t.code);
@@ -136,11 +136,14 @@ export function buildAppData(games, teams, config, now, { upcoming = null, roste
     .filter((g) => byId.has(g.homeId) && byId.has(g.awayId))
     .sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
 
-  // Games from the same day that have already started: their pre-game projections, plus each player's
-  // points, rebounds, assists and 3PM once the game is finished (so the ladders can be checked).
+  // Games that have started, from config.earlierFrom on (kept all season since 10 Dec 2026, Nate: "Keep
+  // everything from 2 December for the rest of the season"): their pre-game projections, plus each player's
+  // points, rebounds, assists and 3PM once the game is finished (so the over rates can be checked). Each one's
+  // full details go to docs/data/games/<id>.json, opened by the app only when that game is viewed, so
+  // app-data.json carries just a line per game for the list and stays small.
   const finished = new Map(games.map((g) => [g.id, g]));
-  const earlierGames = (upcoming?.earlier ?? [])
-    .filter((g) => byId.has(g.homeId) && byId.has(g.awayId))
+  const earlierGames = (earlier ?? upcoming?.earlier ?? [])
+    .filter((g) => g.start >= (config.earlierFrom ?? '') && byId.has(g.homeId) && byId.has(g.awayId))
     .sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id))
     .map((g) => {
       const done = finished.get(g.id);
@@ -215,6 +218,25 @@ export function loadGames(gamesDir) {
     .map((f) => JSON.parse(fs.readFileSync(path.join(gamesDir, f), 'utf8')));
 }
 
+// Earlier games are kept all season, so each one's full details (projections, Sportsbet lines, results) go to
+// games/<id>.json beside app-data.json, which keeps only what the Games list shows; the app opens a game's
+// file when that game is viewed. Files are rewritten only when they change; ones no longer listed are removed.
+function splitEarlier(data, dir) {
+  fs.mkdirSync(dir, { recursive: true });
+  const keep = new Set();
+  for (const g of data.upcoming.earlier) {
+    const f = path.join(dir, `${g.id}.json`);
+    const text = JSON.stringify(g) + '\n';
+    keep.add(`${g.id}.json`);
+    if (!fs.existsSync(f) || fs.readFileSync(f, 'utf8') !== text) fs.writeFileSync(f, text);
+  }
+  for (const f of fs.readdirSync(dir)) if (f.endsWith('.json') && !keep.has(f)) fs.unlinkSync(path.join(dir, f));
+  const summary = ({ id, start, homeId, awayId, final }) => ({
+    id, start, homeId, awayId, started: true, ...(final ? { final: { score: final.score } } : {}), split: true,
+  });
+  return { ...data, upcoming: { ...data.upcoming, earlier: data.upcoming.earlier.map(summary) } };
+}
+
 // Rebuild app-data.json from everything saved, after the checks pass; returns the built data.
 export function build(now = new Date()) {
   const config = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
@@ -225,8 +247,13 @@ export function build(now = new Date()) {
     const f = path.join(ROOT, 'data', name);
     return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : undefined;
   };
+  // every game that has started this season (update.js archives them), not just upcoming.json's last 48 hours
+  const archive = path.join(ROOT, 'data', 'earlier', config.season);
+  const earlier = fs.existsSync(archive)
+    ? fs.readdirSync(archive).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(fs.readFileSync(path.join(archive, f), 'utf8')))
+    : null;
   const data = buildAppData(games, teams, config, now, {
-    upcoming: readOptional('upcoming.json'), rosters: readOptional('rosters.json'),
+    upcoming: readOptional('upcoming.json'), rosters: readOptional('rosters.json'), earlier,
   });
   // Players' on-court ratings for the Player page (the same ones Claude's formula uses).
   const pr = playerRatings(games);
@@ -258,7 +285,7 @@ export function build(now = new Date()) {
   const previous = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
   checkAppData(data, previous);
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(data) + '\n');
+  fs.writeFileSync(file, JSON.stringify(splitEarlier(data, path.join(path.dirname(file), 'games'))) + '\n');
   return data;
 }
 

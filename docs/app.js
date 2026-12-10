@@ -259,8 +259,20 @@ function projectionsPage(t) {
 }
 
 const teamById = (id) => data.teams.find((t) => t.id === id);
-// Games that started in the last 30 hours (kept with their pre-game ladders, 22 Nov 2026), then those still to come.
-const todaysGames = () => [...(data.upcoming?.earlier ?? []), ...(data.upcoming?.games ?? [])];
+// Games that have started (kept all season from 2 Dec 2026, with their pre-game projections), then those still to come.
+// app-data.json lists earlier games in brief; a game's full details (data/games/<id>.json) are opened when it is viewed.
+const gameFiles = new Map();
+const fullGame = (g) => gameFiles.get(g.id) || g;
+const todaysGames = () => [...(data.upcoming?.earlier ?? []).map(fullGame), ...(data.upcoming?.games ?? [])];
+async function loadGame(id) {
+  try {
+    const res = await fetch(`data/games/${id}.json`, { cache: 'no-cache' });
+    if (!res.ok) throw new Error(res.status);
+    gameFiles.set(id, await res.json());
+  } catch {
+    gameFiles.set(id, null);
+  }
+}
 const pill = (t) => `<span class="pill" style="${colours(t)}">${esc(t.code)}</span>`;
 
 // 6. Upcoming games: today's (US date) games not yet started, from the nightly update.
@@ -278,15 +290,23 @@ function upcomingPage() {
       <span class="teams-line">${pill(away)}<span class="at">@</span>${pill(home)}</span>
       <span class="when">${score}${startText(g.start)}${note}</span></a></li>`;
   }).join('');
-  const earlier = (data.upcoming?.earlier ?? []).map((g) => {
+  // Earlier games (kept all season from 2 Dec 2026): newest day first, under a heading for each Melbourne day.
+  const dayOf = (iso) => new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(iso));
+  const days = new Map();
+  for (const g of [...(data.upcoming?.earlier ?? [])].reverse()) {
+    const day = dayOf(g.start);
+    if (!days.has(day)) days.set(day, []);
+    days.get(day).unshift(g); // within a day, earliest tip-off first
+  }
+  const earlier = [...days].map(([day, list]) => `<h3 class="day">${esc(day)}</h3><ul class="games-list">${list.map((g) => {
     const away = teamById(g.awayId);
     const home = teamById(g.homeId);
     const status = g.final ? `<span class="proj-score">Final ${g.final.score[g.awayId]} – ${g.final.score[g.homeId]}</span>` : '<span class="proj-score">Started</span>';
     return `<li><a class="game-row" href="#/game/${g.id}">
       <span class="teams-line">${pill(away)}<span class="at">@</span>${pill(home)}</span>
       <span class="when">${status}${startText(g.start)}</span></a></li>`;
-  }).join('');
-  const earlierList = earlier ? `<h2 class="group">Earlier games <small>pre-game projections${data.upcoming.earlier.some((g) => g.final) ? ', checked' : ''}</small></h2><ul class="games-list">${earlier}</ul>` : '';
+  }).join('')}</ul>`).join('');
+  const earlierList = earlier ? `<h2 class="group">Earlier games <small>pre-game projections${data.upcoming.earlier.some((g) => g.final) ? ', checked' : ''}</small></h2>${earlier}` : '';
   const body = !games.length && !earlier ? null : view === 'overs' ? (games.length ? overRankings(games) : '<p class="message">No games still to start.</p>') : view === 'diffs' ? differences(games) : `${games.length ? `<ul class="games-list">${rows}</ul>` : ''}${earlierList}`;
   const shown = body !== null
     ? body
@@ -891,6 +911,19 @@ function render() {
   let title = 'NBA Team Stats';
   const team = parts[0] === 'team' ? data.teams.find((t) => t.id === parts[1]) : null;
   const game = parts[0] === 'game' ? todaysGames().find((g) => g.id === parts[1]) : null;
+  if (game?.split && !gameFiles.has(game.id)) { // an earlier game's details aren't loaded yet: fetch, then show it
+    app.innerHTML = `${bar('Loading…', '#/upcoming')}<p class="message">Loading the game…</p>`;
+    const hash = location.hash;
+    loadGame(game.id).then(() => { if (location.hash === hash) render(); });
+    return;
+  }
+  if (game?.split) {
+    html = `${bar('Not available', '#/upcoming')}<p class="message">Couldn't load this game. Check your connection and try again.</p>`;
+    gameFiles.delete(game.id); // try again next time
+    document.title = 'NBA Team Stats';
+    app.innerHTML = html;
+    return;
+  }
   if (parts.length === 0) {
     html = teamsPage();
   } else if (parts[0] === 'results') {

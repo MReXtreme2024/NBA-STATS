@@ -317,6 +317,7 @@ ul.lineup li { display: block; }
 .slip.locked { border-style: dashed; }
 h2.group { font-size: 18px; margin: 22px 0 8px; }
 h2.group small { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 6px; }
+h3.day { font-size: 13px; font-weight: 700; color: var(--muted); margin: 14px 0 6px; text-transform: uppercase; letter-spacing: 0.04em; }
 details.claude-slips summary { cursor: pointer; font-weight: 700; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin-bottom: 10px; min-height: 44px; }
 .levels-box { margin: 0 0 12px; }
 .levels-title { margin: 0 0 6px; font-size: 13px; color: var(--muted); }

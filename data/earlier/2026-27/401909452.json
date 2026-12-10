@@ -1,0 +1,3779 @@
+{
+  "id": "401909452",
+  "start": "2026-12-06T00:30Z",
+  "homeId": "8",
+  "awayId": "2",
+  "note": "NBA Cup - Quarterfinals",
+  "claude": {
+    "line": {
+      "spread": 5.5,
+      "overUnder": 205.5
+    },
+    "positionRates": {
+      "PG": {
+        "pts": 0.53315,
+        "reb": 0.13062,
+        "ast": 0.16987,
+        "tpm": 0.06389
+      },
+      "SG": {
+        "pts": 0.40313,
+        "reb": 0.12827,
+        "ast": 0.0778,
+        "tpm": 0.06863
+      },
+      "SF": {
+        "pts": 0.44763,
+        "reb": 0.15516,
+        "ast": 0.08351,
+        "tpm": 0.05983
+      },
+      "PF": {
+        "pts": 0.4849,
+        "reb": 0.24634,
+        "ast": 0.09521,
+        "tpm": 0.04599
+      },
+      "C": {
+        "pts": 0.43117,
+        "reb": 0.30523,
+        "ast": 0.08898,
+        "tpm": 0.02395
+      }
+    },
+    "scoring": {
+      "poss": 97.81619953270294,
+      "lgRtg": 111.90467224555192,
+      "homeEdge": 1.2,
+      "base": {
+        "home": {
+          "ortg": 112.20869120432302,
+          "drtg": 107.90029045157725
+        },
+        "away": {
+          "ortg": 112.78567597276597,
+          "drtg": 106.7422422653447
+        }
+      }
+    },
+    "home": {
+      "teamId": "8",
+      "score": 100.60961371059676,
+      "model": 106.09613710596761,
+      "market": 100,
+      "players": [
+        {
+          "id": "4395702",
+          "name": "Isaiah Joe",
+          "status": "",
+          "role": "confirmed",
+          "starter": true,
+          "min": 29.889760112752292,
+          "pts": 16.478068021961153,
+          "reb": 3.2427410800161867,
+          "ast": 2.486332109881513,
+          "tpm": 3.4511734584763563
+        },
+        {
+          "id": "5107199",
+          "name": "Daniss Jenkins",
+          "status": "",
+          "role": "confirmed",
+          "starter": true,
+          "min": 29.20747610934527,
+          "pts": 12.493355831942623,
+          "reb": 3.4978989411235024,
+          "ast": 4.492173751620211,
+          "tpm": 1.6600762597169658
+        },
+        {
+          "id": "3157465",
+          "name": "Duncan Robinson",
+          "status": "",
+          "role": "confirmed",
+          "starter": true,
+          "min": 23.846708919525046,
+          "pts": 11.689020475984712,
+          "reb": 1.7730426977593068,
+          "ast": 1.6726293108902406,
+          "tpm": 2.6254615721434384
+        },
+        {
+          "id": "4684742",
+          "name": "Ausar Thompson",
+          "status": "",
+          "role": "confirmed",
+          "starter": true,
+          "min": 28.371843598443892,
+          "pts": 9.957433518291213,
+          "reb": 7.376265165173665,
+          "ast": 4.761656896538462,
+          "tpm": 0.026183523077427433
+        },
+        {
+          "id": "3908845",
+          "name": "John Collins",
+          "status": "",
+          "role": "confirmed",
+          "starter": true,
+          "min": 21.66900409610726,
+          "pts": 9.728479642212859,
+          "reb": 4.597805457161243,
+          "ast": 0.6543372085946533,
+          "tpm": 1.161926686894645
+        },
+        {
+          "id": "4278562",
+          "name": "Paul Reed",
+          "status": "",
+          "role": "bench",
+          "starter": false,
+          "min": 20.726312644630823,
+          "pts": 9.560670890388183,
+          "reb": 6.133196156840367,
+          "ast": 1.703243595038473,
+          "tpm": 0.2987469418512697
+        },
+        {
+          "id": "4066372",
+          "name": "Kevin Huerter",
+          "status": "",
+          "role": "bench",
+          "starter": false,
+          "min": 22.699980101878488,
+          "pts": 8.40571058570982,
+          "reb": 2.9254105337540044,
+          "ast": 2.5414126730603277,
+          "tpm": 1.1528500863964835
+        },
+        {
+          "id": "4683771",
+          "name": "Ronald Holland II",
+          "status": "",
+          "role": "bench",
+          "starter": false,
+          "min": 13.143550862764563,
+          "pts": 4.791156461599104,
+          "reb": 2.9501507360368886,
+          "ast": 1.1694851808757671,
+          "tpm": 0.4826905598761222
+        },
+        {
+          "id": "4397449",
+          "name": "Elijah Harkless",
+          "status": "",
+          "role": "bench",
+          "starter": false,
+          "min": 13.130973620145188,
+          "pts": 4.206051027880961,
+          "reb": 1.450364018953977,
+          "ast": 2.376213713062101,
+          "tpm": 0.556062123196867
+        },
+        {
+          "id": "4397882",
+          "name": "Tolu Smith",
+          "status": "",
+          "role": "bench",
+          "starter": false,
+          "min": 10.338721649223208,
+          "pts": 3.964473810872596,
+          "reb": 3.9713411555303963,
+          "ast": 0.8723621311133953,
+          "tpm": 0
+        },
+        {
+          "id": "2596112",
+          "name": "Javonte Green",
+          "status": "",
+          "role": "bench",
+          "starter": false,
+          "min": 9.325594121420973,
+          "pts": 3.4135578419427164,
+          "reb": 1.4996706004054519,
+          "ast": 0.26108509607257674,
+          "tpm": 0.5665082016842753
+        },
+        {
+          "id": "4700852",
+          "name": "Chaz Lanier",
+          "status": "",
+          "role": "bench",
+          "starter": false,
+          "min": 10.222436071626237,
+          "pts": 3.3474331155498347,
+          "reb": 0.8746385121252547,
+          "ast": 0.5405314398966188,
+          "tpm": 0.8589784217950918
+        }
+      ],
+      "out": [
+        {
+          "id": "4432166",
+          "name": "Cade Cunningham",
+          "status": "Out"
+        },
+        {
+          "id": "2990962",
+          "name": "Taurean Prince",
+          "status": "Out"
+        },
+        {
+          "id": "4433621",
+          "name": "Jalen Duren",
+          "status": "Out"
+        }
+      ],
+      "inputs": {
+        "teamGames": 21,
+        "candidates": [
+          {
+            "id": "3157465",
+            "name": "Duncan Robinson",
+            "pos": "SF",
+            "status": "",
+            "starter": true,
+            "gp": 14,
+            "wMin": 29.1,
+            "w": 1.1,
+            "startMin": 29.1,
+            "startW": 1.1,
+            "benchMin": 0,
+            "benchW": 0,
+            "roleMin": 29.1,
+            "roleW": 1.1,
+            "priorMin": 27.4,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.5139,
+              "reb": 0.0727,
+              "ast": 0.07045,
+              "tpm": 0.11572
+            },
+            "rating": {
+              "off": 3.55,
+              "def": -0.76
+            }
+          },
+          {
+            "id": "3908845",
+            "name": "John Collins",
+            "pos": "PF",
+            "status": "",
+            "starter": true,
+            "gp": 21,
+            "wMin": 26.268,
+            "w": 1.111,
+            "startMin": 26.268,
+            "startW": 1.111,
+            "benchMin": 0,
+            "benchW": 0,
+            "roleMin": 26.268,
+            "roleW": 1.111,
+            "priorMin": 27.1,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.47069,
+              "reb": 0.20747,
+              "ast": 0.03033,
+              "tpm": 0.05636
+            },
+            "rating": {
+              "off": -2.13,
+              "def": 1.92
+            }
+          },
+          {
+            "id": "4395702",
+            "name": "Isaiah Joe",
+            "pos": "SG",
+            "status": "",
+            "starter": true,
+            "gp": 11,
+            "wMin": 39.46,
+            "w": 1.111,
+            "startMin": 39.103,
+            "startW": 1.1,
+            "benchMin": 0.357,
+            "benchW": 0.011,
+            "roleMin": 39.103,
+            "roleW": 1.1,
+            "priorMin": 21.2,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.57798,
+              "reb": 0.10608,
+              "ast": 0.08355,
+              "tpm": 0.12136
+            },
+            "rating": {
+              "off": 2.07,
+              "def": 0.75
+            }
+          },
+          {
+            "id": "4684742",
+            "name": "Ausar Thompson",
+            "pos": "PG",
+            "status": "",
+            "starter": true,
+            "gp": 20,
+            "wMin": 36.29,
+            "w": 1.111,
+            "startMin": 36.29,
+            "startW": 1.111,
+            "benchMin": 0,
+            "benchW": 0,
+            "roleMin": 36.29,
+            "roleW": 1.111,
+            "priorMin": 26,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.36795,
+              "reb": 0.25421,
+              "ast": 0.16857,
+              "tpm": 0.00097
+            },
+            "rating": {
+              "off": -0.32,
+              "def": -0.47
+            }
+          },
+          {
+            "id": "5107199",
+            "name": "Daniss Jenkins",
+            "pos": "PG",
+            "status": "",
+            "starter": true,
+            "gp": 21,
+            "wMin": 38.672,
+            "w": 1.111,
+            "startMin": 38.672,
+            "startW": 1.111,
+            "benchMin": 0,
+            "benchW": 0,
+            "roleMin": 38.672,
+            "roleW": 1.111,
+            "priorMin": 20.2,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.44845,
+              "reb": 0.1171,
+              "ast": 0.15448,
+              "tpm": 0.05974
+            },
+            "rating": {
+              "off": 0.57,
+              "def": -0.62
+            }
+          },
+          {
+            "id": "4278562",
+            "name": "Paul Reed",
+            "pos": "PF",
+            "status": "",
+            "starter": false,
+            "gp": 20,
+            "wMin": 25.305,
+            "w": 1.011,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 25.305,
+            "benchW": 1.011,
+            "roleMin": 25.305,
+            "roleW": 1.011,
+            "priorMin": 13.9,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.48361,
+              "reb": 0.28934,
+              "ast": 0.08254,
+              "tpm": 0.01515
+            },
+            "rating": {
+              "off": 2.09,
+              "def": -1.92
+            }
+          },
+          {
+            "id": "4683771",
+            "name": "Ronald Holland II",
+            "pos": "PF",
+            "status": "",
+            "starter": false,
+            "gp": 18,
+            "wMin": 15.422,
+            "w": 1.111,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 15.422,
+            "benchW": 1.111,
+            "roleMin": 15.422,
+            "roleW": 1.111,
+            "priorMin": 19.9,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.38217,
+              "reb": 0.21947,
+              "ast": 0.08937,
+              "tpm": 0.0386
+            },
+            "rating": {
+              "off": -2.39,
+              "def": 3.2
+            }
+          },
+          {
+            "id": "2596112",
+            "name": "Javonte Green",
+            "pos": "SG",
+            "status": "",
+            "starter": false,
+            "gp": 21,
+            "wMin": 10.211,
+            "w": 1.111,
+            "startMin": 0.208,
+            "startW": 0.011,
+            "benchMin": 10.003,
+            "benchW": 1.1,
+            "roleMin": 10.003,
+            "roleW": 1.1,
+            "priorMin": 17.6,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.38376,
+              "reb": 0.15724,
+              "ast": 0.02812,
+              "tpm": 0.06385
+            },
+            "rating": {
+              "off": -1.14,
+              "def": -1.27
+            }
+          },
+          {
+            "id": "4066372",
+            "name": "Kevin Huerter",
+            "pos": "SG",
+            "status": "",
+            "starter": false,
+            "gp": 20,
+            "wMin": 26.298,
+            "w": 1.011,
+            "startMin": 0.298,
+            "startW": 0.011,
+            "benchMin": 26,
+            "benchW": 1,
+            "roleMin": 26,
+            "roleW": 1,
+            "priorMin": 22.4,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.38822,
+              "reb": 0.12601,
+              "ast": 0.11245,
+              "tpm": 0.05338
+            },
+            "rating": {
+              "off": -2.28,
+              "def": -1.47
+            }
+          },
+          {
+            "id": "4397449",
+            "name": "Elijah Harkless",
+            "pos": "PG",
+            "status": "",
+            "starter": false,
+            "gp": 9,
+            "wMin": 15.748,
+            "w": 1.111,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 15.748,
+            "benchW": 1.111,
+            "roleMin": 15.748,
+            "roleW": 1.111,
+            "priorMin": 21,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.33582,
+              "reb": 0.108,
+              "ast": 0.18176,
+              "tpm": 0.04451
+            },
+            "rating": {
+              "off": 1.77,
+              "def": -6.07
+            }
+          },
+          {
+            "id": "4397882",
+            "name": "Tolu Smith",
+            "pos": "PF",
+            "status": "",
+            "starter": false,
+            "gp": 11,
+            "wMin": 1.87,
+            "w": 0.11,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 1.87,
+            "benchW": 0.11,
+            "roleMin": 1.87,
+            "roleW": 0.11,
+            "priorMin": 9.1,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.40202,
+              "reb": 0.37559,
+              "ast": 0.08475,
+              "tpm": 0
+            },
+            "rating": {
+              "off": -7.67,
+              "def": 2.4
+            }
+          },
+          {
+            "id": "4700852",
+            "name": "Chaz Lanier",
+            "pos": "SG",
+            "status": "",
+            "starter": false,
+            "gp": 10,
+            "wMin": 2.014,
+            "w": 0.101,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 2.014,
+            "benchW": 0.101,
+            "roleMin": 2.014,
+            "roleW": 0.101,
+            "priorMin": 7.7,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.34331,
+              "reb": 0.08366,
+              "ast": 0.05311,
+              "tpm": 0.08832
+            },
+            "rating": {
+              "off": -0.27,
+              "def": -5.79
+            }
+          },
+          {
+            "id": "4432166",
+            "name": "Cade Cunningham",
+            "pos": "PG",
+            "status": "Out",
+            "starter": true,
+            "gp": 15,
+            "wMin": 0,
+            "w": 0,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 0,
+            "benchW": 0,
+            "roleMin": 0,
+            "roleW": 0,
+            "priorMin": 33.9,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.69614,
+              "reb": 0.14979,
+              "ast": 0.25332,
+              "tpm": 0.05635
+            },
+            "rating": {
+              "off": 0.77,
+              "def": 3.27
+            }
+          },
+          {
+            "id": "5107818",
+            "name": "Isaac Jones",
+            "pos": "C",
+            "status": "",
+            "starter": false,
+            "gp": 6,
+            "wMin": 0,
+            "w": 0,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 0,
+            "benchW": 0,
+            "roleMin": 0,
+            "roleW": 0,
+            "priorMin": 5.1,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.24528,
+              "reb": 0.15487,
+              "ast": 0.02279,
+              "tpm": 0
+            },
+            "rating": {
+              "off": -1.11,
+              "def": 2.72
+            }
+          },
+          {
+            "id": "2990962",
+            "name": "Taurean Prince",
+            "pos": "SF",
+            "status": "Out",
+            "starter": false,
+            "gp": 3,
+            "wMin": 0,
+            "w": 0,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 0,
+            "benchW": 0,
+            "roleMin": 0,
+            "roleW": 0,
+            "priorMin": 23.5,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.38144,
+              "reb": 0.12843,
+              "ast": 0.07384,
+              "tpm": 0.0931
+            },
+            "rating": {
+              "off": -0.4,
+              "def": 3.55
+            }
+          },
+          {
+            "id": "5258459",
+            "name": "Ebuka Okorie",
+            "pos": "PG",
+            "status": "",
+            "starter": false,
+            "gp": 5,
+            "wMin": 0,
+            "w": 0,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 0,
+            "benchW": 0,
+            "roleMin": 0,
+            "roleW": 0,
+            "priorMin": 0,
+            "kMin": 0,
+            "rate": {
+              "pts": 0.4818,
+              "reb": 0.15886,
+              "ast": 0.118,
+              "tpm": 0.04087
+            },
+            "rating": {
+              "off": -1.11,
+              "def": -2.15
+            }
+          },
+          {
+            "id": "4433621",
+            "name": "Jalen Duren",
+            "pos": "C",
+            "status": "Out",
+            "starter": true,
+            "gp": 2,
+            "wMin": 0,
+            "w": 0,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 0,
+            "benchW": 0,
+            "roleMin": 0,
+            "roleW": 0,
+            "priorMin": 28.2,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.69033,
+              "reb": 0.37592,
+              "ast": 0.07641,
+              "tpm": 0
+            },
+            "rating": {
+              "off": 6.89,
+              "def": 4.71
+            }
+          }
+        ],
+        "expected": {
+          "pts": 100.60961371059676,
+          "reb": 41.48410745918146,
+          "ast": 24.051461329362336,
+          "tpm": 12.984830455541848
+        },
+        "spread": 4.780452973275132,
+        "backToBack": false,
+        "oppMatchup": {
+          "PG": {
+            "pts": 0.875,
+            "reb": 1.048,
+            "ast": 0.929,
+            "tpm": 0.867
+          },
+          "SG": {
+            "pts": 1.024,
+            "reb": 0.927,
+            "ast": 1.077,
+            "tpm": 1.086
+          },
+          "SF": {
+            "pts": 0.977,
+            "reb": 1.068,
+            "ast": 1.044,
+            "tpm": 1.027
+          },
+          "PF": {
+            "pts": 0.942,
+            "reb": 1.052,
+            "ast": 0.881,
+            "tpm": 1.028
+          },
+          "C": {
+            "pts": 0.936,
+            "reb": 0.856,
+            "ast": 1.015,
+            "tpm": 1.143
+          }
+        }
+      }
+    },
+    "away": {
+      "teamId": "2",
+      "score": 105.3900666838719,
+      "model": 104.40066683871896,
+      "market": 105.5,
+      "players": [
+        {
+          "id": "4065648",
+          "name": "Jayson Tatum",
+          "status": "",
+          "role": "confirmed",
+          "starter": true,
+          "min": 31.770417716217874,
+          "pts": 22.229108855565187,
+          "reb": 7.051480622125952,
+          "ast": 5.589381783083629,
+          "tpm": 2.2076783560555837
+        },
+        {
+          "id": "4251",
+          "name": "Paul George",
+          "status": "",
+          "role": "confirmed",
+          "starter": true,
+          "min": 28.153707935823544,
+          "pts": 16.65510070750248,
+          "reb": 4.571522639460261,
+          "ast": 3.3287498005680707,
+          "tpm": 2.5809119488768357
+        },
+        {
+          "id": "4066354",
+          "name": "Payton Pritchard",
+          "status": "",
+          "role": "bench",
+          "starter": false,
+          "min": 23.405060697358213,
+          "pts": 10.761007906820454,
+          "reb": 2.5122427044531075,
+          "ast": 3.2614307346653555,
+          "tpm": 1.781175459214372
+        },
+        {
+          "id": "3078576",
+          "name": "Derrick White",
+          "status": "",
+          "role": "confirmed",
+          "starter": true,
+          "min": 25.011652442702125,
+          "pts": 10.557670612300448,
+          "reb": 2.6999566974531235,
+          "ast": 3.734140121558629,
+          "tpm": 1.5270794628564082
+        },
+        {
+          "id": "4397424",
+          "name": "Neemias Queta",
+          "status": "",
+          "role": "confirmed",
+          "starter": true,
+          "min": 20.712898339191614,
+          "pts": 8.668261902321879,
+          "reb": 6.412352141114318,
+          "ast": 1.4361847729273702,
+          "tpm": 0.13400196654227903
+        },
+        {
+          "id": "4065804",
+          "name": "Sam Hauser",
+          "status": "",
+          "role": "bench",
+          "starter": false,
+          "min": 16.91999639852133,
+          "pts": 6.135344180999116,
+          "reb": 2.431698912357809,
+          "ast": 0.8921192628358721,
+          "tpm": 1.6314376638737684
+        },
+        {
+          "id": "4683689",
+          "name": "Jordan Walsh",
+          "status": "",
+          "role": "confirmed",
+          "starter": true,
+          "min": 15.47024875573853,
+          "pts": 4.620227215424352,
+          "reb": 3.1361243030662456,
+          "ast": 0.5205318553116394,
+          "tpm": 0.6194656101033061
+        },
+        {
+          "id": "4593841",
+          "name": "Baylor Scheierman",
+          "status": "",
+          "role": "bench",
+          "starter": false,
+          "min": 14.218222251825676,
+          "pts": 4.311425113756748,
+          "reb": 2.6608093313841756,
+          "ast": 0.9696328823332697,
+          "tpm": 0.8830787436929003
+        },
+        {
+          "id": "4351852",
+          "name": "Mitchell Robinson",
+          "status": "",
+          "role": "bench",
+          "starter": false,
+          "min": 15.612770393950102,
+          "pts": 4.23928148565426,
+          "reb": 5.568123355989108,
+          "ast": 0.6599640008298518,
+          "tpm": 0
+        },
+        {
+          "id": "5142621",
+          "name": "Chris Cenac Jr.",
+          "status": "",
+          "role": "bench",
+          "starter": false,
+          "min": 10.072148759580838,
+          "pts": 3.716391316439067,
+          "reb": 2.569746139183034,
+          "ast": 0.6990285287704443,
+          "tpm": 0.344231673450942
+        },
+        {
+          "id": "4397251",
+          "name": "Ron Harper Jr.",
+          "status": "",
+          "role": "bench",
+          "starter": false,
+          "min": 9.261324902095259,
+          "pts": 3.2546347556147452,
+          "reb": 1.1225776824050937,
+          "ast": 0.5217222133457404,
+          "tpm": 0.6660031527377029
+        },
+        {
+          "id": "5175647",
+          "name": "Hugo Gonzalez",
+          "status": "",
+          "role": "bench",
+          "starter": false,
+          "min": 10.589072675843214,
+          "pts": 2.7858130777733345,
+          "reb": 2.079826986239401,
+          "ast": 0.47109490082059124,
+          "tpm": 0.39386144657409683
+        }
+      ],
+      "out": [],
+      "inputs": {
+        "teamGames": 22,
+        "candidates": [
+          {
+            "id": "4251",
+            "name": "Paul George",
+            "pos": "SF",
+            "status": "",
+            "starter": true,
+            "gp": 18,
+            "wMin": 33.292,
+            "w": 1.011,
+            "startMin": 33.292,
+            "startW": 1.011,
+            "benchMin": 0,
+            "benchW": 0,
+            "roleMin": 33.292,
+            "roleW": 1.011,
+            "priorMin": 30.7,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.61871,
+              "reb": 0.1676,
+              "ast": 0.12847,
+              "tpm": 0.10174
+            },
+            "rating": {
+              "off": 4.23,
+              "def": -1.74
+            }
+          },
+          {
+            "id": "4065648",
+            "name": "Jayson Tatum",
+            "pos": "PF",
+            "status": "",
+            "starter": true,
+            "gp": 20,
+            "wMin": 41.652,
+            "w": 1.111,
+            "startMin": 41.652,
+            "startW": 1.111,
+            "benchMin": 0,
+            "benchW": 0,
+            "roleMin": 41.652,
+            "roleW": 1.111,
+            "priorMin": 32.6,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.73177,
+              "reb": 0.22909,
+              "ast": 0.19116,
+              "tpm": 0.07712
+            },
+            "rating": {
+              "off": 1.9,
+              "def": 1.12
+            }
+          },
+          {
+            "id": "4397424",
+            "name": "Neemias Queta",
+            "pos": "C",
+            "status": "",
+            "starter": true,
+            "gp": 21,
+            "wMin": 26.346,
+            "w": 1.111,
+            "startMin": 26.346,
+            "startW": 1.111,
+            "benchMin": 0,
+            "benchW": 0,
+            "roleMin": 26.346,
+            "roleW": 1.111,
+            "priorMin": 25.3,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.43769,
+              "reb": 0.31954,
+              "ast": 0.07534,
+              "tpm": 0.00718
+            },
+            "rating": {
+              "off": 3.7,
+              "def": -3.34
+            }
+          },
+          {
+            "id": "3078576",
+            "name": "Derrick White",
+            "pos": "PG",
+            "status": "",
+            "starter": true,
+            "gp": 21,
+            "wMin": 31.104,
+            "w": 1.111,
+            "startMin": 31.104,
+            "startW": 1.111,
+            "benchMin": 0,
+            "benchW": 0,
+            "roleMin": 31.104,
+            "roleW": 1.111,
+            "priorMin": 34.1,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.44147,
+              "reb": 0.11142,
+              "ast": 0.16222,
+              "tpm": 0.06776
+            },
+            "rating": {
+              "off": 2.1,
+              "def": -1.29
+            }
+          },
+          {
+            "id": "4683689",
+            "name": "Jordan Walsh",
+            "pos": "SG",
+            "status": "",
+            "starter": true,
+            "gp": 20,
+            "wMin": 19.701,
+            "w": 1.1,
+            "startMin": 19.7,
+            "startW": 1.1,
+            "benchMin": 0.001,
+            "benchW": 0,
+            "roleMin": 19.7,
+            "roleW": 1.1,
+            "priorMin": 17.8,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.31235,
+              "reb": 0.20924,
+              "ast": 0.03656,
+              "tpm": 0.04444
+            },
+            "rating": {
+              "off": -3.85,
+              "def": 1.44
+            }
+          },
+          {
+            "id": "4065804",
+            "name": "Sam Hauser",
+            "pos": "SF",
+            "status": "",
+            "starter": false,
+            "gp": 22,
+            "wMin": 20.697,
+            "w": 1.111,
+            "startMin": 0.002,
+            "startW": 0,
+            "benchMin": 20.695,
+            "benchW": 1.111,
+            "roleMin": 20.695,
+            "roleW": 1.111,
+            "priorMin": 24.8,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.37924,
+              "reb": 0.14834,
+              "ast": 0.05729,
+              "tpm": 0.10701
+            },
+            "rating": {
+              "off": 4.49,
+              "def": -1.86
+            }
+          },
+          {
+            "id": "4277951",
+            "name": "Luka Garza",
+            "pos": "C",
+            "status": "",
+            "starter": false,
+            "gp": 22,
+            "wMin": 6.867,
+            "w": 1.111,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 6.867,
+            "benchW": 1.111,
+            "roleMin": 6.867,
+            "roleW": 1.111,
+            "priorMin": 16.2,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.44813,
+              "reb": 0.2295,
+              "ast": 0.07956,
+              "tpm": 0.05784
+            },
+            "rating": {
+              "off": 1.57,
+              "def": -1.76
+            }
+          },
+          {
+            "id": "4351852",
+            "name": "Mitchell Robinson",
+            "pos": "C",
+            "status": "",
+            "starter": false,
+            "gp": 16,
+            "wMin": 20,
+            "w": 1.1,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 20,
+            "benchW": 1.1,
+            "roleMin": 20,
+            "roleW": 1.1,
+            "priorMin": 19.6,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.28398,
+              "reb": 0.36811,
+              "ast": 0.04593,
+              "tpm": 0
+            },
+            "rating": {
+              "off": -6.93,
+              "def": 4.07
+            }
+          },
+          {
+            "id": "3195",
+            "name": "Mike Conley",
+            "pos": "PG",
+            "status": "",
+            "starter": false,
+            "gp": 9,
+            "wMin": 6.17,
+            "w": 1.11,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 6.17,
+            "benchW": 1.11,
+            "roleMin": 6.17,
+            "roleW": 1.11,
+            "priorMin": 18.4,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.34572,
+              "reb": 0.102,
+              "ast": 0.15751,
+              "tpm": 0.08605
+            },
+            "rating": {
+              "off": -1.86,
+              "def": -4.63
+            }
+          },
+          {
+            "id": "4066354",
+            "name": "Payton Pritchard",
+            "pos": "PG",
+            "status": "",
+            "starter": false,
+            "gp": 22,
+            "wMin": 29.008,
+            "w": 1.111,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 29.008,
+            "benchW": 1.111,
+            "roleMin": 29.008,
+            "roleW": 1.111,
+            "priorMin": 32.4,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.48086,
+              "reb": 0.11079,
+              "ast": 0.15141,
+              "tpm": 0.08446
+            },
+            "rating": {
+              "off": -2.24,
+              "def": 2.17
+            }
+          },
+          {
+            "id": "4593841",
+            "name": "Baylor Scheierman",
+            "pos": "SG",
+            "status": "",
+            "starter": false,
+            "gp": 22,
+            "wMin": 18.294,
+            "w": 1.111,
+            "startMin": 2.1,
+            "startW": 0.1,
+            "benchMin": 16.194,
+            "benchW": 1.011,
+            "roleMin": 16.194,
+            "roleW": 1.011,
+            "priorMin": 18.6,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.31714,
+              "reb": 0.19316,
+              "ast": 0.0741,
+              "tpm": 0.06893
+            },
+            "rating": {
+              "off": -1.01,
+              "def": -1.29
+            }
+          },
+          {
+            "id": "5175647",
+            "name": "Hugo Gonzalez",
+            "pos": "SG",
+            "status": "",
+            "starter": false,
+            "gp": 22,
+            "wMin": 13.187,
+            "w": 1.111,
+            "startMin": 0.186,
+            "startW": 0.011,
+            "benchMin": 13.001,
+            "benchW": 1.1,
+            "roleMin": 13.001,
+            "roleW": 1.1,
+            "priorMin": 14.6,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.27515,
+              "reb": 0.20273,
+              "ast": 0.04834,
+              "tpm": 0.04128
+            },
+            "rating": {
+              "off": -2.51,
+              "def": 1.96
+            }
+          },
+          {
+            "id": "4397251",
+            "name": "Ron Harper Jr.",
+            "pos": "SG",
+            "status": "",
+            "starter": false,
+            "gp": 13,
+            "wMin": 1.227,
+            "w": 0.111,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 1.227,
+            "benchW": 0.111,
+            "roleMin": 1.227,
+            "roleW": 0.111,
+            "priorMin": 11,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.36754,
+              "reb": 0.12511,
+              "ast": 0.06121,
+              "tpm": 0.07981
+            },
+            "rating": {
+              "off": -8.17,
+              "def": 2.62
+            }
+          },
+          {
+            "id": "5142621",
+            "name": "Chris Cenac Jr.",
+            "pos": "PF",
+            "status": "",
+            "starter": false,
+            "gp": 10,
+            "wMin": 0.121,
+            "w": 0.01,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 0.121,
+            "benchW": 0.01,
+            "roleMin": 0.121,
+            "roleW": 0.01,
+            "priorMin": 0,
+            "kMin": 0,
+            "rate": {
+              "pts": 0.3859,
+              "reb": 0.26334,
+              "ast": 0.07541,
+              "tpm": 0.03793
+            },
+            "rating": {
+              "off": -9.48,
+              "def": 8.66
+            }
+          },
+          {
+            "id": "4433188",
+            "name": "Devin Carter",
+            "pos": "PG",
+            "status": "",
+            "starter": false,
+            "gp": 2,
+            "wMin": 0,
+            "w": 0,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 0,
+            "benchW": 0,
+            "roleMin": 0,
+            "roleW": 0,
+            "priorMin": 18.4,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.44787,
+              "reb": 0.18458,
+              "ast": 0.1405,
+              "tpm": 0.04026
+            },
+            "rating": {
+              "off": 0.08,
+              "def": -1.77
+            }
+          },
+          {
+            "id": "5106283",
+            "name": "Dillon Mitchell",
+            "pos": "SF",
+            "status": "",
+            "starter": false,
+            "gp": 1,
+            "wMin": 0,
+            "w": 0,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 0,
+            "benchW": 0,
+            "roleMin": 0,
+            "roleW": 0,
+            "priorMin": 0,
+            "kMin": 0,
+            "rate": {
+              "pts": 0.45203,
+              "reb": 0.17529,
+              "ast": 0.10577,
+              "tpm": 0.05339
+            },
+            "rating": {
+              "off": -0.65,
+              "def": 0.02
+            }
+          }
+        ],
+        "expected": {
+          "pts": 105.3900666838719,
+          "reb": 45.94332918897962,
+          "ast": 24.14497777349965,
+          "tpm": 13.848827094249387
+        },
+        "spread": 4.780452973275132,
+        "backToBack": false,
+        "oppMatchup": {
+          "PG": {
+            "pts": 0.898,
+            "reb": 0.876,
+            "ast": 0.929,
+            "tpm": 0.845
+          },
+          "SG": {
+            "pts": 0.99,
+            "reb": 0.951,
+            "ast": 1.006,
+            "tpm": 1.059
+          },
+          "SF": {
+            "pts": 0.982,
+            "reb": 1.077,
+            "ast": 0.98,
+            "tpm": 0.956
+          },
+          "PF": {
+            "pts": 0.996,
+            "reb": 1.1,
+            "ast": 0.918,
+            "tpm": 0.871
+          },
+          "C": {
+            "pts": 0.952,
+            "reb": 1.05,
+            "ast": 0.842,
+            "tpm": 0.922
+          }
+        }
+      }
+    }
+  },
+  "lineup": {
+    "confirmed": true,
+    "at": "2026-12-06T00:25:00.691Z"
+  },
+  "props": {
+    "4251": {
+      "ast": {
+        "line": 3.5,
+        "books": 1,
+        "over": 1.93,
+        "overBook": "SportsBet",
+        "under": 1.83,
+        "underBook": "SportsBet"
+      },
+      "pts": {
+        "line": 18.5,
+        "books": 1,
+        "over": 1.88,
+        "overBook": "SportsBet",
+        "under": 1.88,
+        "underBook": "SportsBet"
+      },
+      "reb": {
+        "line": 4.5,
+        "books": 1,
+        "over": 1.64,
+        "overBook": "SportsBet",
+        "under": 2.15,
+        "underBook": "SportsBet"
+      }
+    },
+    "3078576": {
+      "ast": {
+        "line": 3.5,
+        "books": 1,
+        "over": 1.58,
+        "overBook": "SportsBet",
+        "under": 2.25,
+        "underBook": "SportsBet"
+      },
+      "pts": {
+        "line": 12.5,
+        "books": 1,
+        "over": 2.05,
+        "overBook": "SportsBet",
+        "under": 1.74,
+        "underBook": "SportsBet"
+      },
+      "reb": {
+        "line": 3.5,
+        "books": 1,
+        "over": 2.4,
+        "overBook": "SportsBet",
+        "under": 1.52,
+        "underBook": "SportsBet"
+      }
+    },
+    "3157465": {
+      "pts": {
+        "line": 12.5,
+        "books": 1,
+        "over": 1.96,
+        "overBook": "SportsBet",
+        "under": 1.8,
+        "underBook": "SportsBet"
+      }
+    },
+    "3908845": {
+      "pts": {
+        "line": 10.5,
+        "books": 1,
+        "over": 1.96,
+        "overBook": "SportsBet",
+        "under": 1.8,
+        "underBook": "SportsBet"
+      },
+      "reb": {
+        "line": 5.5,
+        "books": 1,
+        "over": 2,
+        "overBook": "SportsBet",
+        "under": 1.78,
+        "underBook": "SportsBet"
+      }
+    },
+    "4065648": {
+      "ast": {
+        "line": 6.5,
+        "books": 1,
+        "over": 1.74,
+        "overBook": "SportsBet",
+        "under": 2.05,
+        "underBook": "SportsBet"
+      },
+      "pts": {
+        "line": 25.5,
+        "books": 1,
+        "over": 1.85,
+        "overBook": "SportsBet",
+        "under": 1.91,
+        "underBook": "SportsBet"
+      },
+      "reb": {
+        "line": 7.5,
+        "books": 1,
+        "over": 1.72,
+        "overBook": "SportsBet",
+        "under": 2.08,
+        "underBook": "SportsBet"
+      }
+    },
+    "4065804": {
+      "pts": {
+        "line": 6.5,
+        "books": 1,
+        "over": 2.05,
+        "overBook": "SportsBet",
+        "under": 1.74,
+        "underBook": "SportsBet"
+      },
+      "reb": {
+        "line": 2.5,
+        "books": 1,
+        "over": 1.8,
+        "overBook": "SportsBet",
+        "under": 1.96,
+        "underBook": "SportsBet"
+      }
+    },
+    "4066354": {
+      "ast": {
+        "line": 3.5,
+        "books": 1,
+        "over": 1.72,
+        "overBook": "SportsBet",
+        "under": 2.08,
+        "underBook": "SportsBet"
+      },
+      "pts": {
+        "line": 12.5,
+        "books": 1,
+        "over": 2,
+        "overBook": "SportsBet",
+        "under": 1.78,
+        "underBook": "SportsBet"
+      },
+      "reb": {
+        "line": 2.5,
+        "books": 1,
+        "over": 1.64,
+        "overBook": "SportsBet",
+        "under": 2.15,
+        "underBook": "SportsBet"
+      }
+    },
+    "4066372": {
+      "ast": {
+        "line": 2.5,
+        "books": 1,
+        "over": 1.74,
+        "overBook": "SportsBet",
+        "under": 2.05,
+        "underBook": "SportsBet"
+      },
+      "pts": {
+        "line": 8.5,
+        "books": 1,
+        "over": 2,
+        "overBook": "SportsBet",
+        "under": 1.78,
+        "underBook": "SportsBet"
+      },
+      "reb": {
+        "line": 2.5,
+        "books": 1,
+        "over": 1.72,
+        "overBook": "SportsBet",
+        "under": 2.08,
+        "underBook": "SportsBet"
+      }
+    },
+    "4278562": {
+      "ast": {
+        "line": 1.5,
+        "books": 1,
+        "over": 1.8,
+        "overBook": "SportsBet",
+        "under": 1.96,
+        "underBook": "SportsBet"
+      },
+      "pts": {
+        "line": 9.5,
+        "books": 1,
+        "over": 1.96,
+        "overBook": "SportsBet",
+        "under": 1.8,
+        "underBook": "SportsBet"
+      },
+      "reb": {
+        "line": 6.5,
+        "books": 1,
+        "over": 2.05,
+        "overBook": "SportsBet",
+        "under": 1.74,
+        "underBook": "SportsBet"
+      }
+    },
+    "4351852": {
+      "pts": {
+        "line": 4.5,
+        "books": 1,
+        "over": 1.96,
+        "overBook": "SportsBet",
+        "under": 1.8,
+        "underBook": "SportsBet"
+      },
+      "reb": {
+        "line": 5.5,
+        "books": 1,
+        "over": 1.8,
+        "overBook": "SportsBet",
+        "under": 1.96,
+        "underBook": "SportsBet"
+      }
+    },
+    "4395702": {
+      "ast": {
+        "line": 2.5,
+        "books": 1,
+        "over": 1.9,
+        "overBook": "SportsBet",
+        "under": 1.86,
+        "underBook": "SportsBet"
+      },
+      "pts": {
+        "line": 15.5,
+        "books": 1,
+        "over": 2.08,
+        "overBook": "SportsBet",
+        "under": 1.72,
+        "underBook": "SportsBet"
+      },
+      "reb": {
+        "line": 3.5,
+        "books": 1,
+        "over": 2.1,
+        "overBook": "SportsBet",
+        "under": 1.68,
+        "underBook": "SportsBet"
+      }
+    },
+    "4397424": {
+      "pts": {
+        "line": 9.5,
+        "books": 1,
+        "over": 1.93,
+        "overBook": "SportsBet",
+        "under": 1.83,
+        "underBook": "SportsBet"
+      },
+      "reb": {
+        "line": 7.5,
+        "books": 1,
+        "over": 2.1,
+        "overBook": "SportsBet",
+        "under": 1.68,
+        "underBook": "SportsBet"
+      }
+    },
+    "4683689": {
+      "pts": {
+        "line": 3.5,
+        "books": 1,
+        "over": 1.8,
+        "overBook": "SportsBet",
+        "under": 1.96,
+        "underBook": "SportsBet"
+      },
+      "reb": {
+        "line": 2.5,
+        "books": 1,
+        "over": 1.89,
+        "overBook": "SportsBet",
+        "under": 1.87,
+        "underBook": "SportsBet"
+      }
+    },
+    "4683771": {
+      "pts": {
+        "line": 4.5,
+        "books": 1,
+        "over": 1.76,
+        "overBook": "SportsBet",
+        "under": 2.02,
+        "underBook": "SportsBet"
+      },
+      "reb": {
+        "line": 2.5,
+        "books": 1,
+        "over": 1.96,
+        "overBook": "SportsBet",
+        "under": 1.8,
+        "underBook": "SportsBet"
+      }
+    },
+    "4684742": {
+      "ast": {
+        "line": 5.5,
+        "books": 1,
+        "over": 2.1,
+        "overBook": "SportsBet",
+        "under": 1.68,
+        "underBook": "SportsBet"
+      },
+      "pts": {
+        "line": 9.5,
+        "books": 1,
+        "over": 1.76,
+        "overBook": "SportsBet",
+        "under": 2.02,
+        "underBook": "SportsBet"
+      },
+      "reb": {
+        "line": 7.5,
+        "books": 1,
+        "over": 1.96,
+        "overBook": "SportsBet",
+        "under": 1.8,
+        "underBook": "SportsBet"
+      }
+    },
+    "5107199": {
+      "ast": {
+        "line": 4.5,
+        "books": 1,
+        "over": 1.64,
+        "overBook": "SportsBet",
+        "under": 2.15,
+        "underBook": "SportsBet"
+      },
+      "pts": {
+        "line": 14.5,
+        "books": 1,
+        "over": 1.96,
+        "overBook": "SportsBet",
+        "under": 1.8,
+        "underBook": "SportsBet"
+      },
+      "reb": {
+        "line": 3.5,
+        "books": 1,
+        "over": 1.8,
+        "overBook": "SportsBet",
+        "under": 1.96,
+        "underBook": "SportsBet"
+      }
+    }
+  },
+  "market": {
+    "4251": {
+      "ast": 3.6172268907563025,
+      "pts": 19.097142857142856,
+      "reb": 5.163934426229508,
+      "tpm": 2.7743243243243243
+    },
+    "3078576": {
+      "ast": 4.211397058823529,
+      "pts": 12.32,
+      "reb": 3.1545454545454548,
+      "tpm": 1.9142857142857144
+    },
+    "3157465": {
+      "ast": 1.8492957746478873,
+      "pts": 12.726315789473684,
+      "reb": 2.194736842105263,
+      "tpm": 2.7636363636363637
+    },
+    "3908845": {
+      "pts": 10.655172413793103,
+      "reb": 5.535714285714286,
+      "tpm": 1.2636363636363637
+    },
+    "4065648": {
+      "ast": 6.972727272727273,
+      "pts": 26.26875,
+      "reb": 8.208522727272728,
+      "tpm": 2.8834134615384617
+    },
+    "4065804": {
+      "pts": 6.431818181818182,
+      "reb": 2.7800000000000002,
+      "tpm": 1.9060000000000001
+    },
+    "4066354": {
+      "ast": 3.9588607594936707,
+      "pts": 12.683333333333334,
+      "reb": 3.0232558139534884,
+      "tpm": 2.3708860759493673
+    },
+    "4066372": {
+      "ast": 2.8509615384615383,
+      "pts": 8.5,
+      "tpm": 1.2675675675675677
+    },
+    "4278562": {
+      "ast": 1.7382978723404254,
+      "pts": 9.633333333333335,
+      "reb": 6.418229166666666
+    },
+    "4351852": {
+      "pts": 4.715277777777779,
+      "reb": 5.988444444444444
+    },
+    "4395702": {
+      "ast": 2.623076923076923,
+      "pts": 15.219999999999999,
+      "tpm": 3.334328358208955
+    },
+    "4397424": {
+      "ast": 1.9667493796526057,
+      "pts": 9.717567567567569,
+      "reb": 7.321739130434782
+    },
+    "4683771": {
+      "pts": 5.476878612716763
+    },
+    "4684742": {
+      "ast": 5.36896551724138,
+      "pts": 10.258333333333333,
+      "reb": 7.6358208955223885
+    },
+    "5107199": {
+      "ast": 5.207142857142857,
+      "pts": 14.72,
+      "reb": 3.7894736842105265,
+      "tpm": 1.7125000000000001
+    }
+  },
+  "sportsbet": {
+    "4251": {
+      "ast": [
+        {
+          "n": 2,
+          "price": 1.11
+        },
+        {
+          "n": 3,
+          "price": 1.36
+        },
+        {
+          "n": 4,
+          "price": 1.93
+        },
+        {
+          "n": 5,
+          "price": 3.1
+        },
+        {
+          "n": 6,
+          "price": 5.2
+        },
+        {
+          "n": 8,
+          "price": 13
+        }
+      ],
+      "pts": [
+        {
+          "n": 10,
+          "price": 1.05
+        },
+        {
+          "n": 11,
+          "price": 1.07
+        },
+        {
+          "n": 12,
+          "price": 1.11
+        },
+        {
+          "n": 13,
+          "price": 1.16
+        },
+        {
+          "n": 14,
+          "price": 1.22
+        },
+        {
+          "n": 15,
+          "price": 1.3
+        },
+        {
+          "n": 16,
+          "price": 1.4
+        },
+        {
+          "n": 17,
+          "price": 1.52
+        },
+        {
+          "n": 18,
+          "price": 1.68
+        },
+        {
+          "n": 19,
+          "price": 1.88
+        },
+        {
+          "n": 20,
+          "price": 2.1
+        },
+        {
+          "n": 21,
+          "price": 2.4
+        },
+        {
+          "n": 22,
+          "price": 2.75
+        },
+        {
+          "n": 23,
+          "price": 3.1
+        },
+        {
+          "n": 24,
+          "price": 3.6
+        },
+        {
+          "n": 25,
+          "price": 4.2
+        },
+        {
+          "n": 26,
+          "price": 5
+        },
+        {
+          "n": 27,
+          "price": 5.5
+        },
+        {
+          "n": 28,
+          "price": 6.5
+        },
+        {
+          "n": 29,
+          "price": 7.5
+        },
+        {
+          "n": 30,
+          "price": 8.5
+        },
+        {
+          "n": 35,
+          "price": 15
+        }
+      ],
+      "reb": [
+        {
+          "n": 3,
+          "price": 1.08
+        },
+        {
+          "n": 4,
+          "price": 1.28
+        },
+        {
+          "n": 5,
+          "price": 1.64
+        },
+        {
+          "n": 6,
+          "price": 2.29
+        },
+        {
+          "n": 7,
+          "price": 3.4
+        },
+        {
+          "n": 8,
+          "price": 5.5
+        },
+        {
+          "n": 10,
+          "price": 11
+        }
+      ],
+      "tpm": [
+        {
+          "n": 1,
+          "price": 1.04
+        },
+        {
+          "n": 2,
+          "price": 1.24
+        },
+        {
+          "n": 3,
+          "price": 1.8
+        },
+        {
+          "n": 4,
+          "price": 2.95
+        },
+        {
+          "n": 5,
+          "price": 5.6
+        },
+        {
+          "n": 6,
+          "price": 12
+        },
+        {
+          "n": 7,
+          "price": 23
+        }
+      ]
+    },
+    "3078576": {
+      "ast": [
+        {
+          "n": 2,
+          "price": 1.04
+        },
+        {
+          "n": 3,
+          "price": 1.2
+        },
+        {
+          "n": 4,
+          "price": 1.58
+        },
+        {
+          "n": 5,
+          "price": 2.25
+        },
+        {
+          "n": 6,
+          "price": 3.7
+        },
+        {
+          "n": 7,
+          "price": 5.8
+        },
+        {
+          "n": 8,
+          "price": 9.5
+        }
+      ],
+      "pts": [
+        {
+          "n": 5,
+          "price": 1.04
+        },
+        {
+          "n": 6,
+          "price": 1.07
+        },
+        {
+          "n": 7,
+          "price": 1.12
+        },
+        {
+          "n": 8,
+          "price": 1.18
+        },
+        {
+          "n": 9,
+          "price": 1.3
+        },
+        {
+          "n": 10,
+          "price": 1.42
+        },
+        {
+          "n": 11,
+          "price": 1.58
+        },
+        {
+          "n": 12,
+          "price": 1.8
+        },
+        {
+          "n": 13,
+          "price": 2.05
+        },
+        {
+          "n": 14,
+          "price": 2.3
+        },
+        {
+          "n": 15,
+          "price": 2.81
+        },
+        {
+          "n": 16,
+          "price": 3.2
+        },
+        {
+          "n": 17,
+          "price": 3.8
+        },
+        {
+          "n": 18,
+          "price": 5
+        },
+        {
+          "n": 19,
+          "price": 5.8
+        },
+        {
+          "n": 20,
+          "price": 6.5
+        },
+        {
+          "n": 25,
+          "price": 14
+        }
+      ],
+      "reb": [
+        {
+          "n": 2,
+          "price": 1.16
+        },
+        {
+          "n": 3,
+          "price": 1.52
+        },
+        {
+          "n": 4,
+          "price": 2.4
+        },
+        {
+          "n": 5,
+          "price": 4.1
+        },
+        {
+          "n": 6,
+          "price": 7
+        },
+        {
+          "n": 8,
+          "price": 21
+        }
+      ],
+      "tpm": [
+        {
+          "n": 1,
+          "price": 1.12
+        },
+        {
+          "n": 2,
+          "price": 1.64
+        },
+        {
+          "n": 3,
+          "price": 3
+        },
+        {
+          "n": 4,
+          "price": 6.5
+        },
+        {
+          "n": 5,
+          "price": 14
+        }
+      ]
+    },
+    "3157465": {
+      "ast": [
+        {
+          "n": 1,
+          "price": 1.12
+        },
+        {
+          "n": 2,
+          "price": 1.69
+        },
+        {
+          "n": 3,
+          "price": 3.1
+        },
+        {
+          "n": 4,
+          "price": 6.5
+        }
+      ],
+      "pts": [
+        {
+          "n": 5,
+          "price": 1.04
+        },
+        {
+          "n": 6,
+          "price": 1.07
+        },
+        {
+          "n": 7,
+          "price": 1.12
+        },
+        {
+          "n": 8,
+          "price": 1.16
+        },
+        {
+          "n": 9,
+          "price": 1.27
+        },
+        {
+          "n": 10,
+          "price": 1.4
+        },
+        {
+          "n": 11,
+          "price": 1.52
+        },
+        {
+          "n": 12,
+          "price": 1.72
+        },
+        {
+          "n": 13,
+          "price": 1.96
+        },
+        {
+          "n": 14,
+          "price": 2.15
+        },
+        {
+          "n": 15,
+          "price": 2.55
+        },
+        {
+          "n": 16,
+          "price": 2.9
+        },
+        {
+          "n": 17,
+          "price": 3.4
+        },
+        {
+          "n": 18,
+          "price": 4.1
+        },
+        {
+          "n": 19,
+          "price": 5.2
+        },
+        {
+          "n": 20,
+          "price": 5.8
+        },
+        {
+          "n": 21,
+          "price": 6.5
+        },
+        {
+          "n": 25,
+          "price": 12
+        }
+      ],
+      "reb": [
+        {
+          "n": 1,
+          "price": 1.07
+        },
+        {
+          "n": 2,
+          "price": 1.45
+        },
+        {
+          "n": 3,
+          "price": 2.4
+        },
+        {
+          "n": 4,
+          "price": 4.6
+        },
+        {
+          "n": 6,
+          "price": 13
+        }
+      ],
+      "tpm": [
+        {
+          "n": 1,
+          "price": 1.04
+        },
+        {
+          "n": 2,
+          "price": 1.25
+        },
+        {
+          "n": 3,
+          "price": 1.81
+        },
+        {
+          "n": 4,
+          "price": 2.95
+        },
+        {
+          "n": 5,
+          "price": 5.2
+        },
+        {
+          "n": 6,
+          "price": 10
+        },
+        {
+          "n": 7,
+          "price": 20
+        }
+      ]
+    },
+    "3908845": {
+      "pts": [
+        {
+          "n": 5,
+          "price": 1.08
+        },
+        {
+          "n": 6,
+          "price": 1.13
+        },
+        {
+          "n": 7,
+          "price": 1.22
+        },
+        {
+          "n": 8,
+          "price": 1.32
+        },
+        {
+          "n": 9,
+          "price": 1.5
+        },
+        {
+          "n": 10,
+          "price": 1.69
+        },
+        {
+          "n": 11,
+          "price": 1.96
+        },
+        {
+          "n": 12,
+          "price": 2.25
+        },
+        {
+          "n": 13,
+          "price": 2.75
+        },
+        {
+          "n": 14,
+          "price": 3.2
+        },
+        {
+          "n": 15,
+          "price": 4
+        },
+        {
+          "n": 16,
+          "price": 5
+        },
+        {
+          "n": 17,
+          "price": 5.8
+        },
+        {
+          "n": 18,
+          "price": 6.5
+        },
+        {
+          "n": 20,
+          "price": 9.5
+        }
+      ],
+      "reb": [
+        {
+          "n": 3,
+          "price": 1.07
+        },
+        {
+          "n": 4,
+          "price": 1.22
+        },
+        {
+          "n": 5,
+          "price": 1.5
+        },
+        {
+          "n": 6,
+          "price": 2
+        },
+        {
+          "n": 7,
+          "price": 2.75
+        },
+        {
+          "n": 8,
+          "price": 4.25
+        },
+        {
+          "n": 9,
+          "price": 5.8
+        },
+        {
+          "n": 10,
+          "price": 8
+        },
+        {
+          "n": 12,
+          "price": 15
+        }
+      ],
+      "tpm": [
+        {
+          "n": 1,
+          "price": 1.32
+        },
+        {
+          "n": 2,
+          "price": 2.4
+        },
+        {
+          "n": 3,
+          "price": 5.5
+        },
+        {
+          "n": 4,
+          "price": 13
+        }
+      ]
+    },
+    "4065648": {
+      "ast": [
+        {
+          "n": 4,
+          "price": 1.05
+        },
+        {
+          "n": 5,
+          "price": 1.13
+        },
+        {
+          "n": 6,
+          "price": 1.36
+        },
+        {
+          "n": 7,
+          "price": 1.74
+        },
+        {
+          "n": 8,
+          "price": 2.4
+        },
+        {
+          "n": 9,
+          "price": 3.4
+        },
+        {
+          "n": 10,
+          "price": 4.65
+        },
+        {
+          "n": 11,
+          "price": 7
+        },
+        {
+          "n": 12,
+          "price": 10
+        },
+        {
+          "n": 14,
+          "price": 34
+        }
+      ],
+      "pts": [
+        {
+          "n": 15,
+          "price": 1.04
+        },
+        {
+          "n": 17,
+          "price": 1.08
+        },
+        {
+          "n": 18,
+          "price": 1.11
+        },
+        {
+          "n": 19,
+          "price": 1.14
+        },
+        {
+          "n": 20,
+          "price": 1.22
+        },
+        {
+          "n": 21,
+          "price": 1.27
+        },
+        {
+          "n": 22,
+          "price": 1.36
+        },
+        {
+          "n": 23,
+          "price": 1.44
+        },
+        {
+          "n": 24,
+          "price": 1.56
+        },
+        {
+          "n": 25,
+          "price": 1.68
+        },
+        {
+          "n": 26,
+          "price": 1.85
+        },
+        {
+          "n": 27,
+          "price": 2.05
+        },
+        {
+          "n": 28,
+          "price": 2.2
+        },
+        {
+          "n": 29,
+          "price": 2.6
+        },
+        {
+          "n": 30,
+          "price": 2.92
+        },
+        {
+          "n": 31,
+          "price": 3.2
+        },
+        {
+          "n": 32,
+          "price": 3.6
+        },
+        {
+          "n": 33,
+          "price": 4.4
+        },
+        {
+          "n": 34,
+          "price": 5
+        },
+        {
+          "n": 35,
+          "price": 5.5
+        },
+        {
+          "n": 36,
+          "price": 6.5
+        },
+        {
+          "n": 37,
+          "price": 7.5
+        },
+        {
+          "n": 40,
+          "price": 10
+        },
+        {
+          "n": 45,
+          "price": 34
+        }
+      ],
+      "reb": [
+        {
+          "n": 4,
+          "price": 1.02
+        },
+        {
+          "n": 5,
+          "price": 1.07
+        },
+        {
+          "n": 6,
+          "price": 1.17
+        },
+        {
+          "n": 7,
+          "price": 1.36
+        },
+        {
+          "n": 8,
+          "price": 1.72
+        },
+        {
+          "n": 9,
+          "price": 2.15
+        },
+        {
+          "n": 10,
+          "price": 2.71
+        },
+        {
+          "n": 11,
+          "price": 3.8
+        },
+        {
+          "n": 12,
+          "price": 5.5
+        },
+        {
+          "n": 14,
+          "price": 11
+        },
+        {
+          "n": 16,
+          "price": 34
+        }
+      ],
+      "tpm": [
+        {
+          "n": 1,
+          "price": 1.03
+        },
+        {
+          "n": 2,
+          "price": 1.22
+        },
+        {
+          "n": 3,
+          "price": 1.72
+        },
+        {
+          "n": 4,
+          "price": 2.75
+        },
+        {
+          "n": 5,
+          "price": 5.2
+        },
+        {
+          "n": 6,
+          "price": 10
+        },
+        {
+          "n": 7,
+          "price": 21
+        }
+      ]
+    },
+    "4065804": {
+      "pts": [
+        {
+          "n": 2,
+          "price": 1.06
+        },
+        {
+          "n": 3,
+          "price": 1.1
+        },
+        {
+          "n": 4,
+          "price": 1.32
+        },
+        {
+          "n": 5,
+          "price": 1.37
+        },
+        {
+          "n": 6,
+          "price": 1.5
+        },
+        {
+          "n": 7,
+          "price": 2.05
+        },
+        {
+          "n": 8,
+          "price": 2.15
+        },
+        {
+          "n": 9,
+          "price": 2.5
+        },
+        {
+          "n": 10,
+          "price": 3.35
+        },
+        {
+          "n": 11,
+          "price": 3.6
+        },
+        {
+          "n": 12,
+          "price": 4.6
+        },
+        {
+          "n": 13,
+          "price": 5.8
+        },
+        {
+          "n": 15,
+          "price": 8
+        }
+      ],
+      "reb": [
+        {
+          "n": 2,
+          "price": 1.27
+        },
+        {
+          "n": 3,
+          "price": 1.8
+        },
+        {
+          "n": 4,
+          "price": 2.87
+        },
+        {
+          "n": 5,
+          "price": 4.6
+        },
+        {
+          "n": 6,
+          "price": 7.75
+        },
+        {
+          "n": 8,
+          "price": 21
+        }
+      ],
+      "tpm": [
+        {
+          "n": 1,
+          "price": 1.13
+        },
+        {
+          "n": 2,
+          "price": 1.65
+        },
+        {
+          "n": 3,
+          "price": 2.9
+        },
+        {
+          "n": 4,
+          "price": 5.75
+        },
+        {
+          "n": 5,
+          "price": 12.5
+        },
+        {
+          "n": 6,
+          "price": 26
+        }
+      ]
+    },
+    "4066354": {
+      "ast": [
+        {
+          "n": 2,
+          "price": 1.08
+        },
+        {
+          "n": 3,
+          "price": 1.27
+        },
+        {
+          "n": 4,
+          "price": 1.72
+        },
+        {
+          "n": 5,
+          "price": 2.5
+        },
+        {
+          "n": 6,
+          "price": 4.2
+        },
+        {
+          "n": 7,
+          "price": 6.5
+        },
+        {
+          "n": 8,
+          "price": 10
+        }
+      ],
+      "pts": [
+        {
+          "n": 5,
+          "price": 1.05
+        },
+        {
+          "n": 6,
+          "price": 1.08
+        },
+        {
+          "n": 7,
+          "price": 1.13
+        },
+        {
+          "n": 8,
+          "price": 1.18
+        },
+        {
+          "n": 9,
+          "price": 1.3
+        },
+        {
+          "n": 10,
+          "price": 1.41
+        },
+        {
+          "n": 11,
+          "price": 1.52
+        },
+        {
+          "n": 12,
+          "price": 1.74
+        },
+        {
+          "n": 13,
+          "price": 1.96
+        },
+        {
+          "n": 14,
+          "price": 2.2
+        },
+        {
+          "n": 15,
+          "price": 2.66
+        },
+        {
+          "n": 16,
+          "price": 3.1
+        },
+        {
+          "n": 17,
+          "price": 3.6
+        },
+        {
+          "n": 18,
+          "price": 4.1
+        },
+        {
+          "n": 19,
+          "price": 5.2
+        },
+        {
+          "n": 20,
+          "price": 6
+        },
+        {
+          "n": 21,
+          "price": 7
+        },
+        {
+          "n": 25,
+          "price": 12
+        }
+      ],
+      "reb": [
+        {
+          "n": 2,
+          "price": 1.18
+        },
+        {
+          "n": 3,
+          "price": 1.64
+        },
+        {
+          "n": 4,
+          "price": 2.5
+        },
+        {
+          "n": 5,
+          "price": 4.4
+        },
+        {
+          "n": 6,
+          "price": 7.5
+        }
+      ],
+      "tpm": [
+        {
+          "n": 1,
+          "price": 1.07
+        },
+        {
+          "n": 2,
+          "price": 1.38
+        },
+        {
+          "n": 3,
+          "price": 2.18
+        },
+        {
+          "n": 4,
+          "price": 3.9
+        },
+        {
+          "n": 5,
+          "price": 7.75
+        },
+        {
+          "n": 6,
+          "price": 15
+        },
+        {
+          "n": 7,
+          "price": 36
+        }
+      ]
+    },
+    "4066372": {
+      "ast": [
+        {
+          "n": 2,
+          "price": 1.25
+        },
+        {
+          "n": 4,
+          "price": 2.81
+        },
+        {
+          "n": 6,
+          "price": 8.5
+        }
+      ],
+      "pts": [
+        {
+          "n": 4,
+          "price": 1.1
+        },
+        {
+          "n": 5,
+          "price": 1.17
+        },
+        {
+          "n": 6,
+          "price": 1.3
+        },
+        {
+          "n": 7,
+          "price": 1.45
+        },
+        {
+          "n": 8,
+          "price": 1.68
+        },
+        {
+          "n": 9,
+          "price": 2
+        },
+        {
+          "n": 10,
+          "price": 2.34
+        },
+        {
+          "n": 11,
+          "price": 2.8
+        },
+        {
+          "n": 12,
+          "price": 3.4
+        },
+        {
+          "n": 13,
+          "price": 4.4
+        },
+        {
+          "n": 14,
+          "price": 5.4
+        },
+        {
+          "n": 15,
+          "price": 6.5
+        },
+        {
+          "n": 20,
+          "price": 15
+        }
+      ],
+      "reb": [
+        {
+          "n": 4,
+          "price": 2.81
+        },
+        {
+          "n": 6,
+          "price": 8
+        }
+      ],
+      "tpm": [
+        {
+          "n": 1,
+          "price": 1.3
+        },
+        {
+          "n": 2,
+          "price": 2.4
+        },
+        {
+          "n": 3,
+          "price": 5.5
+        },
+        {
+          "n": 4,
+          "price": 14
+        }
+      ]
+    },
+    "4278562": {
+      "ast": [
+        {
+          "n": 1,
+          "price": 1.16
+        },
+        {
+          "n": 2,
+          "price": 1.8
+        },
+        {
+          "n": 3,
+          "price": 3.2
+        },
+        {
+          "n": 4,
+          "price": 6.5
+        }
+      ],
+      "pts": [
+        {
+          "n": 5,
+          "price": 1.13
+        },
+        {
+          "n": 6,
+          "price": 1.16
+        },
+        {
+          "n": 7,
+          "price": 1.32
+        },
+        {
+          "n": 8,
+          "price": 1.44
+        },
+        {
+          "n": 9,
+          "price": 1.72
+        },
+        {
+          "n": 10,
+          "price": 1.96
+        },
+        {
+          "n": 11,
+          "price": 2.4
+        },
+        {
+          "n": 12,
+          "price": 2.9
+        },
+        {
+          "n": 13,
+          "price": 3.6
+        },
+        {
+          "n": 14,
+          "price": 4.6
+        },
+        {
+          "n": 15,
+          "price": 5.5
+        },
+        {
+          "n": 16,
+          "price": 7
+        },
+        {
+          "n": 20,
+          "price": 14
+        }
+      ],
+      "reb": [
+        {
+          "n": 4,
+          "price": 1.13
+        },
+        {
+          "n": 5,
+          "price": 1.3
+        },
+        {
+          "n": 6,
+          "price": 1.58
+        },
+        {
+          "n": 7,
+          "price": 2.05
+        },
+        {
+          "n": 8,
+          "price": 2.83
+        },
+        {
+          "n": 9,
+          "price": 4.1
+        },
+        {
+          "n": 10,
+          "price": 5.5
+        },
+        {
+          "n": 12,
+          "price": 11
+        }
+      ]
+    },
+    "4351852": {
+      "pts": [
+        {
+          "n": 5,
+          "price": 1.95
+        },
+        {
+          "n": 10,
+          "price": 4.65
+        },
+        {
+          "n": 15,
+          "price": 10
+        }
+      ],
+      "reb": [
+        {
+          "n": 4,
+          "price": 1.22
+        },
+        {
+          "n": 6,
+          "price": 1.79
+        },
+        {
+          "n": 8,
+          "price": 3.14
+        },
+        {
+          "n": 10,
+          "price": 5.2
+        },
+        {
+          "n": 12,
+          "price": 10
+        },
+        {
+          "n": 14,
+          "price": 21
+        }
+      ]
+    },
+    "4395702": {
+      "ast": [
+        {
+          "n": 2,
+          "price": 1.28
+        },
+        {
+          "n": 3,
+          "price": 1.9
+        },
+        {
+          "n": 4,
+          "price": 3.28
+        },
+        {
+          "n": 5,
+          "price": 5.8
+        },
+        {
+          "n": 6,
+          "price": 10
+        }
+      ],
+      "pts": [
+        {
+          "n": 5,
+          "price": 1.01
+        },
+        {
+          "n": 8,
+          "price": 1.08
+        },
+        {
+          "n": 9,
+          "price": 1.13
+        },
+        {
+          "n": 10,
+          "price": 1.2
+        },
+        {
+          "n": 11,
+          "price": 1.25
+        },
+        {
+          "n": 12,
+          "price": 1.36
+        },
+        {
+          "n": 13,
+          "price": 1.5
+        },
+        {
+          "n": 14,
+          "price": 1.64
+        },
+        {
+          "n": 15,
+          "price": 1.83
+        },
+        {
+          "n": 16,
+          "price": 2.08
+        },
+        {
+          "n": 17,
+          "price": 2.3
+        },
+        {
+          "n": 18,
+          "price": 2.6
+        },
+        {
+          "n": 19,
+          "price": 3.1
+        },
+        {
+          "n": 20,
+          "price": 3.6
+        },
+        {
+          "n": 21,
+          "price": 4.1
+        },
+        {
+          "n": 22,
+          "price": 5.2
+        },
+        {
+          "n": 23,
+          "price": 5.5
+        },
+        {
+          "n": 24,
+          "price": 6.5
+        },
+        {
+          "n": 25,
+          "price": 7.5
+        },
+        {
+          "n": 30,
+          "price": 13
+        }
+      ],
+      "reb": [
+        {
+          "n": 4,
+          "price": 2.09
+        },
+        {
+          "n": 6,
+          "price": 5.4
+        },
+        {
+          "n": 8,
+          "price": 13
+        }
+      ],
+      "tpm": [
+        {
+          "n": 1,
+          "price": 1.02
+        },
+        {
+          "n": 2,
+          "price": 1.14
+        },
+        {
+          "n": 3,
+          "price": 1.49
+        },
+        {
+          "n": 4,
+          "price": 2.2
+        },
+        {
+          "n": 5,
+          "price": 3.75
+        },
+        {
+          "n": 6,
+          "price": 7
+        },
+        {
+          "n": 7,
+          "price": 13
+        },
+        {
+          "n": 8,
+          "price": 26
+        }
+      ]
+    },
+    "4397424": {
+      "ast": [
+        {
+          "n": 2,
+          "price": 1.67
+        },
+        {
+          "n": 4,
+          "price": 5.7
+        }
+      ],
+      "pts": [
+        {
+          "n": 5,
+          "price": 1.13
+        },
+        {
+          "n": 6,
+          "price": 1.16
+        },
+        {
+          "n": 7,
+          "price": 1.32
+        },
+        {
+          "n": 8,
+          "price": 1.45
+        },
+        {
+          "n": 9,
+          "price": 1.68
+        },
+        {
+          "n": 10,
+          "price": 1.96
+        },
+        {
+          "n": 11,
+          "price": 2.3
+        },
+        {
+          "n": 12,
+          "price": 2.75
+        },
+        {
+          "n": 13,
+          "price": 3.4
+        },
+        {
+          "n": 14,
+          "price": 4.4
+        },
+        {
+          "n": 15,
+          "price": 5.4
+        },
+        {
+          "n": 16,
+          "price": 6.5
+        },
+        {
+          "n": 20,
+          "price": 13
+        }
+      ],
+      "reb": [
+        {
+          "n": 4,
+          "price": 1.06
+        },
+        {
+          "n": 5,
+          "price": 1.16
+        },
+        {
+          "n": 6,
+          "price": 1.36
+        },
+        {
+          "n": 7,
+          "price": 1.64
+        },
+        {
+          "n": 8,
+          "price": 2.12
+        },
+        {
+          "n": 9,
+          "price": 2.9
+        },
+        {
+          "n": 10,
+          "price": 3.7
+        },
+        {
+          "n": 11,
+          "price": 5.2
+        },
+        {
+          "n": 12,
+          "price": 7
+        },
+        {
+          "n": 14,
+          "price": 12
+        }
+      ]
+    },
+    "4683689": {
+      "pts": [
+        {
+          "n": 5,
+          "price": 2.53
+        },
+        {
+          "n": 10,
+          "price": 9.5
+        }
+      ],
+      "reb": [
+        {
+          "n": 4,
+          "price": 3.08
+        },
+        {
+          "n": 6,
+          "price": 8.5
+        }
+      ]
+    },
+    "4683771": {
+      "pts": [
+        {
+          "n": 5,
+          "price": 1.74
+        },
+        {
+          "n": 10,
+          "price": 5.2
+        },
+        {
+          "n": 15,
+          "price": 13
+        }
+      ],
+      "reb": [
+        {
+          "n": 4,
+          "price": 3.3
+        },
+        {
+          "n": 6,
+          "price": 9.5
+        }
+      ]
+    },
+    "4684742": {
+      "ast": [
+        {
+          "n": 3,
+          "price": 1.07
+        },
+        {
+          "n": 4,
+          "price": 1.22
+        },
+        {
+          "n": 5,
+          "price": 1.52
+        },
+        {
+          "n": 6,
+          "price": 2.12
+        },
+        {
+          "n": 7,
+          "price": 3.1
+        },
+        {
+          "n": 8,
+          "price": 5.2
+        },
+        {
+          "n": 9,
+          "price": 7.5
+        },
+        {
+          "n": 10,
+          "price": 10
+        }
+      ],
+      "pts": [
+        {
+          "n": 5,
+          "price": 1.08
+        },
+        {
+          "n": 6,
+          "price": 1.1
+        },
+        {
+          "n": 7,
+          "price": 1.22
+        },
+        {
+          "n": 8,
+          "price": 1.32
+        },
+        {
+          "n": 9,
+          "price": 1.56
+        },
+        {
+          "n": 10,
+          "price": 1.76
+        },
+        {
+          "n": 11,
+          "price": 2.1
+        },
+        {
+          "n": 12,
+          "price": 2.5
+        },
+        {
+          "n": 13,
+          "price": 3.1
+        },
+        {
+          "n": 14,
+          "price": 3.8
+        },
+        {
+          "n": 15,
+          "price": 5.2
+        },
+        {
+          "n": 16,
+          "price": 5.8
+        },
+        {
+          "n": 17,
+          "price": 7.5
+        },
+        {
+          "n": 20,
+          "price": 12
+        }
+      ],
+      "reb": [
+        {
+          "n": 4,
+          "price": 1.04
+        },
+        {
+          "n": 5,
+          "price": 1.1
+        },
+        {
+          "n": 6,
+          "price": 1.25
+        },
+        {
+          "n": 7,
+          "price": 1.5
+        },
+        {
+          "n": 8,
+          "price": 1.96
+        },
+        {
+          "n": 9,
+          "price": 2.6
+        },
+        {
+          "n": 10,
+          "price": 3.31
+        },
+        {
+          "n": 11,
+          "price": 4.6
+        },
+        {
+          "n": 12,
+          "price": 6.5
+        },
+        {
+          "n": 14,
+          "price": 12
+        },
+        {
+          "n": 16,
+          "price": 41
+        }
+      ]
+    },
+    "5107199": {
+      "ast": [
+        {
+          "n": 2,
+          "price": 1.02
+        },
+        {
+          "n": 3,
+          "price": 1.08
+        },
+        {
+          "n": 4,
+          "price": 1.28
+        },
+        {
+          "n": 5,
+          "price": 1.64
+        },
+        {
+          "n": 6,
+          "price": 2.26
+        },
+        {
+          "n": 7,
+          "price": 3.4
+        },
+        {
+          "n": 8,
+          "price": 5.5
+        },
+        {
+          "n": 10,
+          "price": 11
+        }
+      ],
+      "pts": [
+        {
+          "n": 5,
+          "price": 1.02
+        },
+        {
+          "n": 8,
+          "price": 1.08
+        },
+        {
+          "n": 9,
+          "price": 1.13
+        },
+        {
+          "n": 10,
+          "price": 1.2
+        },
+        {
+          "n": 11,
+          "price": 1.27
+        },
+        {
+          "n": 12,
+          "price": 1.4
+        },
+        {
+          "n": 13,
+          "price": 1.52
+        },
+        {
+          "n": 14,
+          "price": 1.72
+        },
+        {
+          "n": 15,
+          "price": 1.96
+        },
+        {
+          "n": 16,
+          "price": 2.2
+        },
+        {
+          "n": 17,
+          "price": 2.6
+        },
+        {
+          "n": 18,
+          "price": 3.1
+        },
+        {
+          "n": 19,
+          "price": 3.6
+        },
+        {
+          "n": 20,
+          "price": 4.4
+        },
+        {
+          "n": 21,
+          "price": 5.2
+        },
+        {
+          "n": 22,
+          "price": 5.8
+        },
+        {
+          "n": 23,
+          "price": 7
+        },
+        {
+          "n": 25,
+          "price": 9.5
+        },
+        {
+          "n": 30,
+          "price": 34
+        }
+      ],
+      "reb": [
+        {
+          "n": 2,
+          "price": 1.08
+        },
+        {
+          "n": 3,
+          "price": 1.3
+        },
+        {
+          "n": 4,
+          "price": 1.8
+        },
+        {
+          "n": 5,
+          "price": 2.75
+        },
+        {
+          "n": 6,
+          "price": 4.4
+        },
+        {
+          "n": 7,
+          "price": 7
+        },
+        {
+          "n": 8,
+          "price": 11
+        }
+      ],
+      "tpm": [
+        {
+          "n": 1,
+          "price": 1.15
+        },
+        {
+          "n": 2,
+          "price": 1.81
+        },
+        {
+          "n": 3,
+          "price": 3.5
+        },
+        {
+          "n": 4,
+          "price": 7.5
+        },
+        {
+          "n": 5,
+          "price": 17
+        }
+      ]
+    }
+  },
+  "oddsSource": "sportsbet"
+}
