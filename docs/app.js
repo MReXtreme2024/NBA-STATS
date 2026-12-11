@@ -492,20 +492,21 @@ function sortPlayers(g, list, how, side) {
 }
 // Max miss and safe number (11 Dec 2026, Nate: "have the big projection number and then a red number which is the
 // maximum you have missed by on this player with a gold number being projection - max miss = safe number"):
-// red = the most he has ever finished under Claude's projection this season (app-data `shortfall`, rounded up),
+// red = how far he finishes under Claude's projection on average when he goes under, this season (app-data
+// `shortfall`, rounded up; the maximum until Nate's change the same day: "can it be average miss"),
 // gold = tonight's projection (decimals dropped) minus that, never below 0; ✓/✗ on finished games (reached it or not).
 // Players without a record (fewer than 5 counted games) show "no record".
 function safeParts(pid, stat, mu) {
   const rec = (data.shortfall ?? []).find((r) => r.id === pid);
   if (!rec) return null;
-  const miss = rec[stat][2];
+  const miss = rec[stat][1]; // average short when under (rounded up); the maximum until Nate changed it
   return { miss, safe: Math.max(0, Math.floor(mu + 1e-9) - miss), games: rec.g };
 }
 function safeHtml(pid, stat, mu, actual) {
   const x = safeParts(pid, stat, mu);
   if (!x) return '<span class="rng">no record</span>';
   const res = actual === undefined || actual === null ? '' : actual >= x.safe ? ' <b class="ok">✓</b>' : ' <b class="no">✗</b>';
-  return `<span class="maxmiss" title="Most he has been under Claude's projection">−${x.miss}</span><span class="safenum" title="Safe number">${x.safe}</span>${res}`;
+  return `<span class="maxmiss" title="How far he finishes under Claude's projection on average when he goes under">−${x.miss}</span><span class="safenum" title="Safe number">${x.safe}</span>${res}`;
 }
 
 // Projected score card: both teams' scores (whole numbers), the total and the margin, with the betting line.
@@ -903,7 +904,7 @@ function gamePlayerPage(g, p) {
   return `${bar(p.name, `#/game/${g.id}`, `${t.code} · ${roleTag(p)} · ${at} ${opp.code}, ${startText(g.start)}`)}${playerNav(g, p)}
     <section class="min-hero" style="${colours(t)}"><span><span class="mh-label">Projected minutes</span>${isBack(p) ? `<span class="tag back">Back from injury · missed ${n}</span>` : ''}</span><span class="pmin"><b>${mins}</b> MIN</span></section>
     <section class="card"><h3 class="card-h">Tonight's projection</h3>${['pts', 'reb', 'ast'].map(statRow).join('')}${got}
-      <p class="card-small">Projections are shown without decimals. Red = the most he has finished under Claude's projection this season (rounded up); gold = the safe number, tonight's projection minus that (✓/✗ on finished games: whether he reached it). Likely (the shaded band) = 1 either side of the projection (the shaded band). "def 25th" = the opponent's defence rank for that stat this season: points by points allowed per 100 possessions, rebounds and assists by how many it gives up a game (1st gives up the least, 30th the most). "15+ · 56%" = the ladder rung at or below his projection (points 5+, 10+, 15+ …; rebounds 4+, 6+ … 20+; assists 2+, 4+ … 20+; the lowest rung if he's projected under it), Claude's chance he reaches it, and under it Sportsbet's price for that rung (— = Sportsbet doesn't offer it).${Object.keys(g.props?.[p.id] ?? {}).length ? (g.oddsSource === 'sportsbet' ? ' Grey line = Sportsbet\'s line, taken when the lineup was confirmed' : ' Grey line = the bookmakers\' line (the middle of the Australian bookmakers\' main lines, taken when the lineup was confirmed)') + '; "Claude N% over" = how often a player with this projection goes over it.' : ''}</p></section>
+      <p class="card-small">Projections are shown without decimals. Red = how far he finishes under Claude's projection, on average, when he goes under (this season, rounded up); gold = the safe number, tonight's projection minus that (✓/✗ on finished games: whether he reached it). Likely (the shaded band) = 1 either side of the projection (the shaded band). "def 25th" = the opponent's defence rank for that stat this season: points by points allowed per 100 possessions, rebounds and assists by how many it gives up a game (1st gives up the least, 30th the most). "15+ · 56%" = the ladder rung at or below his projection (points 5+, 10+, 15+ …; rebounds 4+, 6+ … 20+; assists 2+, 4+ … 20+; the lowest rung if he's projected under it), Claude's chance he reaches it, and under it Sportsbet's price for that rung (— = Sportsbet doesn't offer it).${Object.keys(g.props?.[p.id] ?? {}).length ? (g.oddsSource === 'sportsbet' ? ' Grey line = Sportsbet\'s line, taken when the lineup was confirmed' : ' Grey line = the bookmakers\' line (the middle of the Australian bookmakers\' main lines, taken when the lineup was confirmed)') + '; "Claude N% over" = how often a player with this projection goes over it.' : ''}</p></section>
     ${sportsbetCard(g, p)}
     <section class="card"><h3 class="card-h">Why ${mins} minutes?</h3><ol class="why">${why.map((x) => `<li>${x}</li>`).join('')}</ol></section>
     ${ratingsCard({ rating: ratingOf(g, side, p.id) })}
