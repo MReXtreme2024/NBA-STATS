@@ -327,7 +327,8 @@ function upcomingPage() {
   const results = data.results?.games
     ? `<a class="upcoming-link" href="#/results"><span>How did the projections go?</span><span class="gp">${data.results.games} games scored ›</span></a>` : '';
   const accuracy = '<a class="upcoming-link" href="#/accuracy"><span>How accurate is it?</span><span class="gp">new minutes model ›</span></a>';
-  return `${bar('Upcoming games', '#/', 'Melbourne times · tap a game for over rates')}${viewTabs(view)}${shown}${results}${accuracy}`;
+  const short = data.shortfall?.length ? '<a class="upcoming-link" href="#/short"><span>How far players fall short</span><span class="gp">by team ›</span></a>' : '';
+  return `${bar('Upcoming games', '#/', 'Melbourne times · tap a game for over rates')}${viewTabs(view)}${shown}${results}${short}${accuracy}`;
 }
 
 // Over rates (2 Dec 2026, Nate's request, replacing the ladders): for each player projected 15+ minutes, how many
@@ -902,6 +903,56 @@ const ACCURACY = {
     ['2019-20', 3.5, 3.8], ['2020-21', 4.4, 5.1], ['2021-22', 5.1, 4.8], ['2022-23', 5.2, 5.0], ['2023-24', 5.2, 5.0],
     ['2024-25', 4.9, 4.6], ['2025-26', 4.6, 5.3], ['2026-27', 3.8, 4.8]],
 };
+// How far players fall short (11 Dec 2026, Nate: "break it down per player… sort them into teams… add this to the
+// app"): app-data `shortfall` (built nightly by updater/calibrate.js shortfalls). Per team, each player's games
+// under Claude's projection, the average and the most he was short (rounded up). Stat switch (`shortStat`),
+// column sort (`shortSort`), 10+ games filter (`short10`) and a search box (filters rows as you type).
+const SHORT_STAT_KEY = 'shortStat';
+const SHORT_SORT_KEY = 'shortSort';
+const SHORT_TEN_KEY = 'short10';
+const SHORT_STATS = [['pts', 'Points'], ['reb', 'Rebounds'], ['ast', 'Assists']];
+const SHORT_SORTS = [['name', 'Player'], ['under', 'Under'], ['avg', 'Avg'], ['max', 'Max']];
+function shortPage() {
+  const rows = data.shortfall ?? [];
+  const stat = readStored(SHORT_STAT_KEY, SHORT_STATS.map(([k]) => k), 'pts');
+  const sort = readStored(SHORT_SORT_KEY, SHORT_SORTS.map(([k]) => k), 'avg');
+  const ten = readStored(SHORT_TEN_KEY, ['all', 'ten'], 'all') === 'ten';
+  const head = bar('How far players fall short', '#/upcoming', 'When a player goes under Claude\'s projection');
+  if (!rows.length) return `${head}<p class="message">These figures appear after the next nightly update.</p>`;
+  const val = (p) => (sort === 'name' ? p.name : sort === 'under' ? p[stat][0] / p.g : sort === 'avg' ? p[stat][1] : p[stat][2]);
+  const order = (a, b) => (sort === 'name' ? a.name.localeCompare(b.name) : val(b) - val(a) || b[stat][2] - a[stat][2] || a.name.localeCompare(b.name));
+  const shown = rows.filter((p) => !ten || p.g >= 10);
+  const teams = data.teams.filter((t) => shown.some((p) => p.team === t.id)).sort((a, b) => a.code.localeCompare(b.code));
+  const name = Object.fromEntries(SHORT_STATS)[stat].toLowerCase();
+  const sections = teams.map((t) => {
+    const group = shown.filter((p) => p.team === t.id).sort(order);
+    const worst = Math.max(0, ...group.map((p) => p[stat][1]));
+    const body = group.map((p) => {
+      const [u, avg, max] = p[stat];
+      return `<tr class="${avg === worst && avg > 0 ? 'worst' : ''}" data-q="${esc(`${p.name} ${t.code}`.toLowerCase())}"><th scope="row">${esc(p.name)}<span class="mins">${p.g} games${p.min ? ` · ~${p.min} min` : ''}</span></th><td>${u}/${p.g}</td><td class="avg">${u ? avg : '—'}</td><td>${u ? max : '—'}</td></tr>`;
+    }).join('');
+    return `<section class="stat short-team" data-team="${esc(t.code.toLowerCase())}"><h3>${pill(t)} <span class="count">${group.length} player${group.length > 1 ? 's' : ''}</span></h3>
+      <div class="table-wrap"><table class="short"><thead><tr>${SHORT_SORTS.map(([k, label]) => `<th scope="col" data-ssort="${k}" aria-sort="${sort === k ? (k === 'name' ? 'ascending' : 'descending') : 'none'}">${label}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div></section>`;
+  }).join('');
+  return `${head}
+    <div class="switch three" role="group" aria-label="Stat">${SHORT_STATS.map(([k, label]) => `<button data-sstat="${k}" aria-pressed="${stat === k}">${label}</button>`).join('')}</div>
+    <div class="short-tools"><input id="short-q" type="search" placeholder="Search player or team" aria-label="Search player or team" autocomplete="off"><button class="chip-btn" data-sten="${ten ? 'all' : 'ten'}" aria-pressed="${ten}">10+ games only</button></div>
+    ${sections}<p class="none short-empty" hidden>No players match.</p>
+    <p class="working">From Claude's pre-game projections this season (players projected 15+ minutes who played; 5+ games), grouped by each player's current team. <b>Under</b> = games he finished below the projection, out of his games. <b>Avg</b> = how far short, on average, in those games; <b>Max</b> = the most he was ever short; both rounded up to a whole number. Tap a heading to sort within each team; each team's biggest average ${name} shortfall is in red. A player with only a few games, or only one or two unders, can show a big figure from a single night. Updated every night.</p>`;
+}
+function filterShort(q) {
+  const t = q.trim().toLowerCase();
+  let any = false;
+  for (const sec of app.querySelectorAll('.short-team')) {
+    let hits = 0;
+    for (const tr of sec.querySelectorAll('tbody tr')) { const ok = !t || tr.dataset.q.includes(t) || sec.dataset.team === t; tr.hidden = !ok; if (ok) hits++; }
+    sec.hidden = !hits;
+    if (hits) any = true;
+  }
+  const empty = app.querySelector('.short-empty');
+  if (empty) empty.hidden = any;
+}
+
 function accuracyPage() {
   const tile = ([name, now, was, d]) => `<div class="tile"><small>${name}</small><b>${now.toFixed(d)}</b><span>was ${was.toFixed(d)} · <em>−${Math.floor((100 * (was - now)) / was)}%</em></span></div>`;
   const top = Math.max(...ACCURACY.seasons.map(([, a, b]) => (a + b) / 2));
@@ -1045,6 +1096,8 @@ function render() {
     html = resultsPage(); title = 'How did the projections go?';
   } else if (parts[0] === 'upcoming') {
     html = upcomingPage(); title = 'Upcoming games';
+  } else if (parts[0] === 'short') {
+    html = shortPage(); title = 'How far players fall short';
   } else if (parts[0] === 'accuracy') {
     html = accuracyPage(); title = 'How accurate is it?';
   } else if (game && parts[2] === 'player' && [game.claude?.home, game.claude?.away].some((x) => x?.players.some((p) => p.id === parts[3]))) {
@@ -1081,6 +1134,12 @@ app.addEventListener('click', (e) => {
   if (groupBtn) { store(GROUP_KEY, groupBtn.dataset.group); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const psortBtn = e.target.closest('[data-plsort]');
   if (psortBtn) { store(PSORT_KEY, psortBtn.dataset.plsort); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  const sstatBtn = e.target.closest('[data-sstat]');
+  if (sstatBtn) { store(SHORT_STAT_KEY, sstatBtn.dataset.sstat); const q = app.querySelector('#short-q')?.value ?? ''; const y = window.scrollY; render(); restoreShort(q); window.scrollTo(0, y); return; }
+  const ssortBtn = e.target.closest('[data-ssort]');
+  if (ssortBtn) { store(SHORT_SORT_KEY, ssortBtn.dataset.ssort); const q = app.querySelector('#short-q')?.value ?? ''; const y = window.scrollY; render(); restoreShort(q); window.scrollTo(0, y); return; }
+  const stenBtn = e.target.closest('[data-sten]');
+  if (stenBtn) { store(SHORT_TEN_KEY, stenBtn.dataset.sten); const q = app.querySelector('#short-q')?.value ?? ''; const y = window.scrollY; render(); restoreShort(q); window.scrollTo(0, y); return; }
   const diffBtn = e.target.closest('[data-diff]');
   if (diffBtn) { store(DIFF_KEY, diffBtn.dataset.diff); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const viewBtn = e.target.closest('[data-view]');
@@ -1096,6 +1155,9 @@ app.addEventListener('click', (e) => {
 });
 
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+// The search box on How far players fall short filters rows as you type (no re-render, so the keyboard stays up).
+app.addEventListener('input', (e) => { if (e.target.id === 'short-q') filterShort(e.target.value); });
+function restoreShort(q) { const box = app.querySelector('#short-q'); if (box && q) { box.value = q; filterShort(q); } }
 // Matchup pages: swipe left for the next upcoming game, right for the previous one.
 // Moving between games replaces the page in history, so Back still returns to the games list.
 const openGame = (g) => { if (g) location.replace(`#/game/${g.id}`); };

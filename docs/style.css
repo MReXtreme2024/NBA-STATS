@@ -586,3 +586,22 @@ ul.sug-why li { margin: 2px 0; }
 .sug-res.no { color: #b91c1c; }
 
 .switch.four button[data-gview="top6"] { grid-column: span 4; }
+
+/* How far players fall short (11 Dec 2026) */
+.short-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 4px; }
+.short-tools input { flex: 1 1 180px; font-size: 16px; padding: 10px 12px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); }
+.chip-btn { font: inherit; font-size: 14px; font-weight: 600; padding: 10px 12px; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; }
+.chip-btn[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.short-team h3 { display: flex; align-items: center; gap: 8px; }
+.short-team h3 .count { font-size: 13px; font-weight: 400; color: var(--muted); }
+table.short { font-size: 14px; }
+table.short th[scope="col"] { font-size: 12px; text-align: right; cursor: pointer; white-space: nowrap; padding: 6px 4px; }
+table.short th[scope="col"]:first-child { text-align: left; padding-left: 10px; }
+table.short th[scope="col"]:last-child, table.short td:last-child { padding-right: 10px; }
+table.short th[aria-sort="descending"]::after { content: " ↓"; }
+table.short th[aria-sort="ascending"]::after { content: " ↑"; }
+table.short th[scope="row"] { text-align: left; font-weight: 600; padding: 6px 4px 6px 10px; white-space: normal; color: var(--text); font-size: 14px; height: auto; }
+table.short th[scope="row"] .mins { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+table.short td { text-align: right; padding: 6px 4px; white-space: nowrap; }
+table.short td.avg { font-weight: 700; }
+table.short tr.worst td.avg { color: #dc2626; }

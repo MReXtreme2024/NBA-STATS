@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { checkAppData, checkGame } from './checks.js';
 import { scoreResults } from './results.js';
 import { playerRatings, lineOf, teamRatings } from './model.js';
-import { learn, updateCalibration } from './calibrate.js';
+import { learn, updateCalibration, shortfalls } from './calibrate.js';
 import { recordSuggestions } from './suggest.js';
 import { LADDER_STATS, MIN_LADDER_MINUTES, SAFETY, ladderPicks } from '../docs/ladders.js';
 
@@ -349,6 +349,8 @@ export function build(now = new Date()) {
     if (!calByDay.has(day)) calByDay.set(day, learn(Object.values(store).filter((e) => e.start.slice(0, 10) < day).flatMap((e) => e.records)));
     return calByDay.get(day);
   };
+  // How far each player falls short of his projection when he goes under (11 Dec 2026, Nate's request).
+  data.shortfall = shortfalls(store, snapshots, data.teams);
   data.suggestRecord = recordSuggestions(path.join(ROOT, 'data', 'suggest', config.season), data, games, now, config.timeZone, calFor);
   const file = path.join(ROOT, 'docs', 'data', 'app-data.json');
   const previous = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;

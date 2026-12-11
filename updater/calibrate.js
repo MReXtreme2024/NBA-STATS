@@ -94,3 +94,43 @@ export function updateCalibration(dataDir, season, games, snapshots, { prior = {
   const records = Object.values(store).flatMap((e) => e.records);
   return { calibration: { ...learn(records), games: Object.keys(store).length }, overRates: overRates(records), added };
 }
+
+// How far each player falls short of Claude's projection when he goes under it (11 Dec 2026, Nate: "Can you
+// break it down per player… sort them into teams… add this to the app"). From the real pre-game projections in
+// the calibration store (players projected 15+ min who played), PTS/REB/AST: [times under, average short
+// rounded up, most short rounded up]; players with 5+ games, under their current team. `min` = average
+// projected minutes (from the saved snapshots).
+export const SHORT_MIN_GAMES = 5;
+export function shortfalls(store, snapshots, teams) {
+  const teamOf = new Map();
+  for (const t of teams) for (const p of t.players ?? []) teamOf.set(p.id, { team: t.id, name: p.name });
+  const snaps = new Map(snapshots.map((s) => [s.id, s]));
+  const by = new Map();
+  for (const [gid, g] of Object.entries(store)) {
+    if (g.source !== 'real') continue;
+    const mins = {};
+    const names = {};
+    for (const t of Object.values(snaps.get(gid)?.teams ?? {})) for (const [id, p] of Object.entries(t.players ?? {})) { mins[id] = p.min; names[id] = p.name; }
+    for (const r of g.records) {
+      if (!['pts', 'reb', 'ast'].includes(r.stat)) continue;
+      const p = by.get(r.id) ?? { id: r.id, name: names[r.id], games: new Set(), mins: [], s: {} };
+      by.set(r.id, p);
+      p.games.add(gid);
+      if (r.stat === 'pts' && mins[r.id] != null) p.mins.push(mins[r.id]);
+      const s = (p.s[r.stat] ??= { u: 0, sum: 0, max: 0 });
+      const d = r.mu - r.x;
+      if (d > 0) { s.u++; s.sum += d; s.max = Math.max(s.max, d); }
+    }
+  }
+  return [...by.values()].filter((p) => p.games.size >= SHORT_MIN_GAMES).map((p) => ({
+    id: p.id,
+    name: teamOf.get(p.id)?.name ?? p.name ?? p.id,
+    team: teamOf.get(p.id)?.team ?? null,
+    g: p.games.size,
+    min: p.mins.length ? Math.round(p.mins.reduce((a, b) => a + b, 0) / p.mins.length) : null,
+    ...Object.fromEntries(['pts', 'reb', 'ast'].map((k) => {
+      const s = p.s[k] ?? { u: 0, sum: 0, max: 0 };
+      return [k, [s.u, s.u ? Math.ceil(s.sum / s.u - 1e-9) : 0, Math.max(0, Math.ceil(s.max - 1e-9))]];
+    })),
+  }));
+}
