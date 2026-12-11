@@ -547,11 +547,11 @@ function changesCard(g, away, home) {
 // Starters / Bench switch (10 Dec 2026, Nate: "get rid of the bench players. They still get projections I just
 // don't want to see them. Maybe have a bench button instead"): the Players view shows one group at a time.
 const GROUP_KEY = 'playerGroup';
-const inGroup = (group) => (p) => (group === 'bench' ? !p.starter : Boolean(p.starter));
+const inGroup = (group) => (p) => (group === 'odds' ? true : Boolean(p.starter));
 function playersView(g, away, home) {
   const c = g.claude;
   const how = readStored(PSORT_KEY, PSORT_VALUES, 'min');
-  const group = readStored(GROUP_KEY, ['starters', 'bench'], 'starters');
+  const group = readStored(GROUP_KEY, ['starters', 'odds'], 'starters');
   const team = (t, side, where, oppT) => {
     const cards = sortPlayers(g, byMinutes(side).filter(inGroup(group)), how, side).map((p) => {
       const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small><b>${whole(p[s])}</b>${safeHtml(p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)])}${safeOddsHtml(g, p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], 'prung')}</span>`;
@@ -561,12 +561,52 @@ function playersView(g, away, home) {
     }).join('');
     return `<section class="team-card"><h3 class="team-head" style="${colours(t)}"><span>${esc(t.name)}</span><small>${where} · ${Math.floor(side.score)}</small></h3>${cards || `<p class="none">No ${group === 'bench' ? 'bench players' : 'starters'} projected 15+ minutes</p>`}</section>`;
   };
-  return `<p class="legend"><span>Big number = projected minutes</span><span>Grey = likely range (1 either side of the projection)</span><span>Off / Def = his offence and defence scores (points per 100 possessions v his team's usual with him on court); plus is good for both</span><span>OPP def 25th = opponent's defence rank for that stat (1st gives up the least, 30th the most)</span><span>15+ · 56% = the ladder rung at or below the projection and Claude's chance he reaches it; under it, Sportsbet's price for that rung (— = not offered)</span></p>
-    <div class="switch" role="group" aria-label="Players shown"><button data-group="starters" aria-pressed="${group === 'starters'}">Starters</button><button data-group="bench" aria-pressed="${group === 'bench'}">Bench</button></div>
-    <div class="switch four psort" role="group" aria-label="Order"><button data-plsort="min" aria-pressed="${how === 'min'}">Minutes</button><button data-plsort="pts" aria-pressed="${how === 'pts'}">PTS %</button><button data-plsort="reb" aria-pressed="${how === 'reb'}">REB %</button><button data-plsort="ast" aria-pressed="${how === 'ast'}">AST %</button><button data-plsort="pts-proj" aria-pressed="${how === 'pts-proj'}">PTS proj</button><button data-plsort="reb-proj" aria-pressed="${how === 'reb-proj'}">REB proj</button><button data-plsort="ast-proj" aria-pressed="${how === 'ast-proj'}">AST proj</button><button data-plsort="off" aria-pressed="${how === 'off'}">Offence</button><button data-plsort="def" aria-pressed="${how === 'def'}">Defence</button><button data-plsort="net" aria-pressed="${how === 'net'}">Net</button></div>
-    ${team(away, c.away, 'away', home)}${team(home, c.home, 'home', away)}
+  return `<p class="legend"><span>Big number = projected minutes</span><span>Red = how far he finishes under Claude\'s projection on average when he goes under; gold = the safe number (projection minus red)</span><span>Off / Def = his offence and defence scores (points per 100 possessions v his team\'s usual with him on court); plus is good for both</span><span>12+ · 88% = Claude\'s chance he reaches the safe number; under it, Sportsbet\'s price for that number (— = not offered)</span></p>
+    <div class="switch" role="group" aria-label="Players shown"><button data-group="starters" aria-pressed="${group === 'starters'}">Starters</button><button data-group="odds" aria-pressed="${group === 'odds'}">Odds</button></div>
+    ${group === 'odds' ? '' : `<div class="switch four psort" role="group" aria-label="Order"><button data-plsort="min" aria-pressed="${how === 'min'}">Minutes</button><button data-plsort="pts" aria-pressed="${how === 'pts'}">PTS %</button><button data-plsort="reb" aria-pressed="${how === 'reb'}">REB %</button><button data-plsort="ast" aria-pressed="${how === 'ast'}">AST %</button><button data-plsort="pts-proj" aria-pressed="${how === 'pts-proj'}">PTS proj</button><button data-plsort="reb-proj" aria-pressed="${how === 'reb-proj'}">REB proj</button><button data-plsort="ast-proj" aria-pressed="${how === 'ast-proj'}">AST proj</button><button data-plsort="off" aria-pressed="${how === 'off'}">Offence</button><button data-plsort="def" aria-pressed="${how === 'def'}">Defence</button><button data-plsort="net" aria-pressed="${how === 'net'}">Net</button></div>`}
+    ${group === 'odds' ? oddsTables(g, away, home) : team(away, c.away, 'away', home) + team(home, c.home, 'home', away)}
     ${g.lineup?.confirmed && Object.keys(g.props ?? {}).length ? '<p class="working">Points, rebounds and assists mix Claude\'s formula with Sportsbet\'s figure for each player (the point its ladder makes 50/50, where it has one): 75% Sportsbet for points and assists, 60% for rebounds. Tested on 320 games this season: misses about 4% smaller for points and 2–3% for rebounds and assists.</p>' : ''}
     <a class="upcoming-link" href="#/accuracy"><span>How accurate is it?</span><span class="gp">›</span></a>`;
+}
+
+
+// Odds page (11 Dec 2026, Nate: "Instead of the bench button I would like an odds button… Table 1: sorts by highest
+// odds in points, rebounds, and assists for both teams. Table 2: … sorts by the highest odds (teams are mixed
+// together and stats are mixed as well)"). Each row is a player's safe number for one stat with Claude's chance of
+// reaching it and Sportsbet's price for that number; "highest odds" = highest Claude %, ties by the bigger safe
+// number, then minutes. Every player projected 15+ minutes (starters and bench) with a shortfall record and a safe
+// number of 1 or more.
+function oddsRows(g, away, home) {
+  const rows = [];
+  for (const [t, side] of [[away, g.claude.away], [home, g.claude.home]]) {
+    for (const p of byMinutes(side)) {
+      for (const stat of ['pts', 'reb', 'ast']) {
+        const x = safeParts(p.id, stat, p[stat]);
+        if (!x || x.safe < 1) continue;
+        const chance = chanceOverLine(p[stat], stat, x.safe - 0.5);
+        if (chance === null) continue;
+        const rung = g.sportsbet?.[p.id]?.[stat]?.find((r) => r.n === x.safe);
+        const got = g.final ? g.final.actual[p.id]?.[LADDER_STATS.indexOf(stat)] : undefined;
+        rows.push({ t, p, stat, safe: x.safe, chance, price: rung?.price ?? null, got });
+      }
+    }
+  }
+  return rows.sort((a, b) => b.chance - a.chance || b.safe - a.safe || b.p.min - a.p.min);
+}
+function oddsTables(g, away, home) {
+  const rows = oddsRows(g, away, home);
+  if (!rows.length) return '<p class="none">No players with a safe number yet (each needs 5+ games of Claude\'s projections).</p>';
+  const sb = Boolean(g.sportsbet);
+  const res = (r) => (!g.final ? '' : r.got === undefined || r.got === null ? '<td class="res">DNP</td>' : `<td class="res">${r.got} ${r.got >= r.safe ? '<b class="ok">✓</b>' : '<b class="no">✗</b>'}</td>`);
+  const head = (withStat) => `<tr><th>Player</th>${withStat ? '<th>Stat</th>' : ''}<th>Safe</th><th>Claude</th>${sb ? '<th>SB</th>' : ''}${g.final ? '<th>Got</th>' : ''}</tr>`;
+  const row = (r, withStat) => `<tr><td class="nm">${pill(r.t)} <a href="#/game/${g.id}/player/${r.p.id}">${esc(r.p.name)}</a>${r.p.starter ? '' : ' <span class="tag">Bench</span>'}</td>${withStat ? `<td>${SHORT[r.stat]}</td>` : ''}<td><span class="safenum">${r.safe}+</span></td><td class="ch">${pct(r.chance)}</td>${sb ? `<td>${r.price ? `$${r.price.toFixed(2)}` : '—'}</td>` : ''}${res(r)}</tr>`;
+  const byStat = ['pts', 'reb', 'ast'].map((stat) => {
+    const list = rows.filter((r) => r.stat === stat);
+    return `<h4 class="odds-h">${LONG[stat]}</h4>${list.length ? `<table class="odds">${head(false)}${list.map((r) => row(r, false)).join('')}</table>` : '<p class="none">None</p>'}`;
+  }).join('');
+  return `<section class="card"><h3 class="card-h">Table 1 · by stat, both teams</h3>${byStat}</section>
+    <section class="card"><h3 class="card-h">Table 2 · everything, highest first</h3><table class="odds">${head(true)}${rows.map((r) => row(r, true)).join('')}</table></section>
+    <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number (— = Sportsbet doesn't offer it). Players projected 15+ minutes, starters and bench; highest Claude % first.</p>`;
 }
 
 
@@ -733,7 +773,7 @@ const byMinutes = (side) => overPlayers(side).sort((x, y) => y.min - x.min || y.
 // Swiping stays within the group the Players view shows (starters or bench), unless he isn't in it.
 const gamePlayers = (g, pid) => {
   const all = [...byMinutes(g.claude.away), ...byMinutes(g.claude.home)];
-  const shown = all.filter(inGroup(readStored(GROUP_KEY, ['starters', 'bench'], 'starters')));
+  const shown = all.filter(inGroup(readStored(GROUP_KEY, ['starters', 'odds'], 'starters')));
   return shown.some((p) => p.id === pid) ? shown : all;
 };
 function neighbourPlayer(g, pid, step) {

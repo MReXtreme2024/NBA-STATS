@@ -612,3 +612,17 @@ table.short tr.worst td.avg { color: #dc2626; }
 .pstat .ok, .pstat .no { font-size: 12px; margin-left: 1px; }
 .pstat b.ok, .prow b.ok { color: #15803d; }
 .pstat b.no, .prow b.no { color: #b91c1c; }
+
+/* Odds page tables (11 Dec 2026) */
+h4.odds-h { margin: 12px 0 4px; font-size: 15px; }
+table.odds { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.odds th, table.odds td { padding: 6px 4px; border-bottom: 1px solid var(--line, #e5e7eb); text-align: right; vertical-align: middle; }
+table.odds th:first-child, table.odds td.nm { text-align: left; }
+table.odds td.nm a { color: inherit; font-weight: 600; }
+table.odds td.ch { font-weight: 700; }
+table.odds .tag { font-size: 11px; color: #6b7280; }
+table.odds td .ok { color: #15803d; } table.odds td .no { color: #b91c1c; }
+table.odds { table-layout: auto; }
+table.odds td.nm { white-space: normal; word-break: break-word; }
+table.odds th, table.odds td { padding: 6px 3px; white-space: nowrap; }
+table.odds td.nm .pill { font-size: 10px; }
