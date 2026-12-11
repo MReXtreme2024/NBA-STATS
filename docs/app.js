@@ -595,12 +595,17 @@ function oddsRows(g, away, home) {
   }
   return rows.sort((a, b) => (b.price ?? 0) - (a.price ?? 0) || b.chance - a.chance || b.safe - a.safe || b.p.min - a.p.min);
 }
+// "Claude" and "SB" headings sort both tables (11 Dec 2026, Nate: "The "Claude" and "SB" should be sort buttons"):
+// SB = biggest Sportsbet price first (ties by Claude %); Claude = highest Claude % first (ties by bigger price).
+const ODDS_SORT_KEY = 'oddsSort';
 function oddsTables(g, away, home) {
+  const by = readStored(ODDS_SORT_KEY, ['sb', 'claude'], 'sb');
   const rows = oddsRows(g, away, home);
+  if (by === 'claude') rows.sort((a, b) => b.chance - a.chance || (b.price ?? 0) - (a.price ?? 0) || b.safe - a.safe || b.p.min - a.p.min);
   if (!rows.length) return '<p class="none">No players with a safe number yet (each needs 5+ games of Claude\'s projections).</p>';
   const sb = Boolean(g.sportsbet);
   const res = (r) => (!g.final ? '' : r.got === undefined || r.got === null ? '<td class="res">DNP</td>' : `<td class="res">${r.got} ${r.got >= r.safe ? '<b class="ok">✓</b>' : '<b class="no">✗</b>'}</td>`);
-  const head = (withStat) => `<tr><th>Player</th>${withStat ? '<th>Stat</th>' : ''}<th>Safe</th><th>Claude</th>${sb ? '<th>SB</th>' : ''}${g.final ? '<th>Got</th>' : ''}</tr>`;
+  const head = (withStat) => `<tr><th>Player</th>${withStat ? '<th>Stat</th>' : ''}<th>Safe</th><th${by === 'claude' ? ' aria-sort="descending"' : ''}><button data-osort="claude">Claude</button></th>${sb ? `<th${by === 'sb' ? ' aria-sort="descending"' : ''}><button data-osort="sb">SB</button></th>` : ''}${g.final ? '<th>Got</th>' : ''}</tr>`;
   const row = (r, withStat) => `<tr><td class="nm">${pill(r.t)} <a href="#/game/${g.id}/player/${r.p.id}">${esc(r.p.name)}</a>${r.p.starter ? '' : ' <span class="tag">Bench</span>'}</td>${withStat ? `<td>${SHORT[r.stat]}</td>` : ''}<td><span class="safenum">${r.safe}+</span></td><td class="ch">${pct(r.chance)}</td>${sb ? `<td>${r.price ? `$${r.price.toFixed(2)}` : '—'}</td>` : ''}${res(r)}</tr>`;
   const byStat = [away, home].flatMap((t) => ['pts', 'reb', 'ast'].map((stat) => {
     const list = rows.filter((r) => r.t === t && r.stat === stat);
@@ -608,7 +613,7 @@ function oddsTables(g, away, home) {
   })).join('');
   return `<section class="card"><h3 class="card-h">Table 1 · by team and stat</h3>${byStat}</section>
     <section class="card"><h3 class="card-h">Table 2 · everything, highest first</h3><table class="odds">${head(true)}${rows.map((r) => row(r, true)).join('')}</table></section>
-    <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number (— = Sportsbet doesn't offer it). Players projected 15+ minutes, starters and bench; biggest Sportsbet price first (ties by Claude %), numbers Sportsbet doesn't offer last.</p>`;
+    <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number (— = Sportsbet doesn't offer it). Players projected 15+ minutes, starters and bench. Tap Claude or SB to sort by Claude's chance or by Sportsbet's price, biggest first (numbers Sportsbet doesn't offer go last when sorting by SB).</p>`;
 }
 
 
@@ -1195,6 +1200,8 @@ app.addEventListener('click', (e) => {
   const gviewBtn = e.target.closest('[data-gview]');
   if (gviewBtn) { store(GAME_VIEW_KEY, gviewBtn.dataset.gview); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const groupBtn = e.target.closest('[data-group]');
+  const oddsBtn = e.target.closest('[data-osort]');
+  if (oddsBtn) { store(ODDS_SORT_KEY, oddsBtn.dataset.osort); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (groupBtn) { store(GROUP_KEY, groupBtn.dataset.group); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const psortBtn = e.target.closest('[data-plsort]');
   if (psortBtn) { store(PSORT_KEY, psortBtn.dataset.plsort); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
