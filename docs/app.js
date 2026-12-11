@@ -598,6 +598,7 @@ function oddsRows(g, away, home) {
 // "Claude" and "SB" headings sort both tables (11 Dec 2026, Nate: "The "Claude" and "SB" should be sort buttons"):
 // SB = biggest Sportsbet price first (ties by Claude %); Claude = highest Claude % first (ties by bigger price).
 const ODDS_SORT_KEY = 'oddsSort';
+const MULTI_MIN = 1.3;
 function oddsTables(g, away, home) {
   const by = readStored(ODDS_SORT_KEY, ['sb', 'claude', 'safe'], 'sb');
   const rows = oddsRows(g, away, home);
@@ -616,7 +617,20 @@ function oddsTables(g, away, home) {
     const list = rows.filter((r) => r.stat === stat);
     return `<section class="card"><h3 class="card-h">Table ${n + 1} · ${LONG[stat]}</h3>${list.length ? `<table class="odds">${head(false)}${list.map((r) => row(r, false)).join('')}</table>` : '<p class="none">None</p>'}</section>`;
   }).join('');
-  return `${tables}
+  // Multi (11 Dec 2026, Nate: "at the bottom of the three tables can you add a multi with all legs paying $1.30 or
+  // more"): every row above whose Sportsbet price is $1.30+ (MULTI_MIN), biggest price first; price = the legs'
+  // prices multiplied, Claude's chance = theirs multiplied (as if independent). On finished games each leg gets
+  // ✓/✗ (didn't play = void, left out) and the multi Won / Lost.
+  const legs = rows.filter((r) => r.price >= MULTI_MIN).sort((a, b) => b.price - a.price || b.chance - a.chance);
+  const live = legs.filter((r) => !g.final || (r.got !== undefined && r.got !== null));
+  const price = live.reduce((x, r) => x * r.price, 1);
+  const chance = live.reduce((x, r) => x * r.chance, 1);
+  const result = !g.final || !live.length ? '' : live.every((r) => r.got >= r.safe) ? ' <b class="ok">✓ Won</b>' : ' <b class="no">✗ Lost</b>';
+  const legRow = (r) => `<tr><td class="nm">${pill(r.t)} <a href="#/game/${g.id}/player/${r.p.id}">${esc(r.p.name)}</a></td><td>${SHORT[r.stat]}</td><td><span class="safenum">${r.safe}+</span></td><td class="ch">${pct(r.chance)}</td><td>$${r.price.toFixed(2)}</td>${res(r)}</tr>`;
+  const multi = `<section class="card"><h3 class="card-h">Multi · legs $${MULTI_MIN.toFixed(2)}+</h3>${!legs.length ? `<p class="none">No leg in this game pays $${MULTI_MIN.toFixed(2)} or more.</p>` : `<table class="odds"><tr><th>Player</th><th>Stat</th><th>Safe</th><th>Claude</th><th>SB</th>${g.final ? '<th>Got</th>' : ''}</tr>${legs.map(legRow).join('')}</table>
+    <p class="multi-sum">${live.length} leg${live.length === 1 ? '' : 's'} · <b>$${price.toFixed(2)}</b> · Claude ${pct(chance)}${result}</p>`}
+    <p class="working">Price = the legs' Sportsbet prices multiplied; Sportsbet's own same game multi price is usually lower. Claude's chance multiplies the legs' chances as if they were separate games; legs in one game tend to miss together, so the real chance is lower (Claude's multi chances ran 6–11 points high when tested on 320 games).</p></section>`;
+  return `${tables}${multi}
     <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number (— = Sportsbet doesn't offer it). Players projected 15+ minutes, starters and bench. Tap Safe, Claude or SB to sort by the safe number, Claude's chance or Sportsbet's price, biggest first (numbers Sportsbet doesn't offer go last when sorting by SB).</p>`;
 }
 
