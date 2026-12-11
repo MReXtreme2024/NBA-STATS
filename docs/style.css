@@ -605,3 +605,10 @@ table.short th[scope="row"] .mins { display: block; font-size: 12px; font-weight
 table.short td { text-align: right; padding: 6px 4px; white-space: nowrap; }
 table.short td.avg { font-weight: 700; }
 table.short tr.worst td.avg { color: #dc2626; }
+
+/* Max miss (red) and safe number (gold) beside each projection (11 Dec 2026) */
+.maxmiss { margin-left: 4px; font-size: 14px; font-weight: 700; color: #dc2626; }
+.safenum { margin-left: 4px; font-size: 14px; font-weight: 800; background: #f5c542; color: #3d2e00; border-radius: 5px; padding: 0 4px; }
+.pstat .ok, .pstat .no { font-size: 12px; margin-left: 1px; }
+.pstat b.ok, .prow b.ok { color: #15803d; }
+.pstat b.no, .prow b.no { color: #b91c1c; }
