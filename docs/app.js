@@ -573,8 +573,10 @@ function playersView(g, away, home) {
 // Odds page (11 Dec 2026, Nate: "Instead of the bench button I would like an odds button… Table 1: sorts by highest
 // odds in points, rebounds, and assists for both teams. Table 2: … sorts by the highest odds (teams are mixed
 // together and stats are mixed as well)"). Each row is a player's safe number for one stat with Claude's chance of
-// reaching it and Sportsbet's price for that number; "highest odds" = highest Claude %, ties by the bigger safe
-// number, then minutes. Every player projected 15+ minutes (starters and bench) with a shortfall record and a safe
+// reaching it and Sportsbet's price for that number; "highest odds" = Sportsbet's biggest price (Nate: "I meant
+// Sportsbet odds"), ties by Claude %; rows Sportsbet doesn't price go last, by Claude %. Table 1 is each team in
+// turn (away then home), Points, Rebounds, Assists within it (Nate: "Team A points then Team A rebounds then Team A
+// assists then the same for Team B"). Every player projected 15+ minutes (starters and bench) with a shortfall record and a safe
 // number of 1 or more.
 function oddsRows(g, away, home) {
   const rows = [];
@@ -591,7 +593,7 @@ function oddsRows(g, away, home) {
       }
     }
   }
-  return rows.sort((a, b) => b.chance - a.chance || b.safe - a.safe || b.p.min - a.p.min);
+  return rows.sort((a, b) => (b.price ?? 0) - (a.price ?? 0) || b.chance - a.chance || b.safe - a.safe || b.p.min - a.p.min);
 }
 function oddsTables(g, away, home) {
   const rows = oddsRows(g, away, home);
@@ -600,13 +602,13 @@ function oddsTables(g, away, home) {
   const res = (r) => (!g.final ? '' : r.got === undefined || r.got === null ? '<td class="res">DNP</td>' : `<td class="res">${r.got} ${r.got >= r.safe ? '<b class="ok">✓</b>' : '<b class="no">✗</b>'}</td>`);
   const head = (withStat) => `<tr><th>Player</th>${withStat ? '<th>Stat</th>' : ''}<th>Safe</th><th>Claude</th>${sb ? '<th>SB</th>' : ''}${g.final ? '<th>Got</th>' : ''}</tr>`;
   const row = (r, withStat) => `<tr><td class="nm">${pill(r.t)} <a href="#/game/${g.id}/player/${r.p.id}">${esc(r.p.name)}</a>${r.p.starter ? '' : ' <span class="tag">Bench</span>'}</td>${withStat ? `<td>${SHORT[r.stat]}</td>` : ''}<td><span class="safenum">${r.safe}+</span></td><td class="ch">${pct(r.chance)}</td>${sb ? `<td>${r.price ? `$${r.price.toFixed(2)}` : '—'}</td>` : ''}${res(r)}</tr>`;
-  const byStat = ['pts', 'reb', 'ast'].map((stat) => {
-    const list = rows.filter((r) => r.stat === stat);
-    return `<h4 class="odds-h">${LONG[stat]}</h4>${list.length ? `<table class="odds">${head(false)}${list.map((r) => row(r, false)).join('')}</table>` : '<p class="none">None</p>'}`;
-  }).join('');
-  return `<section class="card"><h3 class="card-h">Table 1 · by stat, both teams</h3>${byStat}</section>
+  const byStat = [away, home].flatMap((t) => ['pts', 'reb', 'ast'].map((stat) => {
+    const list = rows.filter((r) => r.t === t && r.stat === stat);
+    return `<h4 class="odds-h">${pill(t)} ${esc(t.name)} · ${LONG[stat]}</h4>${list.length ? `<table class="odds">${head(false)}${list.map((r) => row(r, false)).join('')}</table>` : '<p class="none">None</p>'}`;
+  })).join('');
+  return `<section class="card"><h3 class="card-h">Table 1 · by team and stat</h3>${byStat}</section>
     <section class="card"><h3 class="card-h">Table 2 · everything, highest first</h3><table class="odds">${head(true)}${rows.map((r) => row(r, true)).join('')}</table></section>
-    <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number (— = Sportsbet doesn't offer it). Players projected 15+ minutes, starters and bench; highest Claude % first.</p>`;
+    <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number (— = Sportsbet doesn't offer it). Players projected 15+ minutes, starters and bench; biggest Sportsbet price first (ties by Claude %), numbers Sportsbet doesn't offer last.</p>`;
 }
 
 
