@@ -3,6 +3,7 @@
 //
 // Changed 11 Dec 2026 (Nate: "Seeing that you missed 2 11am games can we change confirmed starters to projected
 // starters as well. And can you get these 15 minutes before the first game"): 15 minutes before the day's first
+// Changed the same day (Nate: "Change the expected lineups to an hour before the first game"): LEAD_MS 60 minutes.
 // game, every game's lineup is read from RotoWire, confirmed or expected, and saved to
 // data/lineups/<season>/<gameId>.json; update.js then projects each game with it (starters, RotoWire's Out list)
 // and the app shows its projections. Each game's lineup is taken once (Nate: "You don't need to recheck every
@@ -24,7 +25,7 @@ import { fetchLineups, toLineup } from './rotowire.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const config = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
 export const LINEUP_DIR = path.join(ROOT, 'data', 'lineups', config.season);
-export const LEAD_MS = 15 * 60 * 1000; // every game's lineup 15 minutes before the day's first game (11 Dec 2026)
+export const LEAD_MS = 60 * 60 * 1000; // every game's lineup an hour before the day's first game (15 min on 11 Dec 2026; an hour from 11 Dec, Nate)
 const POLL_MS = 5 * 60 * 1000; // games RotoWire has no lineup for yet: tried again every 5 minutes
 const MAX_RUN_MS = 5 * 3600 * 1000;
 export const RESULT_AFTER_MS = 3 * 3600 * 1000; // a game is usually over 2½ hours after tip-off
@@ -59,7 +60,7 @@ export function lineupState(lineup) {
 // The US (New York) date of a tip-off.
 const usDate = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(iso));
 
-// When lineups are first read: 15 minutes before the first of the day's games (null if none).
+// When lineups are first read: an hour before the first of the day's games (null if none).
 export function firstCheck(games, day) {
   const starts = games.filter((g) => usDate(g.start) === day).map((g) => Date.parse(g.start));
   return starts.length ? Math.min(...starts) - LEAD_MS : null;

@@ -40,7 +40,7 @@ function dateText(ymd) {
 
 // "2026-10-22T23:30Z" -> "Fri 23 Oct · 10:30am" in Melbourne time.
 // Projections show only once RotoWire has both lineups (2 Dec 2026, Nate's request; expected lineups count too
-// since 11 Dec 2026). Every game's lineup is read once, 15 minutes before the day's first game (a game with no
+// since 11 Dec 2026). Every game's lineup is read once, an hour before the day's first game (a game with no
 // lineup on RotoWire yet is tried again every 5 minutes). Games that have started show what was saved before tip-off.
 // g.lineup.confirmed = a lineup is in use; g.lineup.status = { away, home }: 'confirmed' or 'expected'.
 const lineupReady = (g) => Boolean(g.started || g.lineup?.confirmed);
@@ -49,7 +49,7 @@ const nyDate = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Ne
 const checkFrom = (g) => {
   const day = nyDate(g.start);
   const starts = [...(data.upcoming?.earlier ?? []), ...(data.upcoming?.games ?? [])].filter((x) => nyDate(x.start) === day).map((x) => Date.parse(x.start));
-  return clockText(new Date(Math.min(Date.parse(g.start), ...starts) - 15 * 60 * 1000).toISOString());
+  return clockText(new Date(Math.min(Date.parse(g.start), ...starts) - 60 * 60 * 1000).toISOString());
 };
 // "Lineups confirmed" or, while RotoWire still shows a team's lineup as expected, which teams are expected.
 function lineupText(g, away, home) {
@@ -711,7 +711,7 @@ function ladderMatchup(g, away, home) {
   const c = g.claude;
   if (!c) return '<p class="message">Claude\'s projections aren\'t ready for this game yet. They appear after the next nightly update.</p>';
   if (!lineupReady(g)) {
-    return `${teamAveragesBox(away, home)}${teamStatsCard(g, away, home)}<p class="message">Projections for this game appear once RotoWire has both lineups (confirmed or expected). Every game's lineups are read at ${checkFrom(g)} (15 minutes before the day's first game); a game with no lineup on RotoWire then is tried again every 5 minutes. Close and reopen the app after that time to see them.</p>`;
+    return `${teamAveragesBox(away, home)}${teamStatsCard(g, away, home)}<p class="message">Projections for this game appear once RotoWire has both lineups (confirmed or expected). Every game's lineups are read at ${checkFrom(g)} (an hour before the day's first game); a game with no lineup on RotoWire then is tried again every 5 minutes. Close and reopen the app after that time to see them.</p>`;
   }
   const view = readStored(GAME_VIEW_KEY, ['players', 'props', 'gaps', 'mins', 'top6'], 'players');
   const lineupNote = g.lineup?.confirmed ? `<p class="out-line">${lineupText(g, away, home)}</p>` : '';

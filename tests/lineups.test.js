@@ -14,10 +14,10 @@ test('same-day results: 3 hours after tip-off, again every 20 minutes, until 8 h
   assert.deepEqual(resultsDue(games, t0, () => true, {}), []); // all saved
 });
 
-test('lineups are first read 15 minutes before the day\'s first game (11 Dec 2026)', async () => {
+test('lineups are first read an hour before the day\'s first game (11 Dec 2026)', async () => {
   const { firstCheck, LEAD_MS } = await import('../updater/lineups.js');
   const games = [{ start: '2026-12-11T00:00Z' }, { start: '2026-12-11T03:30Z' }, { start: '2026-12-10T03:00Z' }];
-  assert.equal(LEAD_MS, 15 * 60000);
+  assert.equal(LEAD_MS, 60 * 60000);
   assert.equal(firstCheck(games, '2026-12-10'), Date.parse('2026-12-11T00:00Z') - LEAD_MS); // yesterday's game ignored
   assert.equal(firstCheck(games, '2026-12-12'), null);
 });
