@@ -610,12 +610,13 @@ function oddsTables(g, away, home) {
   const res = (r) => (!g.final ? '' : r.got === undefined || r.got === null ? '<td class="res">DNP</td>' : `<td class="res">${r.got} ${r.got >= r.safe ? '<b class="ok">✓</b>' : '<b class="no">✗</b>'}</td>`);
   const head = (withStat) => `<tr><th>Player</th>${withStat ? '<th>Stat</th>' : ''}<th${by === 'safe' ? ' aria-sort="descending"' : ''}><button data-osort="safe">Safe</button></th><th${by === 'claude' ? ' aria-sort="descending"' : ''}><button data-osort="claude">Claude</button></th>${sb ? `<th${by === 'sb' ? ' aria-sort="descending"' : ''}><button data-osort="sb">SB</button></th>` : ''}${g.final ? '<th>Got</th>' : ''}</tr>`;
   const row = (r, withStat) => `<tr><td class="nm">${pill(r.t)} <a href="#/game/${g.id}/player/${r.p.id}">${esc(r.p.name)}</a>${r.p.starter ? '' : ' <span class="tag">Bench</span>'}</td>${withStat ? `<td>${SHORT[r.stat]}</td>` : ''}<td><span class="safenum">${r.safe}+</span></td><td class="ch">${pct(r.chance)}</td>${sb ? `<td>${r.price ? `$${r.price.toFixed(2)}` : '—'}</td>` : ''}${res(r)}</tr>`;
-  const byStat = [away, home].flatMap((t) => ['pts', 'reb', 'ast'].map((stat) => {
-    const list = rows.filter((r) => r.t === t && r.stat === stat);
-    return `<h4 class="odds-h">${pill(t)} ${esc(t.name)} · ${LONG[stat]}</h4>${list.length ? `<table class="odds">${head(false)}${list.map((r) => row(r, false)).join('')}</table>` : '<p class="none">None</p>'}`;
-  })).join('');
-  return `<section class="card"><h3 class="card-h">Table 1 · by team and stat</h3>${byStat}</section>
-    <section class="card"><h3 class="card-h">Table 2 · everything, highest first</h3><table class="odds">${head(true)}${rows.map((r) => row(r, true)).join('')}</table></section>
+  // Three tables (11 Dec 2026, Nate: "Table one: both teams points… Table 2: the same but rebounds… Table 3: the
+  // same but assists"): one per stat, both teams mixed, each sorted by the chosen heading.
+  const tables = ['pts', 'reb', 'ast'].map((stat, n) => {
+    const list = rows.filter((r) => r.stat === stat);
+    return `<section class="card"><h3 class="card-h">Table ${n + 1} · ${LONG[stat]}</h3>${list.length ? `<table class="odds">${head(false)}${list.map((r) => row(r, false)).join('')}</table>` : '<p class="none">None</p>'}</section>`;
+  }).join('');
+  return `${tables}
     <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number (— = Sportsbet doesn't offer it). Players projected 15+ minutes, starters and bench. Tap Safe, Claude or SB to sort by the safe number, Claude's chance or Sportsbet's price, biggest first (numbers Sportsbet doesn't offer go last when sorting by SB).</p>`;
 }
 
