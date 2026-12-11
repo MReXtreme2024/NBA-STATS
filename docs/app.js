@@ -39,11 +39,25 @@ function dateText(ymd) {
 }
 
 // "2026-10-22T23:30Z" -> "Fri 23 Oct · 10:30am" in Melbourne time.
-// Projections show only once RotoWire has confirmed both lineups (2 Dec 2026, Nate's request); they're checked
-// from 30 minutes before tip-off, then every 5 minutes. Games that have started show what was saved before tip-off.
+// Projections show only once RotoWire has both lineups (2 Dec 2026, Nate's request; expected lineups count too
+// since 11 Dec 2026). Every game's lineup is read once, 15 minutes before the day's first game (a game with no
+// lineup on RotoWire yet is tried again every 5 minutes). Games that have started show what was saved before tip-off.
+// g.lineup.confirmed = a lineup is in use; g.lineup.status = { away, home }: 'confirmed' or 'expected'.
 const lineupReady = (g) => Boolean(g.started || g.lineup?.confirmed);
 const clockText = (iso) => startText(iso).split(' · ')[1];
-const checkFrom = (g) => clockText(new Date(Date.parse(g.start) - 30 * 60 * 1000).toISOString());
+const nyDate = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(iso));
+const checkFrom = (g) => {
+  const day = nyDate(g.start);
+  const starts = [...(data.upcoming?.earlier ?? []), ...(data.upcoming?.games ?? [])].filter((x) => nyDate(x.start) === day).map((x) => Date.parse(x.start));
+  return clockText(new Date(Math.min(Date.parse(g.start), ...starts) - 15 * 60 * 1000).toISOString());
+};
+// "Lineups confirmed" or, while RotoWire still shows a team's lineup as expected, which teams are expected.
+function lineupText(g, away, home) {
+  const st = g.lineup?.status;
+  const exp = !st ? [] : [[away, st.away], [home, st.home]].filter(([, s]) => s === 'expected').map(([t]) => t.code);
+  if (!exp.length) return `<b>Lineups confirmed</b> (RotoWire, ${clockText(g.lineup.at)}). Projections use the confirmed starters and who's out.`;
+  return `<b>Expected lineup${exp.length > 1 ? 's' : ''}: ${exp.map(esc).join(' and ')}</b> (RotoWire, ${clockText(g.lineup.at)}; ${exp.length > 1 ? 'not confirmed at the time' : 'the other team was confirmed'}). Projections use RotoWire's expected starters and who's out.`;
+}
 
 function startText(iso) {
   const p = Object.fromEntries(
@@ -544,7 +558,7 @@ function propsView(g, away, home) {
   const money = `${pl >= 0 ? '+' : '−'}$${Math.abs(pl).toFixed(2)}`;
   const record = rec?.picks ? `<section class="stat sug-rec"><h3>Record so far</h3><p>Won <b>${rec.won} of ${rec.picks}</b> (${pct(rec.won / rec.picks)}) where Claude said ${pct(rec.said / rec.picks)} on average. $1 on each: <b>${money}</b> (${pl >= 0 ? '+' : '−'}${Math.abs(Math.round((100 * pl) / rec.picks))}%).</p></section>` : '';
   const picks = g.suggest;
-  if (!picks) return `${record}<p class="message">Suggestions appear once the lineups are confirmed and Sportsbet's lines are in.</p>`;
+  if (!picks) return `${record}<p class="message">Suggestions appear once RotoWire's lineups are in and Sportsbet's lines are in.</p>`;
   if (!picks.length) return `${record}<p class="message">No Sportsbet bet in this game reaches Claude's bar (60%+ and worth at least the price), so no suggestions.</p>`;
   const team = (id) => (id === home.id ? home : away);
   const cards = picks.map((pk) => {
@@ -679,10 +693,10 @@ function ladderMatchup(g, away, home) {
   const c = g.claude;
   if (!c) return '<p class="message">Claude\'s projections aren\'t ready for this game yet. They appear after the next nightly update.</p>';
   if (!lineupReady(g)) {
-    return `${teamAveragesBox(away, home)}${teamStatsCard(g, away, home)}<p class="message">Projections for this game appear once both lineups are confirmed. RotoWire's lineups are checked from ${checkFrom(g)} (30 minutes before tip-off), then every 5 minutes until both teams are confirmed. Then the projections are worked out again with the confirmed starters and who's out. Close and reopen the app after that time to see them.</p>`;
+    return `${teamAveragesBox(away, home)}${teamStatsCard(g, away, home)}<p class="message">Projections for this game appear once RotoWire has both lineups (confirmed or expected). Every game's lineups are read at ${checkFrom(g)} (15 minutes before the day's first game); a game with no lineup on RotoWire then is tried again every 5 minutes. Close and reopen the app after that time to see them.</p>`;
   }
   const view = readStored(GAME_VIEW_KEY, ['players', 'props', 'gaps', 'mins', 'top6'], 'players');
-  const lineupNote = g.lineup?.confirmed ? `<p class="out-line"><b>Lineups confirmed</b> (RotoWire, ${clockText(g.lineup.at)}). Projections use the confirmed starters and who's out.</p>` : '';
+  const lineupNote = g.lineup?.confirmed ? `<p class="out-line">${lineupText(g, away, home)}</p>` : '';
   const startedNote = !g.started ? '' : g.final
     ? `<p class="out-line"><b>Final: ${esc(away.code)} ${g.final.score[g.awayId]} – ${esc(home.code)} ${g.final.score[g.homeId]}.</b> Figures are from Claude's projection before tip-off: ✓ = he went over it, ✗ = he didn't.</p>`
     : '<p class="out-line"><b>This game has started.</b> Figures are from Claude\'s projection before tip-off; each is ticked or crossed once the result is in (after the next update).</p>';
@@ -783,7 +797,7 @@ const centsText = (dc) => `${dc > 0 ? '+' : dc < 0 ? '−' : ''}${(Math.abs(dc) 
 // projection), biggest first; the team's biggest in red (ties all red).
 function gapsView(g, away, home) {
   const c = g.claude;
-  if (!g.sportsbet || !Object.keys(g.sportsbet).length) return '<p class="message">This appears once Sportsbet\'s ladders are in (when the lineups are confirmed).</p>';
+  if (!g.sportsbet || !Object.keys(g.sportsbet).length) return '<p class="message">This appears once Sportsbet\'s ladders are in (when RotoWire\'s lineups are in).</p>';
   const team = (t, side) => {
     const blocks = SHOWN_STATS.map((s) => {
       const list = byMinutes(side).map((p) => {
@@ -863,7 +877,7 @@ function gamePlayerPage(g, p) {
   else if (n > 0) why.push(`Based on his own recent games (he missed the team's last ${n === 1 ? 'game' : `${n} games`}).`);
   else why.push(`Based on his recent games for ${esc(t.name)}.`);
   why.push(`Recent games count most, but older ones still count (each game back counts ${MODEL.minutesRecency} of the one after it).`);
-  if (p.role === 'confirmed') why.push('Confirmed starter, so he gets a starter\'s share. The other players\' minutes are scaled so the team adds up to 240.');
+  if (p.role === 'confirmed') why.push('Starter in RotoWire\'s lineup, so he gets a starter\'s share. The other players\' minutes are scaled so the team adds up to 240.');
   else if (p.starter) why.push('Expected starter, from his recent games. The team\'s minutes are scaled to add up to 240.');
   else why.push('Coming off the bench, so his minutes come mostly from his bench games. The team\'s minutes are scaled to add up to 240.');
   if (p.status) why.push(`Listed ${esc(p.status === 'Day-To-Day' ? 'game-time decision' : p.status)} on the injury report.`);

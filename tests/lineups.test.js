@@ -13,3 +13,21 @@ test('same-day results: 3 hours after tip-off, again every 20 minutes, until 8 h
   assert.deepEqual(resultsDue(games, t0 + 8 * 3600000, saved, {}), []); // given up
   assert.deepEqual(resultsDue(games, t0, () => true, {}), []); // all saved
 });
+
+test('lineups are first read 15 minutes before the day\'s first game (11 Dec 2026)', async () => {
+  const { firstCheck, LEAD_MS } = await import('../updater/lineups.js');
+  const games = [{ start: '2026-12-11T00:00Z' }, { start: '2026-12-11T03:30Z' }, { start: '2026-12-10T03:00Z' }];
+  assert.equal(LEAD_MS, 15 * 60000);
+  assert.equal(firstCheck(games, '2026-12-10'), Date.parse('2026-12-11T00:00Z') - LEAD_MS); // yesterday's game ignored
+  assert.equal(firstCheck(games, '2026-12-12'), null);
+});
+
+test('expected lineups count (11 Dec 2026)', async () => {
+  const { lineupState } = await import('../updater/lineups.js');
+  const a = { at: 'x', away: { status: 'expected', starters: [1, 2], out: [3] }, home: { status: 'confirmed', starters: [4], out: [] } };
+  assert.deepEqual(lineupState(a).status, { away: 'expected', home: 'confirmed' });
+  assert.equal(lineupState(a).allConfirmed, false);
+  // Files saved before 11 Dec 2026: always confirmed.
+  assert.equal(lineupState({ confirmed: true, confirmedAt: 't', away: {}, home: {} }).allConfirmed, true);
+  assert.equal(lineupState(null), null);
+});

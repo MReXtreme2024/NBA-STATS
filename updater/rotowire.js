@@ -1,6 +1,6 @@
 // RotoWire's NBA lineups page: each game's starting five, whether the lineup is confirmed, and who may not
 // play (Out / Doubtful / Questionable). Added 2 Dec 2026 at Nate's request ("Can you use rotowire"), so
-// projections wait for confirmed lineups. RotoWire's robots.txt allows this page; it is read at most every
+// projections wait for a lineup (confirmed, or since 11 Dec 2026 expected). RotoWire's robots.txt allows this page; it is read at most every
 // two minutes, only around tip-off. ESPN stays the source for everything else.
 
 const URL = 'https://www.rotowire.com/basketball/nba-lineups.php';
@@ -12,6 +12,8 @@ const decode = (s) => s.replace(/&amp;/g, '&').replace(/&#039;|&apos;/g, "'").re
 // One team's list: { confirmed, starters: [name], mayNotPlay: [{ name, status, unlikely }] }
 function parseList(html) {
   const confirmed = /lineup__status is-confirmed/.test(html);
+  // RotoWire's "Expected Lineup" (11 Dec 2026, Nate: "change confirmed starters to projected starters as well").
+  const expected = /lineup__status is-expected/.test(html);
   const cut = html.indexOf('MAY NOT PLAY');
   const players = (part) => [...part.matchAll(/<li class="lineup__player([^"]*)"[^>]*>([\s\S]*?)<\/li>/g)].map(([, cls, body]) => ({
     name: decode(body.match(/<a title="([^"]+)"/)?.[1] ?? ''),
@@ -20,6 +22,7 @@ function parseList(html) {
   })).filter((p) => p.name);
   return {
     confirmed,
+    expected,
     starters: players(cut < 0 ? html : html.slice(0, cut)).map((p) => p.name),
     mayNotPlay: cut < 0 ? [] : players(html.slice(cut)),
   };

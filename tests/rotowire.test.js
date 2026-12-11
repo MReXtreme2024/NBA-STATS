@@ -16,6 +16,8 @@ test('parseLineups: teams, confirmed or expected, starters and who may not play'
   assert.equal(g.home, 'CLE');
   assert.equal(g.away.confirmed, true);
   assert.equal(g.homeList.confirmed, false);
+  assert.equal(g.homeList.expected, true);
+  assert.equal(g.away.expected, false);
   assert.deepEqual(g.away.starters, ['Tyrese Haliburton', 'Andrew Nembhard', 'Aaron Nesmith', 'Pascal Siakam', 'Ivica Zubac']);
   assert.deepEqual(g.homeList.mayNotPlay.map((p) => [p.name, p.status, p.unlikely]), [['James Harden', 'Out', true], ['Dean Wade', 'Ques', false]]);
 });

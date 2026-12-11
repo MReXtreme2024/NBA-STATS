@@ -12,7 +12,7 @@ import { checkGame } from './checks.js';
 import { build, buildAppData, loadGames } from './build.js';
 import { MODEL, blendMarket, projectGame } from './model.js';
 import { loadPriors } from './priors.js';
-import { readLineup } from './lineups.js';
+import { readLineup, lineupState } from './lineups.js';
 import { snapshot } from './results.js';
 import { fetchEventProps, findEvent, hasKey, listEvents, marketMedians, sportsbetLadders, summarise, summariseLadders } from './odds.js';
 
@@ -116,11 +116,13 @@ async function main() {
   for (const g of upcoming) {
     const extras = gameExtras(await getSummary(g.id));
     gameExtrasById.set(g.id, extras);
-    // A lineup confirmed on RotoWire before tip-off (updater/lineups.js) replaces the injury report.
+    // A lineup from RotoWire before tip-off (updater/lineups.js; confirmed, or since 11 Dec 2026 expected)
+    // replaces the injury report. g.lineup.confirmed = a lineup is in use; status says which kind each team's is.
     const lineup = readLineup(g.id);
-    if (lineup?.confirmed) extras.lineups = { [g.homeId]: lineup.home, [g.awayId]: lineup.away };
+    const state = lineupState(lineup);
+    if (state) extras.lineups = { [g.homeId]: lineup.home, [g.awayId]: lineup.away };
     g.claude = projectGame(allGames, g, { extras, prior, rosters, positions });
-    g.lineup = lineup?.confirmed ? { confirmed: true, at: lineup.confirmedAt } : { confirmed: false };
+    g.lineup = state ? { confirmed: true, at: state.at, changedAt: state.changedAt, status: state.status } : { confirmed: false };
   }
 
   // Bookmakers' player lines (7 Dec 2026): fetched once per game, after its lineup is confirmed (The Odds API,
@@ -129,7 +131,11 @@ async function main() {
   for (const g of upcoming) {
     const file = path.join(DATA_DIR, 'odds', config.season, `${g.id}.json`);
     const saved = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
-    const fresh = saved && (!g.lineup.confirmed || saved.at >= (g.lineup.at ?? ''));
+    // Fetched again only when the lineup's players change (not when it just goes from expected to confirmed),
+    // or when Sportsbet had no player lines yet (games read early, 11 Dec 2026), at most every 30 minutes.
+    const empty = saved && !Object.keys(saved.props ?? {}).length && !Object.keys(saved.sportsbet ?? {}).length;
+    const fresh = saved && (!g.lineup.confirmed || saved.at >= (g.lineup.changedAt ?? g.lineup.at ?? ''))
+      && !(empty && Date.now() - Date.parse(saved.at) > 30 * 60 * 1000);
     const useSaved = () => { if (saved) { g.props = saved.props; g.market = saved.market; if (saved.sportsbet) g.sportsbet = saved.sportsbet; if (saved.source) g.oddsSource = saved.source; } };
     if (fresh || !g.lineup.confirmed || !hasKey()) { useSaved(); continue; }
     try {
