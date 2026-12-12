@@ -610,7 +610,9 @@ function sortOdds(rows, by) {
 }
 function oddsTables(g, away, home) {
   const by = readStored(ODDS_SORT_KEY, ['sb', 'claude', 'safe'], 'sb');
-  const rows = sortOdds(oddsRows(g, away, home), by);
+  // Rows Sportsbet doesn't price are left off once the game has Sportsbet lines (12 Dec 2026, Nate: "I thought we
+  // removed the no odds").
+  const rows = sortOdds(oddsRows(g, away, home), by).filter((r) => r.price || !g.sportsbet);
   if (!rows.length) return '<p class="none">No players with a safe number yet (each needs 5+ games of Claude\'s projections).</p>';
   const sb = Boolean(g.sportsbet);
   const res = (r) => (!g.final ? '' : r.got === undefined || r.got === null ? '<td class="res">DNP</td>' : `<td class="res">${r.got} ${r.got >= r.safe ? '<b class="ok">✓</b>' : '<b class="no">✗</b>'}</td>`);
@@ -636,7 +638,7 @@ function oddsTables(g, away, home) {
     <p class="multi-sum">${live.length} leg${live.length === 1 ? '' : 's'} · <b>$${price.toFixed(2)}</b> · Claude ${pct(chance)}${result}</p>`}
     <p class="working">Price = the legs' Sportsbet prices multiplied; Sportsbet's own same game multi price is usually lower. Claude's chance multiplies the legs' chances as if they were separate games; legs in one game tend to miss together, so the real chance is lower (Claude's multi chances ran 6–11 points high when tested on 320 games).</p></section>`;
   return `${tables}${multi}
-    <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number (— = Sportsbet doesn't offer it). Players projected 15+ minutes, starters and bench. Tap Safe, Claude or SB to sort by the safe number, Claude's chance or Sportsbet's price, biggest first (numbers Sportsbet doesn't offer go last when sorting by SB).</p>`;
+    <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number; numbers Sportsbet doesn't offer are left off. Players projected 15+ minutes, starters and bench. Tap Safe, Claude or SB to sort by the safe number, Claude's chance or Sportsbet's price, biggest first.</p>`;
 }
 
 
