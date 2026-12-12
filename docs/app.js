@@ -311,7 +311,7 @@ function upcomingPage() {
     if (!days.has(day)) days.set(day, []);
     days.get(day).unshift(g); // within a day, earliest tip-off first
   }
-  const earlier = [...days].map(([day, list]) => `<h3 class="day">${esc(day)}</h3><ul class="games-list">${list.map((g) => {
+  const earlier = [...days].map(([day, list]) => `<h3 class="day">${esc(day)}</h3>${dayLink(dayKey(list[0].start), dayGames(dayKey(list[0].start)).length)}<ul class="games-list">${list.map((g) => {
     const away = teamById(g.awayId);
     const home = teamById(g.homeId);
     const status = g.final ? `<span class="proj-score">Final ${g.final.score[g.awayId]} – ${g.final.score[g.homeId]}</span>` : '<span class="proj-score">Started</span>';
@@ -320,7 +320,7 @@ function upcomingPage() {
       <span class="when">${status}${startText(g.start)}</span></a></li>`;
   }).join('')}</ul>`).join('');
   const earlierList = earlier ? `<h2 class="group">Earlier games <small>pre-game projections${data.upcoming.earlier.some((g) => g.final) ? ', checked' : ''}</small></h2>${earlier}` : '';
-  const body = !games.length && !earlier ? null : view === 'diffs' ? differences(games) : `${games.length ? `<ul class="games-list">${rows}</ul>` : ''}${earlierList}`;
+  const body = !games.length && !earlier ? null : view === 'diffs' ? differences(games) : `${games.length ? `${dayLink(dayKey(games[0].start), dayGames(dayKey(games[0].start)).length)}<ul class="games-list">${rows}</ul>` : ''}${earlierList}`;
   const shown = body !== null
     ? body
     : '<p class="message">No upcoming games right now. The list refreshes with each nightly update.</p>';
@@ -599,13 +599,16 @@ function oddsRows(g, away, home) {
 // SB = biggest Sportsbet price first (ties by Claude %); Claude = highest Claude % first (ties by bigger price).
 const ODDS_SORT_KEY = 'oddsSort';
 const MULTI_MIN = 1.3;
-function oddsTables(g, away, home) {
-  const by = readStored(ODDS_SORT_KEY, ['sb', 'claude', 'safe'], 'sb');
-  const rows = oddsRows(g, away, home);
-  // Safe (11 Dec 2026, Nate: "The safe button should also sort by highest to lowest"): biggest safe number first,
-  // ties by Claude %, then bigger price.
+// Safe (11 Dec 2026, Nate: "The safe button should also sort by highest to lowest"): biggest safe number first,
+// ties by Claude %, then bigger price. oddsRows already sorts by SB.
+function sortOdds(rows, by) {
   if (by === 'safe') rows.sort((a, b) => b.safe - a.safe || b.chance - a.chance || (b.price ?? 0) - (a.price ?? 0) || b.p.min - a.p.min);
   if (by === 'claude') rows.sort((a, b) => b.chance - a.chance || (b.price ?? 0) - (a.price ?? 0) || b.safe - a.safe || b.p.min - a.p.min);
+  return rows;
+}
+function oddsTables(g, away, home) {
+  const by = readStored(ODDS_SORT_KEY, ['sb', 'claude', 'safe'], 'sb');
+  const rows = sortOdds(oddsRows(g, away, home), by);
   if (!rows.length) return '<p class="none">No players with a safe number yet (each needs 5+ games of Claude\'s projections).</p>';
   const sb = Boolean(g.sportsbet);
   const res = (r) => (!g.final ? '' : r.got === undefined || r.got === null ? '<td class="res">DNP</td>' : `<td class="res">${r.got} ${r.got >= r.safe ? '<b class="ok">✓</b>' : '<b class="no">✗</b>'}</td>`);
@@ -634,6 +637,40 @@ function oddsTables(g, away, home) {
     <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number (— = Sportsbet doesn't offer it). Players projected 15+ minutes, starters and bench. Tap Safe, Claude or SB to sort by the safe number, Claude's chance or Sportsbet's price, biggest first (numbers Sportsbet doesn't offer go last when sorting by SB).</p>`;
 }
 
+
+// Daily table (12 Dec 2026, Nate: "Every game for every day on one sortable table… I can sort through the highest
+// points, rebounds, and assists for that day. Same sort buttons as the individual games"): the Odds page's three
+// tables (Points, Rebounds, Assists) with every game of one Melbourne day mixed together, sorted by the same
+// Safe / Claude / SB headings (same remembered choice). Games without projections yet (lineup not in) are left out.
+const dayKey = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
+const dayGames = (key) => todaysGames().filter((g) => dayKey(g.start) === key).sort((a, b) => a.start.localeCompare(b.start));
+const dayLink = (key, n) => `<a class="upcoming-link day-link" href="#/day/${key}"><span>Daily table</span><span class="gp">${n} game${n === 1 ? '' : 's'} · points, rebounds, assists ›</span></a>`;
+function dayPage(key) {
+  const games = dayGames(key);
+  const dayName = games.length ? new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(games[0].start)) : key;
+  const ready = games.filter((g) => g && !g.split && g.claude && lineupReady(g));
+  const by = readStored(ODDS_SORT_KEY, ['sb', 'claude', 'safe'], 'sb');
+  const rows = sortOdds(ready.flatMap((g) => {
+    const away = teamById(g.awayId);
+    const home = teamById(g.homeId);
+    return oddsRows(g, away, home).map((r) => ({ ...r, g, opp: r.t === away ? home : away, home: r.t === home }));
+  }), by);
+  const waiting = games.length - ready.length;
+  const note = waiting ? `<p class="working">${waiting} game${waiting === 1 ? '' : 's'} not in the table yet (projections show once the lineup is in).</p>` : '';
+  if (!rows.length) return `${bar(`Daily table · ${dayName}`, '#/upcoming')}<p class="message">No players with a safe number for this day yet.</p>${note}`;
+  const sb = ready.some((g) => g.sportsbet);
+  const fin = ready.some((g) => g.final);
+  const res = (r) => (!fin ? '' : !r.g.final ? '<td class="res"></td>' : r.got === undefined || r.got === null ? '<td class="res">DNP</td>' : `<td class="res">${r.got} ${r.got >= r.safe ? '<b class="ok">✓</b>' : '<b class="no">✗</b>'}</td>`);
+  const th = (k, label) => `<th${by === k ? ' aria-sort="descending"' : ''}><button data-osort="${k}">${label}</button></th>`;
+  const head = `<tr><th>Player</th>${th('safe', 'Safe')}${th('claude', 'Claude')}${sb ? th('sb', 'SB') : ''}${fin ? '<th>Got</th>' : ''}</tr>`;
+  const row = (r) => `<tr><td class="nm"><a href="#/game/${r.g.id}/player/${r.p.id}">${esc(r.p.name)}</a><small class="vs">${pill(r.t)} ${r.home ? 'v' : '@'} ${esc(r.opp.code)}${r.p.starter ? '' : ' · Bench'}</small></td><td><span class="safenum">${r.safe}+</span></td><td class="ch">${pct(r.chance)}</td>${sb ? `<td>${r.price ? `$${r.price.toFixed(2)}` : r.g.sportsbet ? '—' : ''}</td>` : ''}${res(r)}</tr>`;
+  const tables = ['pts', 'reb', 'ast'].map((stat, n) => {
+    const list = rows.filter((r) => r.stat === stat);
+    return `<section class="card"><h3 class="card-h">Table ${n + 1} · ${LONG[stat]}</h3>${list.length ? `<table class="odds">${head}${list.map(row).join('')}</table>` : '<p class="none">None</p>'}</section>`;
+  }).join('');
+  return `${bar(`Daily table · ${dayName}`, '#/upcoming')}<p class="working">${ready.length} game${ready.length === 1 ? '' : 's'}: ${ready.map((g) => `${esc(teamById(g.awayId).code)} @ ${esc(teamById(g.homeId).code)}`).join(', ')}</p>${note}${tables}
+    <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number (— = Sportsbet doesn't offer it). Players projected 15+ minutes, starters and bench, from every game of the day. Tap Safe, Claude or SB to sort, biggest first. Tap a name for his player page.</p>`;
+}
 
 const GAME_VIEW_KEY = 'gameView';
 // Suggested props (10 Dec 2026, Nate: "a button where you suggest the best player props for the game with a brief
@@ -1168,6 +1205,19 @@ function render() {
     gameFiles.delete(game.id); // try again next time
     document.title = 'NBA Team Stats';
     app.innerHTML = html;
+    return;
+  }
+  if (parts[0] === 'day') { // the daily table: open every earlier game file of that day first
+    const need = dayGames(parts[1] || '').filter((g) => g.split && !gameFiles.has(g.id));
+    if (need.length) {
+      app.innerHTML = `${bar('Loading…', '#/upcoming')}<p class="message">Loading the day's games…</p>`;
+      const hash = location.hash;
+      Promise.all(need.map((g) => loadGame(g.id))).then(() => { if (location.hash === hash) render(); });
+      return;
+    }
+    document.title = 'Daily table';
+    app.innerHTML = dayPage(parts[1] || '');
+    for (const g of dayGames(parts[1] || '')) if (g.split) gameFiles.delete(g.id); // a file that failed: try again next time
     return;
   }
   const needLogs = game ? [game.awayId, game.homeId].filter((id) => !logFiles.has(id)) : [];

@@ -629,3 +629,6 @@ table.odds td.nm .pill { font-size: 10px; }
 table.odds th button { min-height: 32px; padding: 0 2px; font-weight: 600; }
 table.odds th[aria-sort="descending"] button::after { content: " ↓"; }
 p.multi-sum { margin: 10px 0 4px; font-size: 15px; }
+table.odds small.vs { display: block; font-size: 11px; color: var(--muted); margin-top: 3px; white-space: nowrap; }
+table.odds small.vs .pill { font-size: 9px; padding: 1px 4px; }
+.day-link { margin: 0 0 8px; }
