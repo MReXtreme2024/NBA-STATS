@@ -5,6 +5,7 @@
 // roster sizes outside 13–19 (15 standard + 3 two-way, plus hardship signings), arrivals with no game for their new team yet (Claude's formula only projects players
 // who have played for the team), and whether the saved rosters are out of date (then an update run refreshes them).
 // Read-only: changes nothing. Run with: node updater/roster-check.js
+import { MODEL } from '../docs/claude.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -54,20 +55,21 @@ for (const [id, tid] of Object.entries(savedTeam)) if (!where[id]) departures.pu
 const stale = Object.keys(live).some((tid) => [...(saved[tid] ?? [])].sort().join() !== [...live[tid]].sort().join());
 const appStale = Object.keys(live).some((tid) => [...(appRoster[tid] ?? [])].sort().join() !== [...live[tid]].sort().join());
 
-// Players on a roster with no game for that team yet: Claude's formula leaves them out until they play for it.
+// Players new to a team: Claude's formula leaves them out until they have MODEL.tradedMinGames (3) games for it.
 const noGames = [];
 for (const [tid, ids] of Object.entries(live)) {
   for (const id of ids) {
-    if (playedFor(tid, id)) continue;
+    const gp = app.teams.find((t) => t.id === tid)?.players?.find((p) => p.id === id)?.gp ?? 0;
+    if (gp >= (MODEL.tradedMinGames ?? 1)) continue;
     const before = app.teams.find((t) => t.id !== tid && (t.players ?? []).some((p) => p.id === id && p.gp > 0));
-    if (before) noGames.push(`${nameOf(id)} (${code(tid)}, played for ${before.code} this season)`);
+    if (before) noGames.push(`${nameOf(id)} (${code(tid)}, ${gp} of ${MODEL.tradedMinGames} games; played for ${before.code} this season)`);
   }
 }
 
 console.log(`Roster check ${new Date().toISOString().slice(0, 16)}Z: ${teams.length} teams, ${Object.values(live).flat().length} players on ESPN's rosters.`);
 console.log(stale ? 'Saved rosters (data/rosters.json) differ from ESPN now: an update run will refresh them.' : 'Saved rosters match ESPN.');
 console.log(appStale ? 'The live app\'s rosters differ from ESPN now.' : 'The live app\'s rosters match ESPN.');
-for (const [title, list] of [['Moved since the last update', moves], ['Joined', arrivals], ['Left', departures], ['On a new team, no game for it yet (not projected for it until he plays)', noGames]]) {
+for (const [title, list] of [['Moved since the last update', moves], ['Joined', arrivals], ['Left', departures], ['New to his team, not projected until he has 3 games for it', noGames]]) {
   if (list.length) console.log(`${title}:\n  ${list.join('\n  ')}`);
 }
 if (lines.length) console.log(lines.join('\n'));
