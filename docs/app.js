@@ -600,8 +600,10 @@ function oddsRows(g, away, home) {
 const ODDS_SORT_KEY = 'oddsSort';
 const MULTI_MIN = 1.3;
 // Safe (11 Dec 2026, Nate: "The safe button should also sort by highest to lowest"): biggest safe number first,
-// ties by Claude %, then bigger price. oddsRows already sorts by SB.
+// ties by Claude %, then bigger price. SB: biggest Sportsbet price first, ties by Claude % (needed again for the
+// daily table, where several games' rows are joined together).
 function sortOdds(rows, by) {
+  if (by === 'sb') rows.sort((a, b) => (b.price ?? 0) - (a.price ?? 0) || b.chance - a.chance || b.safe - a.safe || b.p.min - a.p.min);
   if (by === 'safe') rows.sort((a, b) => b.safe - a.safe || b.chance - a.chance || (b.price ?? 0) - (a.price ?? 0) || b.p.min - a.p.min);
   if (by === 'claude') rows.sort((a, b) => b.chance - a.chance || (b.price ?? 0) - (a.price ?? 0) || b.safe - a.safe || b.p.min - a.p.min);
   return rows;
