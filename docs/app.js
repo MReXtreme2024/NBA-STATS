@@ -656,7 +656,9 @@ function dayPage(key) {
     const away = teamById(g.awayId);
     const home = teamById(g.homeId);
     return oddsRows(g, away, home).map((r) => ({ ...r, g, opp: r.t === away ? home : away, home: r.t === home }));
-  }), by);
+  }), by).filter((r) => r.price || !ready.some((g) => g.sportsbet));
+  // Rows Sportsbet doesn't price are left off (12 Dec 2026, Nate: "if there is no SB odds please remove them…
+  // it's just a waste of space"); only when no game of the day has Sportsbet lines yet are all rows shown.
   const waiting = games.length - ready.length;
   const note = waiting ? `<p class="working">${waiting} game${waiting === 1 ? '' : 's'} not in the table yet (projections show once the lineup is in).</p>` : '';
   if (!rows.length) return `${bar(`Daily table · ${dayName}`, '#/upcoming')}<p class="message">No players with a safe number for this day yet.</p>${note}`;
@@ -665,13 +667,13 @@ function dayPage(key) {
   const res = (r) => (!fin ? '' : !r.g.final ? '<td class="res"></td>' : r.got === undefined || r.got === null ? '<td class="res">DNP</td>' : `<td class="res">${r.got} ${r.got >= r.safe ? '<b class="ok">✓</b>' : '<b class="no">✗</b>'}</td>`);
   const th = (k, label) => `<th${by === k ? ' aria-sort="descending"' : ''}><button data-osort="${k}">${label}</button></th>`;
   const head = `<tr><th>Player</th>${th('safe', 'Safe')}${th('claude', 'Claude')}${sb ? th('sb', 'SB') : ''}${fin ? '<th>Got</th>' : ''}</tr>`;
-  const row = (r) => `<tr><td class="nm"><a href="#/game/${r.g.id}/player/${r.p.id}">${esc(r.p.name)}</a><small class="vs">${pill(r.t)} ${r.home ? 'v' : '@'} ${esc(r.opp.code)}${r.p.starter ? '' : ' · Bench'}</small></td><td><span class="safenum">${r.safe}+</span></td><td class="ch">${pct(r.chance)}</td>${sb ? `<td>${r.price ? `$${r.price.toFixed(2)}` : r.g.sportsbet ? '—' : ''}</td>` : ''}${res(r)}</tr>`;
+  const row = (r) => `<tr><td class="nm"><a href="#/game/${r.g.id}/player/${r.p.id}">${esc(r.p.name)}</a><small class="vs">${pill(r.t)} ${r.home ? 'v' : '@'} ${esc(r.opp.code)}${r.p.starter ? '' : ' · Bench'}</small></td><td><span class="safenum">${r.safe}+</span></td><td class="ch">${pct(r.chance)}</td>${sb ? `<td>$${r.price.toFixed(2)}</td>` : ''}${res(r)}</tr>`;
   const tables = ['pts', 'reb', 'ast'].map((stat, n) => {
     const list = rows.filter((r) => r.stat === stat);
     return `<section class="card"><h3 class="card-h">Table ${n + 1} · ${LONG[stat]}</h3>${list.length ? `<table class="odds">${head}${list.map(row).join('')}</table>` : '<p class="none">None</p>'}</section>`;
   }).join('');
   return `${bar(`Daily table · ${dayName}`, '#/upcoming')}<p class="working">${ready.length} game${ready.length === 1 ? '' : 's'}: ${ready.map((g) => `${esc(teamById(g.awayId).code)} @ ${esc(teamById(g.homeId).code)}`).join(', ')}</p>${note}${tables}
-    <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number (— = Sportsbet doesn't offer it). Players projected 15+ minutes, starters and bench, from every game of the day. Tap Safe, Claude or SB to sort, biggest first. Tap a name for his player page.</p>`;
+    <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number; numbers Sportsbet doesn't offer are left off. Players projected 15+ minutes, starters and bench, from every game of the day. Tap Safe, Claude or SB to sort, biggest first. Tap a name for his player page.</p>`;
 }
 
 const GAME_VIEW_KEY = 'gameView';
