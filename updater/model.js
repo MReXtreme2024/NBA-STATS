@@ -283,9 +283,9 @@ export function prepareTeam(games, teamId, { injuries = {}, prior = {}, rates, b
     .filter((g) => (!before || g.start < before) && g.teams.some((s) => s.id === teamId))
     .sort((x, y) => y.start.localeCompare(x.start)); // newest first
   const players = new Map();
-  mine.forEach((g, i) => {
-    for (const p of g.teams.find((s) => s.id === teamId).players) {
-      if (!p.played) continue;
+  const addGame = (g, i, side, only = null) => {
+    for (const p of g.teams.find((s) => s.id === side).players) {
+      if (!p.played || (only && p.id !== only)) continue;
       if (!players.has(p.id)) {
         players.set(p.id, {
           shift: i, // team games back of his latest game (7 Dec 2026: weights count from HIS last game, so a player back from injury keeps his minutes)
@@ -311,7 +311,22 @@ export function prepareTeam(games, teamId, { injuries = {}, prior = {}, rates, b
       for (const k of Object.keys(pl.tot)) pl.tot[k] += l[k];
       (pl.lines ??= []).push(l); // kept for rateMinShare
     }
-  });
+  };
+  mine.forEach((g, i) => addGame(g, i, teamId));
+  // Traded players (12 Dec 2026, Nate: trade period): a roster player with no game for this team yet is
+  // built from his games for his other team(s) this season, weights counted from his own latest game.
+  if (MODEL.tradedPlayers && roster) {
+    for (const id of roster) {
+      if (players.has(id)) continue;
+      const his = games
+        .filter((g) => (!before || g.start < before))
+        .map((g) => [g, g.teams.find((s) => s.id !== teamId && s.players.some((p) => p.id === id && p.played))])
+        .filter(([, s]) => s)
+        .sort(([x], [y]) => y.start.localeCompare(x.start));
+      his.forEach(([g, s], i) => addGame(g, i, s.id, id));
+      if (players.has(id)) { players.get(id).traded = his[0][1].id; players.get(id).shift = 0; }
+    }
+  }
 
   // Key teammates (3 Dec 2026): for each player, his minutes and per-minute rates in the games each key
   // teammate missed (since that teammate's first game for the team) against the games they both played.
@@ -367,6 +382,7 @@ export function prepareTeam(games, teamId, { injuries = {}, prior = {}, rates, b
       // Not rounded (7 Dec 2026): rounding old weights to 0 wiped out returning players' minutes.
       wMin: pl.wMin, w: pl.w, startMin: pl.startMin, startW: pl.startW,
       benchMin: pl.benchMin, benchW: pl.benchW, roleMin: pl.roleMin, roleW: pl.roleW,
+      ...(pl.traded ? { traded: pl.traded } : {}),
       missed: pl.shift, // team games in a row he'd missed before this one ("Back from injury" on game pages)
       priorMin: pr?.min ?? 0, kMin: pr ? MODEL.priorMinuteGames : 0, rate,
       ...(without[pl.id] ? { without: without[pl.id] } : {}),
