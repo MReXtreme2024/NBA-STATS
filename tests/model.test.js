@@ -202,11 +202,24 @@ test('(switch, off) a bench player Sportsbet offers no line on plays less; confi
   assert.ok(min(after, starters[0]) >= min(before, starters[0]) - 1e-9);
 });
 
-test("a traded player on the roster with no game for his new team is projected from his old team's games", () => {
+test("(switch, off) a traded player on the roster with no game for his new team is projected from his old team's games", () => {
+  MODEL.tradedPlayers = true;
   const rosters = { A: ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'b1'], B: ['b2', 'b3', 'b4', 'b5', 'b6'] };
   const p = projectGame(games, upcoming, { rosters });
   const moved = p.home.players.find((x) => x.id === 'b1');
   assert.ok(moved && moved.min > 20, 'B One plays for A');
   assert.equal(p.home.inputs.candidates.find((c) => c.id === 'b1').traded, 'B');
   assert.ok(!p.away.players.some((x) => x.id === 'b1'), 'and no longer for B');
+  MODEL.tradedPlayers = false;
+});
+
+test('a player new to the team is left off until he has 3 games for it', () => {
+  const rosters = { A: ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'b1'], B: ['b2', 'b3', 'b4', 'b5', 'b6'] };
+  const moved = (n) => [...games, ...Array.from({ length: n }, (_, i) => ({
+    id: `m${i}`, start: `2026-10-2${5 + i}T23:00Z`,
+    teams: [side('A', 'home', [...teamA(), { id: 'b1', name: 'B One', stats: line(30, 20, 7, 5, 2) }]), side('C', 'away', teamB().slice(1))],
+  }))];
+  assert.ok(!projectGame(moved(0), upcoming, { rosters }).home.players.some((x) => x.id === 'b1'));
+  assert.ok(!projectGame(moved(2), upcoming, { rosters }).home.players.some((x) => x.id === 'b1'));
+  assert.ok(projectGame(moved(3), upcoming, { rosters }).home.players.some((x) => x.id === 'b1'));
 });

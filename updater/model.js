@@ -365,6 +365,10 @@ export function prepareTeam(games, teamId, { injuries = {}, prior = {}, rates, b
   const candidates = [];
   for (const pl of players.values()) {
     if (roster && !roster.includes(pl.id)) continue;
+    // New to the team (12 Dec 2026, Nate: "until they have played a few games for the new team"): a player who
+    // also played for another team this season waits until he has MODEL.tradedMinGames games for this one.
+    if (!pl.traded && pl.gp < (MODEL.tradedMinGames ?? 0) && games.some((g) => (!before || g.start < before)
+      && g.teams.some((s) => s.id !== teamId && s.players.some((p) => p.id === pl.id && p.played)))) continue;
     const pr = prior[pl.id];
     const rate = {};
     // Rates from his fuller games only (6 Dec 2026, Nate: "use all games… they have gone over those minutes").
