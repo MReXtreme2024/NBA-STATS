@@ -49,7 +49,12 @@ const nyDate = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Ne
 const checkFrom = (g) => {
   const day = nyDate(g.start);
   const starts = [...(data.upcoming?.earlier ?? []), ...(data.upcoming?.games ?? [])].filter((x) => nyDate(x.start) === day).map((x) => Date.parse(x.start));
-  return clockText(new Date(Math.min(Date.parse(g.start), ...starts) - 60 * 60 * 1000).toISOString());
+  const first = Math.min(Date.parse(g.start), ...starts);
+  // Nate's check time for that Melbourne day (config.json lineupChecks, 12 Dec 2026), else an hour before.
+  const melb = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(first));
+  const set = data.lineupChecks?.[melb];
+  if (set) { const [h, m] = set.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')}${h < 12 ? 'am' : 'pm'}`; }
+  return clockText(new Date(first - 60 * 60 * 1000).toISOString());
 };
 // "Lineups confirmed" or, while RotoWire still shows a team's lineup as expected, which teams are expected.
 function lineupText(g, away, home) {

@@ -60,10 +60,25 @@ export function lineupState(lineup) {
 // The US (New York) date of a tip-off.
 const usDate = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(iso));
 
-// When lineups are first read: an hour before the first of the day's games (null if none).
-export function firstCheck(games, day) {
+// A Melbourne date and clock time ("2026-12-13", "08:15") as a UTC timestamp.
+export function melbourneTime(date, hhmm) {
+  const [y, m, d] = date.split('-').map(Number);
+  const [h, mi] = hhmm.split(':').map(Number);
+  const guess = Date.UTC(y, m - 1, d, h, mi);
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'Australia/Melbourne', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(new Date(guess)).map((x) => [x.type, x.value]));
+  const shown = Date.UTC(+parts.year, parts.month - 1, +parts.day, +parts.hour, +parts.minute);
+  return guess - (shown - guess);
+}
+const melbDate = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Melbourne' }).format(new Date(ms));
+
+// When lineups are first read: an hour before the first of the day's games (null if none), unless Nate gave a
+// time for that Melbourne day in config.json lineupChecks (12 Dec 2026, Nate sends the week's times each Saturday).
+export function firstCheck(games, day, checks = config.lineupChecks ?? {}) {
   const starts = games.filter((g) => usDate(g.start) === day).map((g) => Date.parse(g.start));
-  return starts.length ? Math.min(...starts) - LEAD_MS : null;
+  if (!starts.length) return null;
+  const first = Math.min(...starts);
+  const set = checks[melbDate(first)];
+  return set ? melbourneTime(melbDate(first), set) : first - LEAD_MS;
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

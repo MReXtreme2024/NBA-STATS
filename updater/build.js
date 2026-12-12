@@ -166,6 +166,7 @@ export function buildAppData(games, teams, config, now, { upcoming = null, roste
     season: config.season,
     checked: isoIn(now, config.timeZone),
     upcoming: { usDate: upcoming?.usDate ?? null, games: upcomingGames, earlier: earlierGames },
+    lineupChecks: config.lineupChecks ?? {}, // Nate's lineup check times by Melbourne day (12 Dec 2026)
     teams: out,
   };
 }

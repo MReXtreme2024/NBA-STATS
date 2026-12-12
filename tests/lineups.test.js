@@ -20,6 +20,9 @@ test('lineups are first read an hour before the day\'s first game (11 Dec 2026)'
   assert.equal(LEAD_MS, 60 * 60000);
   assert.equal(firstCheck(games, '2026-12-10'), Date.parse('2026-12-11T00:00Z') - LEAD_MS); // yesterday's game ignored
   assert.equal(firstCheck(games, '2026-12-12'), null);
+  // Nate's own time for that Melbourne day (12 Dec 2026): 11 Dec 00:00Z = 11:00am Melbourne on 11 Dec.
+  assert.equal(firstCheck(games, '2026-12-10', { '2026-12-11': '10:45' }), Date.parse('2026-12-10T23:45Z'));
+  assert.equal(firstCheck(games, '2026-12-10', { '2026-12-12': '10:45' }), Date.parse('2026-12-11T00:00Z') - LEAD_MS);
 });
 
 test('expected lineups count (11 Dec 2026)', async () => {
