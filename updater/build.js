@@ -10,6 +10,7 @@ import { scoreResults } from './results.js';
 import { playerRatings, lineOf, teamRatings } from './model.js';
 import { learn, updateCalibration, shortfalls } from './calibrate.js';
 import { recordSuggestions } from './suggest.js';
+import { chanceOver } from '../docs/slips.js';
 import { LADDER_STATS, MIN_LADDER_MINUTES, SAFETY, ladderPicks } from '../docs/ladders.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -279,6 +280,41 @@ export function loadGames(gamesDir) {
 // Earlier games are kept all season, so each one's full details (projections, Sportsbet lines, results) go to
 // games/<id>.json beside app-data.json, which keeps only what the Games list shows; the app opens a game's
 // file when that game is viewed. Files are rewritten only when they change; ones no longer listed are removed.
+// Locked multis (13 Dec 2026, Nate: "when you do the check in the morning for the expected starters and odds the multi
+// locks. Nothing can be added later or taken away"). The first run in which a game that hasn't started has its
+// lineup and Sportsbet's ladders saves its multi legs (every safe number Sportsbet prices at $1.30+, as on the
+// Odds page) to data/multi-lock/<season>/<gameId>.json; that file is never changed again and is attached to the game
+// as `multiLock`. The app's game Odds page and Daily table use it in place of the live figures.
+export const MULTI_MIN = 1.3;
+export function recordMultiLocks(dir, data, now) {
+  fs.mkdirSync(dir, { recursive: true });
+  const short = new Map((data.shortfall ?? []).map((r) => [r.id, r]));
+  for (const g of [...(data.upcoming?.games ?? []), ...(data.upcoming?.earlier ?? [])]) {
+    const file = path.join(dir, `${g.id}.json`);
+    if (fs.existsSync(file)) { g.multiLock = JSON.parse(fs.readFileSync(file, 'utf8')); continue; }
+    if (new Date(g.start) <= now || !g.claude?.home || !g.lineup?.confirmed) continue;
+    if (!Object.keys(g.sportsbet ?? {}).length) continue; // Sportsbet's ladders not in yet: lock on a later run
+    const legs = [];
+    for (const [teamId, side] of [[g.awayId, g.claude.away], [g.homeId, g.claude.home]]) {
+      for (const p of side.players.filter((x) => x.min >= MIN_LADDER_MINUTES)) {
+        const rec = short.get(p.id);
+        if (!rec) continue;
+        for (const stat of ['pts', 'reb', 'ast']) {
+          const safe = Math.max(0, Math.floor(p[stat] + 1e-9) - rec[stat][1]);
+          const cal = data.calibration?.[stat];
+          if (safe < 1 || !cal?.shape?.length) continue;
+          const price = g.sportsbet?.[p.id]?.[stat]?.find((r) => r.n === safe)?.price;
+          if (!(price >= MULTI_MIN)) continue;
+          legs.push({ id: p.id, name: p.name, teamId, starter: Boolean(p.starter), stat, safe, chance: chanceOver(p[stat], safe - 0.5, cal), price });
+        }
+      }
+    }
+    legs.sort((a, b) => b.price - a.price || b.chance - a.chance);
+    g.multiLock = { gameId: g.id, start: g.start, lockedAt: now.toISOString(), legs };
+    fs.writeFileSync(file, JSON.stringify(g.multiLock) + '\n');
+  }
+}
+
 function splitEarlier(data, dir) {
   fs.mkdirSync(dir, { recursive: true });
   const keep = new Set();
@@ -352,6 +388,7 @@ export function build(now = new Date()) {
   };
   // How far each player falls short of his projection when he goes under (11 Dec 2026, Nate's request).
   data.shortfall = shortfalls(store, snapshots, data.teams);
+  recordMultiLocks(path.join(ROOT, 'data', 'multi-lock', config.season), data, now);
   data.suggestRecord = recordSuggestions(path.join(ROOT, 'data', 'suggest', config.season), data, games, now, config.timeZone, calFor);
   const file = path.join(ROOT, 'docs', 'data', 'app-data.json');
   const previous = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
