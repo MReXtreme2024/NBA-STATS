@@ -654,6 +654,23 @@ function oddsTables(g, away, home) {
 const dayKey = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
 const dayGames = (key) => todaysGames().filter((g) => dayKey(g.start) === key).sort((a, b) => a.start.localeCompare(b.start));
 const dayLink = (key, n) => `<a class="upcoming-link day-link" href="#/day/${key}"><span>Daily table</span><span class="gp">${n} game${n === 1 ? '' : 's'} · points, rebounds, assists ›</span></a>`;
+// Swiping between daily tables (13 Dec 2026, Nate: "I also want to be able to swipe between daily tables"): every
+// Melbourne day on the Games list, oldest to newest, wrapping round; replaces the history entry like game pages.
+const allDays = () => [...new Set(todaysGames().map((g) => dayKey(g.start)))].sort();
+function neighbourDay(key, step) {
+  const days = allDays();
+  const i = days.indexOf(key);
+  return i === -1 || days.length < 2 ? null : days[(i + step + days.length) % days.length];
+}
+function dayNav(key) {
+  const days = allDays();
+  const i = days.indexOf(key);
+  if (i === -1 || days.length < 2) return '';
+  return `<nav class="game-nav" aria-label="Other days">
+    <a href="#/day/${neighbourDay(key, -1)}" data-replace aria-label="Previous day">‹</a>
+    <span>Day ${i + 1} of ${days.length} · swipe for more</span>
+    <a href="#/day/${neighbourDay(key, 1)}" data-replace aria-label="Next day">›</a></nav>`;
+}
 function dayPage(key) {
   const games = dayGames(key);
   const dayName = games.length ? new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(games[0].start)) : key;
@@ -668,7 +685,7 @@ function dayPage(key) {
   // it's just a waste of space"); only when no game of the day has Sportsbet lines yet are all rows shown.
   const waiting = games.length - ready.length;
   const note = waiting ? `<p class="working">${waiting} game${waiting === 1 ? '' : 's'} not in the table yet (projections show once the lineup is in).</p>` : '';
-  if (!rows.length) return `${bar(`Daily table · ${dayName}`, '#/upcoming')}<p class="message">No players with a safe number for this day yet.</p>${note}`;
+  if (!rows.length) return `${bar(`Daily table · ${dayName}`, '#/upcoming')}${dayNav(key)}<p class="message">No players with a safe number for this day yet.</p>${note}`;
   const sb = ready.some((g) => g.sportsbet);
   const fin = ready.some((g) => g.final);
   const res = (r) => (!fin ? '' : !r.g.final ? '<td class="res"></td>' : r.got === undefined || r.got === null ? '<td class="res">DNP</td>' : `<td class="res">${r.got} ${r.got >= r.safe ? '<b class="ok">✓</b>' : '<b class="no">✗</b>'}</td>`);
@@ -693,7 +710,7 @@ function dayPage(key) {
   const multi = !sb ? '' : `<section class="card"><h3 class="card-h">Multi · legs $${MULTI_MIN.toFixed(2)}+</h3>${!legs.length ? `<p class="none">No leg today pays $${MULTI_MIN.toFixed(2)} or more.</p>` : `<table class="odds"><tr><th>Player</th><th>Stat</th><th>Safe</th><th>Claude</th><th>SB</th>${fin ? '<th>Got</th>' : ''}</tr>${legs.map(legRow).join('')}</table>
     <p class="multi-sum">${live.length} leg${live.length === 1 ? '' : 's'} · <b>$${mPrice.toFixed(2)}</b> · Claude ${mChance < 0.01 ? 'under 1%' : pct(mChance)}${mResult}</p>`}
     <p class="working">Price = the legs' Sportsbet prices multiplied (legs from different games make a normal multi; legs from the same game need a same game multi, which Sportsbet usually prices lower). Claude's chance multiplies the legs' chances; legs in one game tend to miss together, so the real chance is lower.</p></section>`;
-  return `${bar(`Daily table · ${dayName}`, '#/upcoming')}<p class="working">${ready.length} game${ready.length === 1 ? '' : 's'}: ${ready.map((g) => `${esc(teamById(g.awayId).code)} @ ${esc(teamById(g.homeId).code)}`).join(', ')}</p>${note}${multi}${tables}
+  return `${bar(`Daily table · ${dayName}`, '#/upcoming')}${dayNav(key)}<p class="working">${ready.length} game${ready.length === 1 ? '' : 's'}: ${ready.map((g) => `${esc(teamById(g.awayId).code)} @ ${esc(teamById(g.homeId).code)}`).join(', ')}</p>${note}${multi}${tables}
     <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number; numbers Sportsbet doesn't offer are left off. Players projected 15+ minutes, starters and bench, from every game of the day. Tap Safe, Claude or SB to sort, biggest first. Tap a name for his player page.</p>`;
 }
 
@@ -1335,12 +1352,18 @@ app.addEventListener('touchstart', (e) => {
 app.addEventListener('touchend', (e) => {
   const m = /^#\/game\/([^/]+)$/.exec(location.hash);
   const pm = /^#\/game\/([^/]+)\/player\/([^/]+)$/.exec(location.hash);
-  if (!touch || (!m && !pm)) return;
+  const dm = /^#\/day\/([^/]+)$/.exec(location.hash);
+  if (!touch || (!m && !pm && !dm)) return;
   const t = e.changedTouches[0];
   const dx = t.clientX - touch.x;
   const dy = t.clientY - touch.y;
   touch = null;
   if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy)) return; // not a clear sideways swipe
+  if (dm) { // daily table: next / previous day (13 Dec 2026, Nate's request)
+    const k = neighbourDay(dm[1], dx < 0 ? 1 : -1);
+    if (k) location.replace(`#/day/${k}`);
+    return;
+  }
   if (pm) { // player page: next / previous player in the same game (7 Dec 2026, Nate's request)
     const g = todaysGames().find((x) => x.id === pm[1]);
     const p = g?.claude && neighbourPlayer(g, pm[2], dx < 0 ? 1 : -1);
