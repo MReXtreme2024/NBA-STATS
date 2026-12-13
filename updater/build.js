@@ -286,6 +286,7 @@ export function loadGames(gamesDir) {
 // Odds page) to data/multi-lock/<season>/<gameId>.json; that file is never changed again and is attached to the game
 // as `multiLock`. The app's game Odds page and Daily table use it in place of the live figures.
 export const MULTI_MIN = 1.3;
+export const MULTI_SAFE_MIN = { pts: 10, reb: 6, ast: 4 }; // starters only, safe number at least this (13 Dec 2026, Nate)
 export function recordMultiLocks(dir, data, now) {
   fs.mkdirSync(dir, { recursive: true });
   const short = new Map((data.shortfall ?? []).map((r) => [r.id, r]));
@@ -296,13 +297,13 @@ export function recordMultiLocks(dir, data, now) {
     if (!Object.keys(g.sportsbet ?? {}).length) continue; // Sportsbet's ladders not in yet: lock on a later run
     const legs = [];
     for (const [teamId, side] of [[g.awayId, g.claude.away], [g.homeId, g.claude.home]]) {
-      for (const p of side.players.filter((x) => x.min >= MIN_LADDER_MINUTES)) {
+      for (const p of side.players.filter((x) => x.min >= MIN_LADDER_MINUTES && x.starter)) {
         const rec = short.get(p.id);
         if (!rec) continue;
         for (const stat of ['pts', 'reb', 'ast']) {
           const safe = Math.max(0, Math.floor(p[stat] + 1e-9) - rec[stat][1]);
           const cal = data.calibration?.[stat];
-          if (safe < 1 || !cal?.shape?.length) continue;
+          if (safe < MULTI_SAFE_MIN[stat] || !cal?.shape?.length) continue;
           const price = g.sportsbet?.[p.id]?.[stat]?.find((r) => r.n === safe)?.price;
           if (!(price >= MULTI_MIN)) continue;
           legs.push({ id: p.id, name: p.name, teamId, starter: Boolean(p.starter), stat, safe, chance: chanceOver(p[stat], safe - 0.5, cal), price });
