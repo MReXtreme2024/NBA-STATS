@@ -614,6 +614,11 @@ function oddsRows(g, away, home) {
 // SB = biggest Sportsbet price first (ties by Claude %); Claude = highest Claude % first (ties by bigger price).
 const ODDS_SORT_KEY = 'oddsSort';
 const MULTI_MIN = 1.3;
+// Multi legs need a safe number of at least 10 points / 6 rebounds / 4 assists (13 Dec 2026, Nate: "points have to be
+// 10+ minimum, rebounds 6+ minimum, and assists 4+ minimum").
+const MULTI_SAFE_MIN = { pts: 10, reb: 6, ast: 4 };
+const multiLeg = (r) => r.price >= MULTI_MIN && r.safe >= MULTI_SAFE_MIN[r.stat];
+const MULTI_RULE = `legs $${MULTI_MIN.toFixed(2)}+ · 10+ pts, 6+ reb, 4+ ast`;
 // Safe (11 Dec 2026, Nate: "The safe button should also sort by highest to lowest"): biggest safe number first,
 // ties by Claude %, then bigger price. SB: biggest Sportsbet price first, ties by Claude % (needed again for the
 // daily table, where several games' rows are joined together).
@@ -643,16 +648,17 @@ function oddsTables(g, away, home) {
   // more"): every row above whose Sportsbet price is $1.30+ (MULTI_MIN), biggest price first; price = the legs'
   // prices multiplied, Claude's chance = theirs multiplied (as if independent). On finished games each leg gets
   // ✓/✗ (didn't play = void, left out) and the multi Won / Lost.
-  const legs = rows.filter((r) => r.price >= MULTI_MIN).sort((a, b) => b.price - a.price || b.chance - a.chance);
+  const legs = rows.filter(multiLeg).sort((a, b) => b.price - a.price || b.chance - a.chance);
   const live = legs.filter((r) => !g.final || (r.got !== undefined && r.got !== null));
   const price = live.reduce((x, r) => x * r.price, 1);
   const chance = live.reduce((x, r) => x * r.chance, 1);
   const result = !g.final || !live.length ? '' : live.every((r) => r.got >= r.safe) ? ' <b class="ok">✓ Won</b>' : ' <b class="no">✗ Lost</b>';
   const legRow = (r) => `<tr><td class="nm">${pill(r.t)} <a href="#/game/${g.id}/player/${r.p.id}">${esc(r.p.name)}</a></td><td>${SHORT[r.stat]}</td><td><span class="safenum">${r.safe}+</span></td><td class="ch">${pct(r.chance)}</td><td>$${r.price.toFixed(2)}</td>${res(r)}</tr>`;
-  const multi = `<section class="card"><h3 class="card-h">Multi · legs $${MULTI_MIN.toFixed(2)}+</h3>${!legs.length ? `<p class="none">No leg in this game pays $${MULTI_MIN.toFixed(2)} or more.</p>` : `<table class="odds"><tr><th>Player</th><th>Stat</th><th>Safe</th><th>Claude</th><th>SB</th>${g.final ? '<th>Got</th>' : ''}</tr>${legs.map(legRow).join('')}</table>
+  const multi = `<section class="card"><h3 class="card-h">Multi · ${MULTI_RULE}</h3>${!legs.length ? `<p class="none">No leg in this game pays $${MULTI_MIN.toFixed(2)} or more with a safe number of 10+ points, 6+ rebounds or 4+ assists.</p>` : `<table class="odds"><tr><th>Player</th><th>Stat</th><th>Safe</th><th>Claude</th><th>SB</th>${g.final ? '<th>Got</th>' : ''}</tr>${legs.map(legRow).join('')}</table>
     <p class="multi-sum">${live.length} leg${live.length === 1 ? '' : 's'} · <b>$${price.toFixed(2)}</b> · Claude ${pct(chance)}${result}</p>`}
     <p class="working">Price = the legs' Sportsbet prices multiplied; Sportsbet's own same game multi price is usually lower. Claude's chance multiplies the legs' chances as if they were separate games; legs in one game tend to miss together, so the real chance is lower (Claude's multi chances ran 6–11 points high when tested on 320 games).</p></section>`;
-  return `${tables}${multi}
+  // Multi shown first, above the three tables (13 Dec 2026, Nate: "make this the first table I see").
+  return `${multi}${tables}
     <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number; numbers Sportsbet doesn't offer are left off. Players projected 15+ minutes, starters and bench. Tap Safe, Claude or SB to sort by the safe number, Claude's chance or Sportsbet's price, biggest first.</p>`;
 }
 
@@ -692,7 +698,7 @@ function dayPage(key) {
   // Multi (12 Dec 2026, Nate: "Add the multi to the daily table"): as on a game's Odds page, every row of the day
   // paying $1.30+ (MULTI_MIN), biggest price first; price and Claude's chance = the legs' multiplied. Didn't play =
   // void (left out); Won once every live leg is in, Lost as soon as one misses, else Waiting.
-  const legs = rows.filter((r) => r.price >= MULTI_MIN).sort((a, b) => b.price - a.price || b.chance - a.chance);
+  const legs = rows.filter(multiLeg).sort((a, b) => b.price - a.price || b.chance - a.chance);
   const live = legs.filter((r) => !r.g.final || (r.got !== undefined && r.got !== null));
   const mPrice = live.reduce((x, r) => x * r.price, 1);
   const mChance = live.reduce((x, r) => x * r.chance, 1);
@@ -700,10 +706,10 @@ function dayPage(key) {
   const done = live.length && live.every((r) => r.g.final);
   const mResult = !live.length || !fin ? '' : lost ? ' <b class="no">✗ Lost</b>' : done ? ' <b class="ok">✓ Won</b>' : ' · waiting on later games';
   const legRow = (r) => `<tr><td class="nm"><a href="#/game/${r.g.id}/player/${r.p.id}">${esc(r.p.name)}</a><small class="vs">${pill(r.t)} ${r.home ? 'v' : '@'} ${esc(r.opp.code)}${r.p.starter ? '' : ' · Bench'}</small></td><td>${SHORT[r.stat]}</td><td><span class="safenum">${r.safe}+</span></td><td class="ch">${pct(r.chance)}</td><td>$${r.price.toFixed(2)}</td>${res(r)}</tr>`;
-  const multi = !sb ? '' : `<section class="card"><h3 class="card-h">Multi · legs $${MULTI_MIN.toFixed(2)}+</h3>${!legs.length ? `<p class="none">No leg today pays $${MULTI_MIN.toFixed(2)} or more.</p>` : `<table class="odds"><tr><th>Player</th><th>Stat</th><th>Safe</th><th>Claude</th><th>SB</th>${fin ? '<th>Got</th>' : ''}</tr>${legs.map(legRow).join('')}</table>
+  const multi = !sb ? '' : `<section class="card"><h3 class="card-h">Multi · ${MULTI_RULE}</h3>${!legs.length ? `<p class="none">No leg today pays $${MULTI_MIN.toFixed(2)} or more with a safe number of 10+ points, 6+ rebounds or 4+ assists.</p>` : `<table class="odds"><tr><th>Player</th><th>Stat</th><th>Safe</th><th>Claude</th><th>SB</th>${fin ? '<th>Got</th>' : ''}</tr>${legs.map(legRow).join('')}</table>
     <p class="multi-sum">${live.length} leg${live.length === 1 ? '' : 's'} · <b>$${mPrice.toFixed(2)}</b> · Claude ${mChance < 0.01 ? 'under 1%' : pct(mChance)}${mResult}</p>`}
     <p class="working">Price = the legs' Sportsbet prices multiplied (legs from different games make a normal multi; legs from the same game need a same game multi, which Sportsbet usually prices lower). Claude's chance multiplies the legs' chances; legs in one game tend to miss together, so the real chance is lower.</p></section>`;
-  return `${bar(`Daily table · ${dayName}`, '#/upcoming')}<p class="working">${ready.length} game${ready.length === 1 ? '' : 's'}: ${ready.map((g) => `${esc(teamById(g.awayId).code)} @ ${esc(teamById(g.homeId).code)}`).join(', ')}</p>${note}${tables}${multi}
+  return `${bar(`Daily table · ${dayName}`, '#/upcoming')}<p class="working">${ready.length} game${ready.length === 1 ? '' : 's'}: ${ready.map((g) => `${esc(teamById(g.awayId).code)} @ ${esc(teamById(g.homeId).code)}`).join(', ')}</p>${note}${multi}${tables}
     <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number; numbers Sportsbet doesn't offer are left off. Players projected 15+ minutes, starters and bench, from every game of the day. Tap Safe, Claude or SB to sort, biggest first. Tap a name for his player page.</p>`;
 }
 
