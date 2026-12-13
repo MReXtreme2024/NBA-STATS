@@ -1156,9 +1156,14 @@ function gameNav(g) {
 
 function matchupPage(g) {
   const mode = readMode();
-  const away = teamById(g.awayId);
-  const home = teamById(g.homeId);
+  let away = teamById(g.awayId);
+  let home = teamById(g.homeId);
   if (g.claude) {
+    // Team figures saved at tip-off (13 Dec 2026, Nate: "I just want what was pre tip off"): the Team averages box and
+    // Team stats ratings use them on games that have them.
+    const frozenTeam = (t) => (g.frozen?.teams?.[t.id] ? { ...t, ...g.frozen.teams[t.id] } : t);
+    away = frozenTeam(away);
+    home = frozenTeam(home);
     const note = g.note ? ` · ${g.note}` : '';
     return `${bar(`${away.code} @ ${home.code}`, '#/upcoming', `${startText(g.start)}${note}`)}${gameNav(g)}${ladderMatchup(g, away, home)}`;
   }

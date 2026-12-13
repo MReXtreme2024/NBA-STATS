@@ -1,7 +1,7 @@
 {
  "gameId": "401910083",
  "start": "2026-12-03T02:00Z",
- "made": "2026-12-10T14:54:16.258Z",
+ "made": "2026-12-13T08:29:55.138Z",
  "backfilled": true,
  "picks": [
   {
@@ -10,16 +10,16 @@
    "teamId": "23",
    "stat": "pts",
    "kind": "rung",
-   "line": 3.5,
-   "n": 4,
-   "label": "4+ points",
-   "price": 1.4,
-   "chance": 0.741,
-   "projection": 6.51,
+   "line": 6.5,
+   "n": 7,
+   "label": "7+ points",
+   "price": 2.15,
+   "chance": 0.644,
+   "projection": 8.52,
    "why": [
-    "Claude gives it 74%; Sportsbet's $1.40 needs 71%.",
-    "Projected 6 points in 22 min as a starter.",
-    "Got there in 6 of his last 10; last 5 average 5.4.",
+    "Claude gives it 64%; Sportsbet's $2.15 needs 47%.",
+    "Projected 8 points in 25 min as a starter.",
+    "Got there in 3 of his last 10; last 5 average 5.4.",
     "PHX give up the 10th-most points."
    ]
   },
@@ -28,35 +28,33 @@
    "name": "Miles Bridges",
    "teamId": "21",
    "stat": "reb",
-   "kind": "rung",
-   "line": 5.5,
-   "n": 6,
-   "label": "6+ rebounds",
-   "price": 1.47,
-   "chance": 0.704,
-   "projection": 7.14,
+   "kind": "over",
+   "line": 6.5,
+   "label": "Over 6.5 rebounds",
+   "price": 1.87,
+   "chance": 0.639,
+   "projection": 7.71,
    "why": [
-    "Claude gives it 70%; Sportsbet's $1.47 needs 68%.",
-    "Projected 7 rebounds in 32 min as a starter.",
-    "Got there in 8 of his last 10; last 5 average 7.4."
+    "Claude gives it 63%; Sportsbet's $1.87 needs 53%.",
+    "Projected 7 rebounds in 31 min as a starter.",
+    "Got there in 5 of his last 10; last 5 average 7.4."
    ]
   },
   {
-   "id": "3136193",
-   "name": "Devin Booker",
+   "id": "4278402",
+   "name": "Jordan Goodwin",
    "teamId": "21",
-   "stat": "ast",
-   "kind": "rung",
-   "line": 4.5,
-   "n": 5,
-   "label": "5+ assists",
-   "price": 1.44,
-   "chance": 0.717,
-   "projection": 5.84,
+   "stat": "pts",
+   "kind": "under",
+   "line": 9.5,
+   "label": "Under 9.5 points",
+   "price": 1.74,
+   "chance": 0.643,
+   "projection": 7.74,
    "why": [
-    "Claude gives it 71%; Sportsbet's $1.44 needs 69%.",
-    "Projected 5 assists in 39 min as a starter.",
-    "Got there in 8 of his last 10; last 5 average 5.2."
+    "Claude gives it 64%; Sportsbet's $1.74 needs 57%.",
+    "Projected 7 points in 18 min.",
+    "Stayed under in 6 of his last 10; last 5 average 7.6."
    ]
   }
  ]

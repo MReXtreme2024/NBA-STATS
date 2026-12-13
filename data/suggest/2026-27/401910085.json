@@ -1,44 +1,60 @@
 {
  "gameId": "401910085",
  "start": "2026-12-03T01:00Z",
- "made": "2026-12-10T14:54:16.258Z",
+ "made": "2026-12-13T08:29:55.138Z",
  "backfilled": true,
  "picks": [
   {
    "id": "4017837",
    "name": "Ivica Zubac",
    "teamId": "11",
-   "stat": "reb",
-   "kind": "rung",
-   "line": 8.5,
-   "n": 9,
-   "label": "9+ rebounds",
-   "price": 1.32,
-   "chance": 0.76,
-   "projection": 11,
+   "stat": "pts",
+   "kind": "under",
+   "line": 13.5,
+   "label": "Under 13.5 points",
+   "price": 1.87,
+   "chance": 0.64,
+   "projection": 11.34,
    "why": [
-    "Claude gives it 76%; Sportsbet's $1.32 needs 76%.",
-    "Projected 10 rebounds in 26 min as a starter.",
-    "Got there in 8 of his last 10; last 5 average 14.4.",
-    "ATL give up the 6th-most rebounds."
+    "Claude gives it 63%; Sportsbet's $1.87 needs 53%.",
+    "Projected 11 points in 26 min as a starter.",
+    "Stayed under in 6 of his last 10; last 5 average 9.6.",
+    "ATL give up the 5th-fewest points."
    ]
   },
   {
-   "id": "4396909",
-   "name": "Aaron Nesmith",
+   "id": "4278355",
+   "name": "Obi Toppin",
    "teamId": "11",
-   "stat": "ast",
-   "kind": "rung",
-   "line": 1.5,
-   "n": 2,
-   "label": "2+ assists",
-   "price": 1.64,
-   "chance": 0.61,
-   "projection": 2.02,
+   "stat": "pts",
+   "kind": "under",
+   "line": 10.5,
+   "label": "Under 10.5 points",
+   "price": 1.96,
+   "chance": 0.6,
+   "projection": 9.24,
    "why": [
-    "Claude gives it 61%; Sportsbet's $1.64 needs 61%.",
-    "Projected 2 assists in 29 min as a starter.",
-    "Got there in 6 of his last 10; last 5 average 2.8."
+    "Claude gives it 60%; Sportsbet's $1.96 needs 51%.",
+    "Projected 9 points in 15 min.",
+    "Stayed under in 7 of his last 10; last 5 average 10.2.",
+    "ATL give up the 5th-fewest points."
+   ]
+  },
+  {
+   "id": "3149673",
+   "name": "Pascal Siakam",
+   "teamId": "11",
+   "stat": "reb",
+   "kind": "under",
+   "line": 6.5,
+   "label": "Under 6.5 rebounds",
+   "price": 1.68,
+   "chance": 0.66,
+   "projection": 5.45,
+   "why": [
+    "Claude gives it 65%; Sportsbet's $1.68 needs 60%.",
+    "Projected 5 rebounds in 28 min as a starter.",
+    "Stayed under in 7 of his last 10; last 5 average 4.6."
    ]
   }
  ]

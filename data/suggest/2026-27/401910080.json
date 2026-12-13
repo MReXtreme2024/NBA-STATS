@@ -1,26 +1,60 @@
 {
  "gameId": "401910080",
  "start": "2026-12-03T01:00Z",
- "made": "2026-12-10T14:54:16.258Z",
+ "made": "2026-12-13T08:29:55.138Z",
  "backfilled": true,
  "picks": [
   {
-   "id": "3914044",
-   "name": "Landry Shamet",
+   "id": "4432808",
+   "name": "James Wiseman",
    "teamId": "18",
-   "stat": "pts",
-   "kind": "rung",
+   "stat": "reb",
+   "kind": "under",
    "line": 8.5,
-   "n": 9,
-   "label": "9+ points",
-   "price": 1.64,
-   "chance": 0.612,
-   "projection": 10.19,
+   "label": "Under 8.5 rebounds",
+   "price": 1.92,
+   "chance": 0.87,
+   "projection": 5.14,
    "why": [
-    "Claude gives it 61%; Sportsbet's $1.64 needs 61%.",
-    "Projected 10 points in 23 min.",
-    "Got there in 8 of his last 10; last 5 average 11.4.",
-    "MIL give up the 3rd-most points."
+    "Claude gives it 87%; Sportsbet's $1.92 needs 52%.",
+    "Projected 5 rebounds in 18 min as a starter.",
+    "Stayed under in 9 of his last 10; last 5 average 5.2."
+   ]
+  },
+  {
+   "id": "4997526",
+   "name": "Ousmane Dieng",
+   "teamId": "15",
+   "stat": "pts",
+   "kind": "under",
+   "line": 7.5,
+   "label": "Under 7.5 points",
+   "price": 1.93,
+   "chance": 0.641,
+   "projection": 6.02,
+   "why": [
+    "Claude gives it 64%; Sportsbet's $1.93 needs 52%.",
+    "Projected 6 points in 16 min.",
+    "Stayed under in 5 of his last 10; last 5 average 9.4.",
+    "NYK give up the 7th-fewest points."
+   ]
+  },
+  {
+   "id": "5105623",
+   "name": "Kel'el Ware",
+   "teamId": "15",
+   "stat": "reb",
+   "kind": "under",
+   "line": 9.5,
+   "label": "Under 9.5 rebounds",
+   "price": 1.96,
+   "chance": 0.623,
+   "projection": 8.47,
+   "why": [
+    "Claude gives it 62%; Sportsbet's $1.96 needs 51%.",
+    "Projected 8 rebounds in 23 min as a starter.",
+    "Stayed under in 6 of his last 10; last 5 average 9.6.",
+    "NYK give up the 4th-fewest rebounds."
    ]
   }
  ]

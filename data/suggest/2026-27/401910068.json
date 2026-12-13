@@ -1,25 +1,58 @@
 {
  "gameId": "401910068",
  "start": "2026-12-02T00:00Z",
- "made": "2026-12-10T14:54:16.258Z",
+ "made": "2026-12-13T08:29:55.138Z",
  "backfilled": true,
  "picks": [
   {
-   "id": "4395712",
-   "name": "Andrew Nembhard",
-   "teamId": "11",
+   "id": "5023693",
+   "name": "Tyrese Proctor",
+   "teamId": "5",
    "stat": "ast",
-   "kind": "over",
-   "line": 5.5,
-   "label": "Over 5.5 assists",
-   "price": 1.64,
-   "chance": 0.637,
-   "projection": 6.36,
+   "kind": "under",
+   "line": 3.5,
+   "label": "Under 3.5 assists",
+   "price": 2.05,
+   "chance": 0.754,
+   "projection": 2.28,
    "why": [
-    "Claude gives it 63%; Sportsbet's $1.64 needs 61%.",
-    "Projected 6 assists in 28 min as a starter.",
-    "Got there in 8 of his last 10; last 5 average 6.8.",
-    "CLE give up the 4th-most assists."
+    "Claude gives it 75%; Sportsbet's $2.05 needs 49%.",
+    "Projected 2 assists in 18 min.",
+    "Stayed under in 8 of his last 10; last 5 average 1.4."
+   ]
+  },
+  {
+   "id": "4683747",
+   "name": "Jaylon Tyson",
+   "teamId": "5",
+   "stat": "pts",
+   "kind": "under",
+   "line": 12.5,
+   "label": "Under 12.5 points",
+   "price": 1.72,
+   "chance": 0.845,
+   "projection": 7.11,
+   "why": [
+    "Claude gives it 84%; Sportsbet's $1.72 needs 58%.",
+    "Projected 7 points in 17 min as a starter.",
+    "Stayed under in 7 of his last 10; last 5 average 8.8."
+   ]
+  },
+  {
+   "id": "4017837",
+   "name": "Ivica Zubac",
+   "teamId": "11",
+   "stat": "reb",
+   "kind": "under",
+   "line": 11.5,
+   "label": "Under 11.5 rebounds",
+   "price": 1.83,
+   "chance": 0.781,
+   "projection": 8.59,
+   "why": [
+    "Claude gives it 78%; Sportsbet's $1.83 needs 55%.",
+    "Projected 8 rebounds in 22 min as a starter.",
+    "Stayed under in 4 of his last 10; last 5 average 14.2."
    ]
   }
  ]

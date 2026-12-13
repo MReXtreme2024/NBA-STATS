@@ -1,9 +1,43 @@
 {
  "gameId": "401937098",
  "start": "2026-12-06T23:00Z",
- "made": "2026-12-10T14:54:16.258Z",
+ "made": "2026-12-13T08:29:55.138Z",
  "backfilled": true,
  "picks": [
+  {
+   "id": "4432165",
+   "name": "Jalen Suggs",
+   "teamId": "19",
+   "stat": "pts",
+   "kind": "under",
+   "line": 10.5,
+   "label": "Under 10.5 points",
+   "price": 2,
+   "chance": 0.707,
+   "projection": 7.66,
+   "why": [
+    "Claude gives it 70%; Sportsbet's $2.00 needs 50%.",
+    "Projected 7 points in 20 min as a starter.",
+    "Stayed under in 6 of his last 10; last 5 average 7.8."
+   ]
+  },
+  {
+   "id": "4348700",
+   "name": "Goga Bitadze",
+   "teamId": "19",
+   "stat": "reb",
+   "kind": "under",
+   "line": 6.5,
+   "label": "Under 6.5 rebounds",
+   "price": 1.72,
+   "chance": 0.743,
+   "projection": 4.78,
+   "why": [
+    "Claude gives it 74%; Sportsbet's $1.72 needs 58%.",
+    "Projected 4 rebounds in 15 min as a starter.",
+    "Stayed under in 6 of his last 10; last 5 average 6.6."
+   ]
+  },
   {
    "id": "5023693",
    "name": "Tyrese Proctor",
@@ -13,32 +47,13 @@
    "line": 3.5,
    "label": "Under 3.5 rebounds",
    "price": 1.64,
-   "chance": 0.638,
-   "projection": 2.9,
+   "chance": 0.746,
+   "projection": 2.32,
    "why": [
-    "Claude gives it 63%; Sportsbet's $1.64 needs 61%.",
-    "Projected 2 rebounds in 16 min.",
+    "Claude gives it 74%; Sportsbet's $1.64 needs 61%.",
+    "Projected 2 rebounds in 18 min.",
     "Stayed under in 8 of his last 10; last 5 average 1.4.",
     "ORL give up the 3rd-fewest rebounds."
-   ]
-  },
-  {
-   "id": "4566434",
-   "name": "Franz Wagner",
-   "teamId": "19",
-   "stat": "ast",
-   "kind": "rung",
-   "line": 3.5,
-   "n": 4,
-   "label": "4+ assists",
-   "price": 1.1,
-   "chance": 0.91,
-   "projection": 6.51,
-   "why": [
-    "Claude gives it 91%; Sportsbet's $1.10 needs 91%.",
-    "Projected 6 assists in 32 min as a starter.",
-    "Got there in 9 of his last 10; last 5 average 6.2.",
-    "CLE give up the 5th-most assists."
    ]
   }
  ]

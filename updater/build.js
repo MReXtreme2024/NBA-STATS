@@ -352,7 +352,7 @@ export function build(now = new Date()) {
   };
   // How far each player falls short of his projection when he goes under (11 Dec 2026, Nate's request).
   data.shortfall = shortfalls(store, snapshots, data.teams);
-  recordPregame(path.join(ROOT, 'data', 'pregame', config.season), data, now, store, snapshots, calFor);
+  recordPregame(path.join(ROOT, 'data', 'pregame', config.season), data, now, store, snapshots, calFor, games);
   data.suggestRecord = recordSuggestions(path.join(ROOT, 'data', 'suggest', config.season), data, games, now, config.timeZone, calFor);
   const file = path.join(ROOT, 'docs', 'data', 'app-data.json');
   const previous = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
@@ -374,7 +374,33 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 // the game. A started game with no saved copy is rebuilt once from the games that finished before it (results from
 // games that started at least 3 hours earlier) and the calibration learned from earlier days, marked `rebuilt`.
 const PREGAME_RESULT_LAG_MS = 3 * 3600 * 1000;
-export function recordPregame(dir, data, now, store, snapshots, calFor) {
+// Each team's season-so-far figures for the Team averages box and Team stats card (gp, totals, allowed, ratings
+// with league ranks), from the games before a cut-off (rebuilt games) or as built now (upcoming games).
+function teamFigures(games, teamIds) {
+  const out = Object.fromEntries(teamIds.map((id) => [id, { gp: 0, totals: zeroTotals(), allowed: zeroTotals() }]));
+  for (const g of games) {
+    for (const side of g.teams) {
+      const t = out[side.id];
+      if (!t) continue;
+      const opp = g.teams.find((x) => x !== side);
+      t.gp++;
+      for (const p of side.players) if (p.played) addInto(t.totals, lineToStats(p.stats));
+      for (const p of opp.players) if (p.played) addInto(t.allowed, lineToStats(p.stats));
+    }
+  }
+  const tr = teamRatings(games);
+  const rows = teamIds.map((id) => { const r = tr.team(id).raw; return r ? { id, pace: r.pace, off: r.ortg, def: r.drtg, net: r.ortg - r.drtg } : null; }).filter(Boolean);
+  const rank = (key, high) => { const s2 = [...rows].sort((a, b) => (high ? b[key] - a[key] : a[key] - b[key])); return (row) => s2.indexOf(row) + 1; };
+  const rk = { pace: rank('pace', true), off: rank('off', true), def: rank('def', false), net: rank('net', true) };
+  for (const row of rows) out[row.id].ratings = Object.fromEntries(['pace', 'off', 'def', 'net'].map((k) => [k, [Math.round(row[k] * 10) / 10, rk[k](row)]]));
+  return out;
+}
+export function recordPregame(dir, data, now, store, snapshots, calFor, games) {
+  const allIds = data.teams.map((t) => t.id);
+  const liveTeams = (g) => Object.fromEntries([g.homeId, g.awayId].map((id) => {
+    const t = data.teams.find((x) => x.id === id);
+    return [id, { gp: t.gp, totals: t.totals, allowed: t.allowed, ...(t.ratings ? { ratings: t.ratings } : {}) }];
+  }));
   fs.mkdirSync(dir, { recursive: true });
   const pick = (cal) => cal && Object.fromEntries(['pts', 'reb', 'ast'].map((k) => [k, cal[k]]));
   const shortFor = (rows, g) => {
@@ -386,17 +412,19 @@ export function recordPregame(dir, data, now, store, snapshots, calFor) {
     const file = path.join(dir, `${g.id}.json`);
     const started = new Date(g.start) <= now;
     if (!started) {
-      fs.writeFileSync(file, JSON.stringify({ gameId: g.id, start: g.start, made: now.toISOString(), short: shortFor(data.shortfall, g), cal: pick(data.calibration) }) + '\n');
+      fs.writeFileSync(file, JSON.stringify({ gameId: g.id, start: g.start, made: now.toISOString(), short: shortFor(data.shortfall, g), cal: pick(data.calibration), teams: liveTeams(g) }) + '\n');
     } else if (!fs.existsSync(file)) {
       const cut = new Date(g.start).getTime() - PREGAME_RESULT_LAG_MS;
       const earlier = Object.fromEntries(Object.entries(store).filter(([, e]) => new Date(e.start).getTime() <= cut));
       const cal = pick(calFor(g));
       if (!cal?.pts) continue;
-      fs.writeFileSync(file, JSON.stringify({ gameId: g.id, start: g.start, made: now.toISOString(), rebuilt: true, short: shortFor(shortfalls(earlier, snapshots, data.teams), g), cal }) + '\n');
+      const all = teamFigures(games.filter((x) => new Date(x.start).getTime() <= cut), allIds);
+      const teams = { [g.homeId]: all[g.homeId], [g.awayId]: all[g.awayId] };
+      fs.writeFileSync(file, JSON.stringify({ gameId: g.id, start: g.start, made: now.toISOString(), rebuilt: true, short: shortFor(shortfalls(earlier, snapshots, data.teams), g), cal, teams }) + '\n');
     }
     if (fs.existsSync(file)) {
       const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
-      g.frozen = { short: saved.short, cal: saved.cal, ...(saved.rebuilt ? { rebuilt: true } : {}) };
+      g.frozen = { short: saved.short, cal: saved.cal, ...(saved.teams ? { teams: saved.teams } : {}), ...(saved.rebuilt ? { rebuilt: true } : {}) };
     }
   }
 }

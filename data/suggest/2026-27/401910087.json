@@ -1,7 +1,7 @@
 {
  "gameId": "401910087",
  "start": "2026-12-04T01:00Z",
- "made": "2026-12-10T14:54:16.258Z",
+ "made": "2026-12-13T08:29:55.138Z",
  "backfilled": true,
  "picks": [
   {
@@ -9,37 +9,50 @@
    "name": "Josh Giddey",
    "teamId": "4",
    "stat": "ast",
-   "kind": "rung",
-   "line": 8.5,
-   "n": 9,
-   "label": "9+ assists",
-   "price": 1.5,
-   "chance": 0.691,
-   "projection": 9.85,
+   "kind": "under",
+   "line": 9.5,
+   "label": "Under 9.5 assists",
+   "price": 2.08,
+   "chance": 0.614,
+   "projection": 8.32,
    "why": [
-    "Claude gives it 69%; Sportsbet's $1.50 needs 67%.",
-    "Projected 9 assists in 26 min as a starter.",
-    "Got there in 5 of his last 10; last 5 average 11.8.",
-    "CLE give up the 4th-most assists."
+    "Claude gives it 61%; Sportsbet's $2.08 needs 48%.",
+    "Projected 8 assists in 25 min as a starter.",
+    "Stayed under in 6 of his last 10; last 5 average 11.8."
    ]
   },
   {
-   "id": "5041951",
-   "name": "Meleek Thomas",
-   "teamId": "5",
-   "stat": "pts",
-   "kind": "rung",
-   "line": 8.5,
-   "n": 9,
-   "label": "9+ points",
-   "price": 1.64,
-   "chance": 0.611,
-   "projection": 10.22,
+   "id": "4395626",
+   "name": "Tre Jones",
+   "teamId": "4",
+   "stat": "ast",
+   "kind": "under",
+   "line": 5.5,
+   "label": "Under 5.5 assists",
+   "price": 1.68,
+   "chance": 0.749,
+   "projection": 3.88,
    "why": [
-    "Claude gives it 61%; Sportsbet's $1.64 needs 61%.",
-    "Projected 10 points in 18 min.",
-    "Got there in 8 of his last 10; last 5 average 10.8.",
-    "CHI give up the 5th-most points."
+    "Claude gives it 74%; Sportsbet's $1.68 needs 60%.",
+    "Projected 3 assists in 17 min.",
+    "Stayed under in 3 of his last 10; last 5 average 7.2."
+   ]
+  },
+  {
+   "id": "4432822",
+   "name": "Isaac Okoro",
+   "teamId": "4",
+   "stat": "pts",
+   "kind": "under",
+   "line": 9.5,
+   "label": "Under 9.5 points",
+   "price": 1.84,
+   "chance": 0.661,
+   "projection": 7.43,
+   "why": [
+    "Claude gives it 66%; Sportsbet's $1.84 needs 54%.",
+    "Projected 7 points in 21 min as a starter.",
+    "Stayed under in 4 of his last 10; last 5 average 7.8."
    ]
   }
  ]
