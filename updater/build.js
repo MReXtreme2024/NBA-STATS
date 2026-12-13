@@ -376,7 +376,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 const PREGAME_RESULT_LAG_MS = 3 * 3600 * 1000;
 // Each team's season-so-far figures for the Team averages box and Team stats card (gp, totals, allowed, ratings
 // with league ranks), from the games before a cut-off (rebuilt games) or as built now (upcoming games).
-function teamFigures(games, teamIds) {
+export function teamFigures(games, teamIds) {
   const out = Object.fromEntries(teamIds.map((id) => [id, { gp: 0, totals: zeroTotals(), allowed: zeroTotals() }]));
   for (const g of games) {
     for (const side of g.teams) {
