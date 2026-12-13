@@ -450,7 +450,8 @@ const ratingLine = (r) => (r ? `<span class="prate">Off ${signed1(r.off)} · Def
 const whole = (x) => String(Math.floor(x + 1e-9));
 // Bookmakers' line for a player and stat (7 Dec 2026, The Odds API, saved once the lineup is confirmed).
 const propOf = (g, id, stat) => g.props?.[id]?.[stat] ?? null;
-const chanceOverLine = (mu, stat, line) => { const cal = data.calibration?.[stat]; return cal?.shape?.length ? chanceOver(mu, line, cal) : null; };
+// g: the game, whose calibration saved at tip-off (g.frozen, 13 Dec 2026) is used when it has one.
+const chanceOverLine = (mu, stat, line, g) => { const cal = (g?.frozen?.cal ?? data.calibration)?.[stat]; return cal?.shape?.length ? chanceOver(mu, line, cal) : null; };
 // The projection's ladder rung (8 Dec 2026, Nate: "18.6 points is 15+ points", then "the ladders are 5+ points,
 // 10+, 15+ … Rebounds start at 4+ and go up by 2 until 20+. Assists start at 2+ and go up by 2 … until 20+"): the
 // highest rung of LADDERS (docs/ladders.js) at or below the projection (the lowest rung if he's projected under it),
@@ -464,7 +465,7 @@ function projRung(g, id, stat, mu) {
   const below = rungs.filter((n) => n <= mu);
   const n = below.length ? below[below.length - 1] : rungs[0];
   const sb = g.sportsbet?.[id]?.[stat]?.find((r) => r.n === n);
-  return { n, chance: chanceOverLine(mu, stat, n - 0.5), price: sb?.price ?? null, hasSb: Boolean(g.sportsbet) };
+  return { n, chance: chanceOverLine(mu, stat, n - 0.5, g), price: sb?.price ?? null, hasSb: Boolean(g.sportsbet) };
 }
 // Players view order (9 Dec 2026, Nate: "sort by highest Claude % in all three categories"; 10 Dec: "sort points,
 // rebounds, assists by Claude % and highest projection"): projected minutes (default); 'pts'/'reb'/'ast' = Claude's
@@ -494,14 +495,23 @@ function sortPlayers(g, list, how, side) {
 // `shortfall`, rounded up; the maximum until Nate's change the same day: "can it be average miss"),
 // gold = tonight's projection (decimals dropped) minus that, never below 0; ✓/✗ on finished games (reached it or not).
 // Players without a record (fewer than 5 counted games) show "no record".
-function safeParts(pid, stat, mu) {
-  const rec = (data.shortfall ?? []).find((r) => r.id === pid);
-  if (!rec) return null;
-  const miss = rec[stat][1]; // average short when under (rounded up); the maximum until Nate changed it
-  return { miss, safe: Math.max(0, Math.floor(mu + 1e-9) - miss), games: rec.g };
+// Frozen at tip-off (13 Dec 2026, Nate: "Yes freeze them"): a game with g.frozen uses the players' records saved
+// before it started ([pts, reb, ast average short, games]), so finished games keep their pre-game safe numbers.
+function safeParts(pid, stat, mu, g) {
+  let miss; let games;
+  if (g?.frozen?.short) {
+    const f = g.frozen.short[pid];
+    if (!f) return null;
+    miss = f[['pts', 'reb', 'ast'].indexOf(stat)]; games = f[3];
+  } else {
+    const rec = (data.shortfall ?? []).find((r) => r.id === pid);
+    if (!rec) return null;
+    miss = rec[stat][1]; games = rec.g; // average short when under (rounded up); the maximum until Nate changed it
+  }
+  return { miss, safe: Math.max(0, Math.floor(mu + 1e-9) - miss), games };
 }
-function safeHtml(pid, stat, mu, actual) {
-  const x = safeParts(pid, stat, mu);
+function safeHtml(pid, stat, mu, actual, g) {
+  const x = safeParts(pid, stat, mu, g);
   if (!x) return '<span class="rng">no record</span>';
   const res = actual === undefined || actual === null ? '' : actual >= x.safe ? ' <b class="ok">✓</b>' : ' <b class="no">✗</b>';
   return `<span class="maxmiss" title="How far he finishes under Claude's projection on average when he goes under">−${x.miss}</span><span class="safenum" title="Safe number">${x.safe}</span>${res}`;
@@ -511,9 +521,9 @@ function safeHtml(pid, stat, mu, actual) {
 // replaced with is the odds of the safe number"): Claude's chance he reaches the gold safe number S (S+), and under it
 // Sportsbet's price for that exact rung (SB — when Sportsbet doesn't offer it; nothing without a Sportsbet ladder).
 function safeOddsHtml(g, pid, stat, mu, actual, cls) {
-  const x = safeParts(pid, stat, mu);
+  const x = safeParts(pid, stat, mu, g);
   if (!x || x.safe < 1) return '';
-  const chance = chanceOverLine(mu, stat, x.safe - 0.5);
+  const chance = chanceOverLine(mu, stat, x.safe - 0.5, g);
   const rung = g.sportsbet?.[pid]?.[stat]?.find((r) => r.n === x.safe);
   const sb = !g.sportsbet ? '' : rung?.price ? `SB $${rung.price.toFixed(2)}` : 'SB —';
   return `<span class="${cls}"><b>${x.safe}+ · ${chance === null ? '—' : pct(chance)}</b>${sb ? `<span>${sb}</span>` : ''}</span>`;
@@ -559,7 +569,7 @@ function playersView(g, away, home) {
   const group = readStored(GROUP_KEY, ['starters', 'odds'], 'starters');
   const team = (t, side, where, oppT) => {
     const cards = sortPlayers(g, byMinutes(side).filter(inGroup(group)), how, side).map((p) => {
-      const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small><b>${whole(p[s])}</b>${safeHtml(p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)])}${safeOddsHtml(g, p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], 'prung')}</span>`;
+      const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small><b>${whole(p[s])}</b>${safeHtml(p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], g)}${safeOddsHtml(g, p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], 'prung')}</span>`;
       const actual = g.final ? g.final.actual[p.id] : undefined;
       const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast</p>` : '<p class="pgot">Didn\'t play</p>';
       return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${esc(p.name)}<span class="prole">${roleTag(p)}${tagOf(p)}${backTag(p)}</span>${ratingLine(ratingOf(g, side, p.id))}</span><span class="pmin"><b>${Math.floor(p.min)}</b> MIN</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${got}</a>`;
@@ -588,9 +598,9 @@ function oddsRows(g, away, home) {
   for (const [t, side] of [[away, g.claude.away], [home, g.claude.home]]) {
     for (const p of byMinutes(side)) {
       for (const stat of ['pts', 'reb', 'ast']) {
-        const x = safeParts(p.id, stat, p[stat]);
+        const x = safeParts(p.id, stat, p[stat], g);
         if (!x || x.safe < 1) continue;
-        const chance = chanceOverLine(p[stat], stat, x.safe - 0.5);
+        const chance = chanceOverLine(p[stat], stat, x.safe - 0.5, g);
         if (chance === null) continue;
         const rung = g.sportsbet?.[p.id]?.[stat]?.find((r) => r.n === x.safe);
         const got = g.final ? g.final.actual[p.id]?.[LADDER_STATS.indexOf(stat)] : undefined;
@@ -931,7 +941,7 @@ function minutesView(g, away, home) {
 function ladderGaps(g, p, s) {
   const proj = Math.floor(p[s] + 1e-9);
   const info = (g.sportsbet?.[p.id]?.[s] ?? []).map((r) => {
-    const c = chanceOverLine(p[s], s, r.n - 0.5);
+    const c = chanceOverLine(p[s], s, r.n - 0.5, g);
     if (c === null || c < 0.03) return null;
     const fair = c >= 0.995 ? null : 1 / c;
     const dc = fair === null ? null : Math.round(fair * 100) - Math.round(r.price * 100);
@@ -1005,7 +1015,7 @@ function gamePlayerPage(g, p) {
   // The bookmakers' line under each bar: the line, Claude's chance he goes over it, and the best over / under prices.
   const bookLine = (pr, s) => {
     if (!pr) return '';
-    const c = chanceOverLine(p[s], s, pr.line);
+    const c = chanceOverLine(p[s], s, pr.line, g);
     const actual = g.final ? g.final.actual[p.id]?.[LADDER_STATS.indexOf(s)] : undefined;
     const res = actual === undefined || actual === null ? '' : actual > pr.line ? ' · <b class="ok">went over ✓</b>' : ' · <b class="no">stayed under ✗</b>';
     const price = (x, b) => (x ? `$${x.toFixed(2)} ${esc(b)}` : '—');
@@ -1018,7 +1028,7 @@ function gamePlayerPage(g, p) {
     const at100 = (x) => Math.min(100, (100 * x) / max);
     const band = r ? `<span class="band" style="left:${at100(r[0])}%;width:${Math.max(1, at100(r[1]) - at100(r[0]))}%"></span>` : '';
     const gotS = g.final ? g.final.actual[p.id]?.[LADDER_STATS.indexOf(s)] : undefined;
-    return `<div class="prow"><p><span>${LONG[s]}</span><span><b>${whole(p[s])}</b> ${safeHtml(p.id, s, p[s], gotS)}${safeOddsHtml(g, p.id, s, p[s], gotS, 'prung page')}</span></p>
+    return `<div class="prow"><p><span>${LONG[s]}</span><span><b>${whole(p[s])}</b> ${safeHtml(p.id, s, p[s], gotS, g)}${safeOddsHtml(g, p.id, s, p[s], gotS, 'prung page')}</span></p>
       <div class="track">${band}${pr ? `<span class="bookmark" style="left:${at100(pr.line)}%"></span>` : ''}<span class="mark" style="left:${at100(Math.floor(p[s]))}%"></span></div><p class="ends"><span>0</span><span>${max}</span></p>${bookLine(pr, s)}</div>`;
   };
   const why = [];

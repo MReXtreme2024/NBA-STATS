@@ -352,6 +352,7 @@ export function build(now = new Date()) {
   };
   // How far each player falls short of his projection when he goes under (11 Dec 2026, Nate's request).
   data.shortfall = shortfalls(store, snapshots, data.teams);
+  recordPregame(path.join(ROOT, 'data', 'pregame', config.season), data, now, store, snapshots, calFor);
   data.suggestRecord = recordSuggestions(path.join(ROOT, 'data', 'suggest', config.season), data, games, now, config.timeZone, calFor);
   const file = path.join(ROOT, 'docs', 'data', 'app-data.json');
   const previous = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
@@ -364,4 +365,38 @@ export function build(now = new Date()) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const data = build();
   console.log(`Built app-data.json: ${data.teams.length} teams, checked ${data.checked}`);
+}
+
+// Frozen at tip-off (13 Dec 2026, Nate: "Yes freeze them and rebuild the earlier games"): each game's safe numbers
+// and Claude % depend on the players' shortfall records and the calibration, which change after every finished game.
+// Until tip-off every run saves the game's players' records and the calibration in data/pregame/<season>/<id>.json;
+// the app uses the saved copy (g.frozen) instead of today's figures, so finished games keep what they showed before
+// the game. A started game with no saved copy is rebuilt once from the games that finished before it (results from
+// games that started at least 3 hours earlier) and the calibration learned from earlier days, marked `rebuilt`.
+const PREGAME_RESULT_LAG_MS = 3 * 3600 * 1000;
+export function recordPregame(dir, data, now, store, snapshots, calFor) {
+  fs.mkdirSync(dir, { recursive: true });
+  const pick = (cal) => cal && Object.fromEntries(['pts', 'reb', 'ast'].map((k) => [k, cal[k]]));
+  const shortFor = (rows, g) => {
+    const ids = new Set([...(g.claude.home?.players ?? []), ...(g.claude.away?.players ?? [])].map((p) => p.id));
+    return Object.fromEntries(rows.filter((r) => ids.has(r.id)).map((r) => [r.id, [r.pts[1], r.reb[1], r.ast[1], r.g]]));
+  };
+  for (const g of [...data.upcoming.games, ...data.upcoming.earlier]) {
+    if (!g.claude?.home) continue;
+    const file = path.join(dir, `${g.id}.json`);
+    const started = new Date(g.start) <= now;
+    if (!started) {
+      fs.writeFileSync(file, JSON.stringify({ gameId: g.id, start: g.start, made: now.toISOString(), short: shortFor(data.shortfall, g), cal: pick(data.calibration) }) + '\n');
+    } else if (!fs.existsSync(file)) {
+      const cut = new Date(g.start).getTime() - PREGAME_RESULT_LAG_MS;
+      const earlier = Object.fromEntries(Object.entries(store).filter(([, e]) => new Date(e.start).getTime() <= cut));
+      const cal = pick(calFor(g));
+      if (!cal?.pts) continue;
+      fs.writeFileSync(file, JSON.stringify({ gameId: g.id, start: g.start, made: now.toISOString(), rebuilt: true, short: shortFor(shortfalls(earlier, snapshots, data.teams), g), cal }) + '\n');
+    }
+    if (fs.existsSync(file)) {
+      const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+      g.frozen = { short: saved.short, cal: saved.cal, ...(saved.rebuilt ? { rebuilt: true } : {}) };
+    }
+  }
 }
