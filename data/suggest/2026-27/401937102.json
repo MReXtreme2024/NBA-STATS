@@ -1,58 +1,44 @@
 {
  "gameId": "401937102",
  "start": "2026-12-07T02:00Z",
- "made": "2026-12-13T08:29:55.138Z",
+ "made": "2026-12-10T14:54:16.258Z",
  "backfilled": true,
  "picks": [
   {
-   "id": "3064290",
-   "name": "Aaron Gordon",
-   "teamId": "7",
-   "stat": "reb",
-   "kind": "under",
-   "line": 4.5,
-   "label": "Under 4.5 rebounds",
-   "price": 2.05,
-   "chance": 0.708,
-   "projection": 3.35,
-   "why": [
-    "Claude gives it 70%; Sportsbet's $2.05 needs 49%.",
-    "Projected 3 rebounds in 18 min as a starter.",
-    "Stayed under in 5 of his last 10; last 5 average 4.8."
-   ]
-  },
-  {
-   "id": "4594327",
-   "name": "Keegan Murray",
+   "id": "4431679",
+   "name": "Precious Achiuwa",
    "teamId": "23",
    "stat": "pts",
-   "kind": "under",
-   "line": 12.5,
-   "label": "Under 12.5 points",
-   "price": 1.96,
-   "chance": 0.64,
-   "projection": 10.41,
+   "kind": "rung",
+   "line": 7.5,
+   "n": 8,
+   "label": "8+ points",
+   "price": 1.6,
+   "chance": 0.642,
+   "projection": 9.65,
    "why": [
-    "Claude gives it 64%; Sportsbet's $1.96 needs 51%.",
-    "Projected 10 points in 26 min as a starter.",
-    "Stayed under in 4 of his last 10; last 5 average 10.8."
+    "Claude gives it 64%; Sportsbet's $1.60 needs 63%.",
+    "Projected 9 points in 25 min as a starter.",
+    "Got there in 6 of his last 10; last 5 average 10.8.",
+    "DEN give up the 8th-most points."
    ]
   },
   {
    "id": "3112335",
    "name": "Nikola Jokic",
    "teamId": "7",
-   "stat": "reb",
-   "kind": "under",
-   "line": 11.5,
-   "label": "Under 11.5 rebounds",
-   "price": 1.93,
-   "chance": 0.634,
-   "projection": 10.22,
+   "stat": "ast",
+   "kind": "rung",
+   "line": 8.5,
+   "n": 9,
+   "label": "9+ assists",
+   "price": 1.64,
+   "chance": 0.618,
+   "projection": 9.31,
    "why": [
-    "Claude gives it 63%; Sportsbet's $1.93 needs 52%.",
-    "Projected 10 rebounds in 30 min as a starter.",
-    "Stayed under in 6 of his last 10; last 5 average 11.8."
+    "Claude gives it 61%; Sportsbet's $1.64 needs 61%.",
+    "Projected 9 assists in 32 min as a starter.",
+    "Got there in 6 of his last 10; last 5 average 8.0."
    ]
   }
  ]

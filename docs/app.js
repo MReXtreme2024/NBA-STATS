@@ -450,8 +450,7 @@ const ratingLine = (r) => (r ? `<span class="prate">Off ${signed1(r.off)} · Def
 const whole = (x) => String(Math.floor(x + 1e-9));
 // Bookmakers' line for a player and stat (7 Dec 2026, The Odds API, saved once the lineup is confirmed).
 const propOf = (g, id, stat) => g.props?.[id]?.[stat] ?? null;
-// g: the game, whose calibration saved at tip-off (g.frozen, 13 Dec 2026) is used when it has one.
-const chanceOverLine = (mu, stat, line, g) => { const cal = (g?.frozen?.cal ?? data.calibration)?.[stat]; return cal?.shape?.length ? chanceOver(mu, line, cal) : null; };
+const chanceOverLine = (mu, stat, line) => { const cal = data.calibration?.[stat]; return cal?.shape?.length ? chanceOver(mu, line, cal) : null; };
 // The projection's ladder rung (8 Dec 2026, Nate: "18.6 points is 15+ points", then "the ladders are 5+ points,
 // 10+, 15+ … Rebounds start at 4+ and go up by 2 until 20+. Assists start at 2+ and go up by 2 … until 20+"): the
 // highest rung of LADDERS (docs/ladders.js) at or below the projection (the lowest rung if he's projected under it),
@@ -465,7 +464,7 @@ function projRung(g, id, stat, mu) {
   const below = rungs.filter((n) => n <= mu);
   const n = below.length ? below[below.length - 1] : rungs[0];
   const sb = g.sportsbet?.[id]?.[stat]?.find((r) => r.n === n);
-  return { n, chance: chanceOverLine(mu, stat, n - 0.5, g), price: sb?.price ?? null, hasSb: Boolean(g.sportsbet) };
+  return { n, chance: chanceOverLine(mu, stat, n - 0.5), price: sb?.price ?? null, hasSb: Boolean(g.sportsbet) };
 }
 // Players view order (9 Dec 2026, Nate: "sort by highest Claude % in all three categories"; 10 Dec: "sort points,
 // rebounds, assists by Claude % and highest projection"): projected minutes (default); 'pts'/'reb'/'ast' = Claude's
@@ -495,23 +494,14 @@ function sortPlayers(g, list, how, side) {
 // `shortfall`, rounded up; the maximum until Nate's change the same day: "can it be average miss"),
 // gold = tonight's projection (decimals dropped) minus that, never below 0; ✓/✗ on finished games (reached it or not).
 // Players without a record (fewer than 5 counted games) show "no record".
-// Frozen at tip-off (13 Dec 2026, Nate: "Yes freeze them"): a game with g.frozen uses the players' records saved
-// before it started ([pts, reb, ast average short, games]), so finished games keep their pre-game safe numbers.
-function safeParts(pid, stat, mu, g) {
-  let miss; let games;
-  if (g?.frozen?.short) {
-    const f = g.frozen.short[pid];
-    if (!f) return null;
-    miss = f[['pts', 'reb', 'ast'].indexOf(stat)]; games = f[3];
-  } else {
-    const rec = (data.shortfall ?? []).find((r) => r.id === pid);
-    if (!rec) return null;
-    miss = rec[stat][1]; games = rec.g; // average short when under (rounded up); the maximum until Nate changed it
-  }
-  return { miss, safe: Math.max(0, Math.floor(mu + 1e-9) - miss), games };
+function safeParts(pid, stat, mu) {
+  const rec = (data.shortfall ?? []).find((r) => r.id === pid);
+  if (!rec) return null;
+  const miss = rec[stat][1]; // average short when under (rounded up); the maximum until Nate changed it
+  return { miss, safe: Math.max(0, Math.floor(mu + 1e-9) - miss), games: rec.g };
 }
-function safeHtml(pid, stat, mu, actual, g) {
-  const x = safeParts(pid, stat, mu, g);
+function safeHtml(pid, stat, mu, actual) {
+  const x = safeParts(pid, stat, mu);
   if (!x) return '<span class="rng">no record</span>';
   const res = actual === undefined || actual === null ? '' : actual >= x.safe ? ' <b class="ok">✓</b>' : ' <b class="no">✗</b>';
   return `<span class="maxmiss" title="How far he finishes under Claude's projection on average when he goes under">−${x.miss}</span><span class="safenum" title="Safe number">${x.safe}</span>${res}`;
@@ -521,9 +511,9 @@ function safeHtml(pid, stat, mu, actual, g) {
 // replaced with is the odds of the safe number"): Claude's chance he reaches the gold safe number S (S+), and under it
 // Sportsbet's price for that exact rung (SB — when Sportsbet doesn't offer it; nothing without a Sportsbet ladder).
 function safeOddsHtml(g, pid, stat, mu, actual, cls) {
-  const x = safeParts(pid, stat, mu, g);
+  const x = safeParts(pid, stat, mu);
   if (!x || x.safe < 1) return '';
-  const chance = chanceOverLine(mu, stat, x.safe - 0.5, g);
+  const chance = chanceOverLine(mu, stat, x.safe - 0.5);
   const rung = g.sportsbet?.[pid]?.[stat]?.find((r) => r.n === x.safe);
   const sb = !g.sportsbet ? '' : rung?.price ? `SB $${rung.price.toFixed(2)}` : 'SB —';
   return `<span class="${cls}"><b>${x.safe}+ · ${chance === null ? '—' : pct(chance)}</b>${sb ? `<span>${sb}</span>` : ''}</span>`;
@@ -569,7 +559,7 @@ function playersView(g, away, home) {
   const group = readStored(GROUP_KEY, ['starters', 'odds'], 'starters');
   const team = (t, side, where, oppT) => {
     const cards = sortPlayers(g, byMinutes(side).filter(inGroup(group)), how, side).map((p) => {
-      const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small><b>${whole(p[s])}</b>${safeHtml(p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], g)}${safeOddsHtml(g, p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], 'prung')}</span>`;
+      const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small><b>${whole(p[s])}</b>${safeHtml(p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)])}${safeOddsHtml(g, p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], 'prung')}</span>`;
       const actual = g.final ? g.final.actual[p.id] : undefined;
       const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast</p>` : '<p class="pgot">Didn\'t play</p>';
       return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${esc(p.name)}<span class="prole">${roleTag(p)}${tagOf(p)}${backTag(p)}</span>${ratingLine(ratingOf(g, side, p.id))}</span><span class="pmin"><b>${Math.floor(p.min)}</b> MIN</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${got}</a>`;
@@ -598,17 +588,13 @@ function oddsRows(g, away, home) {
   for (const [t, side] of [[away, g.claude.away], [home, g.claude.home]]) {
     for (const p of byMinutes(side)) {
       for (const stat of ['pts', 'reb', 'ast']) {
-        const x = safeParts(p.id, stat, p[stat], g);
+        const x = safeParts(p.id, stat, p[stat]);
         if (!x || x.safe < 1) continue;
-        const chance = chanceOverLine(p[stat], stat, x.safe - 0.5, g);
+        const chance = chanceOverLine(p[stat], stat, x.safe - 0.5);
         if (chance === null) continue;
         const rung = g.sportsbet?.[p.id]?.[stat]?.find((r) => r.n === x.safe);
         const got = g.final ? g.final.actual[p.id]?.[LADDER_STATS.indexOf(stat)] : undefined;
-        // Ladder (13 Dec 2026, Nate: "a column… matches them with the ladder ie 7+ rebounds is 6+ and have that odds
-        // there too"): the highest LADDERS rung at or below the safe number, with Sportsbet's price for it.
-        const lad = [...LADDERS[stat]].reverse().find((n) => n <= x.safe) ?? null;
-        const ladPrice = lad === null ? null : g.sportsbet?.[p.id]?.[stat]?.find((r) => r.n === lad)?.price ?? null;
-        rows.push({ t, p, stat, safe: x.safe, chance, price: rung?.price ?? null, got, lad, ladPrice });
+        rows.push({ t, p, stat, safe: x.safe, chance, price: rung?.price ?? null, got });
       }
     }
   }
@@ -618,12 +604,6 @@ function oddsRows(g, away, home) {
 // SB = biggest Sportsbet price first (ties by Claude %); Claude = highest Claude % first (ties by bigger price).
 const ODDS_SORT_KEY = 'oddsSort';
 const MULTI_MIN = 1.3;
-// Multi legs need a safe number of at least 10 points / 6 rebounds / 4 assists (13 Dec 2026, Nate: "points have to be
-// 10+ minimum, rebounds 6+ minimum, and assists 4+ minimum").
-const MULTI_SAFE_MIN = { pts: 10, reb: 6, ast: 4 };
-const ladCell = (r) => `<td class="lad">${r.lad === null ? '—' : `${r.lad}+<br><small>${r.ladPrice ? `$${r.ladPrice.toFixed(2)}` : 'SB —'}</small>`}</td>`;
-const multiLeg = (r) => r.price >= MULTI_MIN && r.safe >= MULTI_SAFE_MIN[r.stat];
-const MULTI_RULE = `legs $${MULTI_MIN.toFixed(2)}+ · 10+ pts, 6+ reb, 4+ ast`;
 // Safe (11 Dec 2026, Nate: "The safe button should also sort by highest to lowest"): biggest safe number first,
 // ties by Claude %, then bigger price. SB: biggest Sportsbet price first, ties by Claude % (needed again for the
 // daily table, where several games' rows are joined together).
@@ -632,21 +612,6 @@ function sortOdds(rows, by) {
   if (by === 'safe') rows.sort((a, b) => b.safe - a.safe || b.chance - a.chance || (b.price ?? 0) - (a.price ?? 0) || b.p.min - a.p.min);
   if (by === 'claude') rows.sort((a, b) => b.chance - a.chance || (b.price ?? 0) - (a.price ?? 0) || b.safe - a.safe || b.p.min - a.p.min);
   return rows;
-}
-// Ladder total (13 Dec 2026, Nate: "Yes please" to pricing the whole multi at the ladder steps): the same legs at
-// their Ladder rungs; price = Sportsbet's rung prices multiplied, Claude's chance = his chance of each rung
-// multiplied; legs Sportsbet doesn't price at that rung are left out (counted in the line). fin(r) = r's game finished.
-function ladderSum(live, fin) {
-  const legs = live.filter((r) => r.ladPrice);
-  if (!legs.length) return '';
-  const price = legs.reduce((x, r) => x * r.ladPrice, 1);
-  const chance = legs.reduce((x, r) => x * (chanceOverLine(r.p[r.stat], r.stat, r.lad - 0.5, r.g ?? r.game) ?? 0), 1);
-  const lost = legs.some((r) => fin(r) && r.got < r.lad);
-  const done = legs.every((r) => fin(r));
-  const anyFin = legs.some((r) => fin(r));
-  const res = !anyFin ? '' : lost ? ' <b class="no">✗ Lost</b>' : done ? ' <b class="ok">✓ Won</b>' : ' · waiting on later games';
-  const left = live.length - legs.length;
-  return `<p class="multi-sum">At the ladder steps: ${legs.length} leg${legs.length === 1 ? '' : 's'} · <b>$${price.toFixed(2)}</b> · Claude ${chance < 0.01 ? 'under 1%' : pct(chance)}${res}${left ? ` <small>(${left} leg${left === 1 ? '' : 's'} left out: Sportsbet has no price at the ladder step)</small>` : ''}</p>`;
 }
 function oddsTables(g, away, home) {
   const by = readStored(ODDS_SORT_KEY, ['sb', 'claude', 'safe'], 'sb');
@@ -668,17 +633,16 @@ function oddsTables(g, away, home) {
   // more"): every row above whose Sportsbet price is $1.30+ (MULTI_MIN), biggest price first; price = the legs'
   // prices multiplied, Claude's chance = theirs multiplied (as if independent). On finished games each leg gets
   // ✓/✗ (didn't play = void, left out) and the multi Won / Lost.
-  const legs = rows.filter(multiLeg).sort((a, b) => b.price - a.price || b.chance - a.chance);
+  const legs = rows.filter((r) => r.price >= MULTI_MIN).sort((a, b) => b.price - a.price || b.chance - a.chance);
   const live = legs.filter((r) => !g.final || (r.got !== undefined && r.got !== null));
   const price = live.reduce((x, r) => x * r.price, 1);
   const chance = live.reduce((x, r) => x * r.chance, 1);
   const result = !g.final || !live.length ? '' : live.every((r) => r.got >= r.safe) ? ' <b class="ok">✓ Won</b>' : ' <b class="no">✗ Lost</b>';
-  const legRow = (r) => `<tr><td class="nm">${pill(r.t)} <a href="#/game/${g.id}/player/${r.p.id}">${esc(r.p.name)}</a></td><td>${SHORT[r.stat]}</td><td><span class="safenum">${r.safe}+</span></td><td class="ch">${pct(r.chance)}</td><td>$${r.price.toFixed(2)}</td>${ladCell(r)}${res(r)}</tr>`;
-  const multi = `<section class="card"><h3 class="card-h">Multi · ${MULTI_RULE}</h3>${!legs.length ? `<p class="none">No leg in this game pays $${MULTI_MIN.toFixed(2)} or more with a safe number of 10+ points, 6+ rebounds or 4+ assists.</p>` : `<table class="odds"><tr><th>Player</th><th>Stat</th><th>Safe</th><th>Claude</th><th>SB</th><th>Ladder</th>${g.final ? '<th>Got</th>' : ''}</tr>${legs.map(legRow).join('')}</table>
-    <p class="multi-sum">${live.length} leg${live.length === 1 ? '' : 's'} · <b>$${price.toFixed(2)}</b> · Claude ${pct(chance)}${result}</p>${ladderSum(live.map((r) => ({ ...r, game: g })), () => Boolean(g.final))}`}
+  const legRow = (r) => `<tr><td class="nm">${pill(r.t)} <a href="#/game/${g.id}/player/${r.p.id}">${esc(r.p.name)}</a></td><td>${SHORT[r.stat]}</td><td><span class="safenum">${r.safe}+</span></td><td class="ch">${pct(r.chance)}</td><td>$${r.price.toFixed(2)}</td>${res(r)}</tr>`;
+  const multi = `<section class="card"><h3 class="card-h">Multi · legs $${MULTI_MIN.toFixed(2)}+</h3>${!legs.length ? `<p class="none">No leg in this game pays $${MULTI_MIN.toFixed(2)} or more.</p>` : `<table class="odds"><tr><th>Player</th><th>Stat</th><th>Safe</th><th>Claude</th><th>SB</th>${g.final ? '<th>Got</th>' : ''}</tr>${legs.map(legRow).join('')}</table>
+    <p class="multi-sum">${live.length} leg${live.length === 1 ? '' : 's'} · <b>$${price.toFixed(2)}</b> · Claude ${pct(chance)}${result}</p>`}
     <p class="working">Price = the legs' Sportsbet prices multiplied; Sportsbet's own same game multi price is usually lower. Claude's chance multiplies the legs' chances as if they were separate games; legs in one game tend to miss together, so the real chance is lower (Claude's multi chances ran 6–11 points high when tested on 320 games).</p></section>`;
-  // Multi shown first, above the three tables (13 Dec 2026, Nate: "make this the first table I see").
-  return `${multi}${tables}
+  return `${tables}${multi}
     <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number; numbers Sportsbet doesn't offer are left off. Players projected 15+ minutes, starters and bench. Tap Safe, Claude or SB to sort by the safe number, Claude's chance or Sportsbet's price, biggest first.</p>`;
 }
 
@@ -718,18 +682,18 @@ function dayPage(key) {
   // Multi (12 Dec 2026, Nate: "Add the multi to the daily table"): as on a game's Odds page, every row of the day
   // paying $1.30+ (MULTI_MIN), biggest price first; price and Claude's chance = the legs' multiplied. Didn't play =
   // void (left out); Won once every live leg is in, Lost as soon as one misses, else Waiting.
-  const legs = rows.filter(multiLeg).sort((a, b) => b.price - a.price || b.chance - a.chance);
+  const legs = rows.filter((r) => r.price >= MULTI_MIN).sort((a, b) => b.price - a.price || b.chance - a.chance);
   const live = legs.filter((r) => !r.g.final || (r.got !== undefined && r.got !== null));
   const mPrice = live.reduce((x, r) => x * r.price, 1);
   const mChance = live.reduce((x, r) => x * r.chance, 1);
   const lost = live.some((r) => r.g.final && r.got < r.safe);
   const done = live.length && live.every((r) => r.g.final);
   const mResult = !live.length || !fin ? '' : lost ? ' <b class="no">✗ Lost</b>' : done ? ' <b class="ok">✓ Won</b>' : ' · waiting on later games';
-  const legRow = (r) => `<tr><td class="nm"><a href="#/game/${r.g.id}/player/${r.p.id}">${esc(r.p.name)}</a><small class="vs">${pill(r.t)} ${r.home ? 'v' : '@'} ${esc(r.opp.code)}${r.p.starter ? '' : ' · Bench'}</small></td><td>${SHORT[r.stat]}</td><td><span class="safenum">${r.safe}+</span></td><td class="ch">${pct(r.chance)}</td><td>$${r.price.toFixed(2)}</td>${ladCell(r)}${res(r)}</tr>`;
-  const multi = !sb ? '' : `<section class="card"><h3 class="card-h">Multi · ${MULTI_RULE}</h3>${!legs.length ? `<p class="none">No leg today pays $${MULTI_MIN.toFixed(2)} or more with a safe number of 10+ points, 6+ rebounds or 4+ assists.</p>` : `<table class="odds"><tr><th>Player</th><th>Stat</th><th>Safe</th><th>Claude</th><th>SB</th><th>Ladder</th>${fin ? '<th>Got</th>' : ''}</tr>${legs.map(legRow).join('')}</table>
-    <p class="multi-sum">${live.length} leg${live.length === 1 ? '' : 's'} · <b>$${mPrice.toFixed(2)}</b> · Claude ${mChance < 0.01 ? 'under 1%' : pct(mChance)}${mResult}</p>${ladderSum(live, (r) => Boolean(r.g.final))}`}
+  const legRow = (r) => `<tr><td class="nm"><a href="#/game/${r.g.id}/player/${r.p.id}">${esc(r.p.name)}</a><small class="vs">${pill(r.t)} ${r.home ? 'v' : '@'} ${esc(r.opp.code)}${r.p.starter ? '' : ' · Bench'}</small></td><td>${SHORT[r.stat]}</td><td><span class="safenum">${r.safe}+</span></td><td class="ch">${pct(r.chance)}</td><td>$${r.price.toFixed(2)}</td>${res(r)}</tr>`;
+  const multi = !sb ? '' : `<section class="card"><h3 class="card-h">Multi · legs $${MULTI_MIN.toFixed(2)}+</h3>${!legs.length ? `<p class="none">No leg today pays $${MULTI_MIN.toFixed(2)} or more.</p>` : `<table class="odds"><tr><th>Player</th><th>Stat</th><th>Safe</th><th>Claude</th><th>SB</th>${fin ? '<th>Got</th>' : ''}</tr>${legs.map(legRow).join('')}</table>
+    <p class="multi-sum">${live.length} leg${live.length === 1 ? '' : 's'} · <b>$${mPrice.toFixed(2)}</b> · Claude ${mChance < 0.01 ? 'under 1%' : pct(mChance)}${mResult}</p>`}
     <p class="working">Price = the legs' Sportsbet prices multiplied (legs from different games make a normal multi; legs from the same game need a same game multi, which Sportsbet usually prices lower). Claude's chance multiplies the legs' chances; legs in one game tend to miss together, so the real chance is lower.</p></section>`;
-  return `${bar(`Daily table · ${dayName}`, '#/upcoming')}<p class="working">${ready.length} game${ready.length === 1 ? '' : 's'}: ${ready.map((g) => `${esc(teamById(g.awayId).code)} @ ${esc(teamById(g.homeId).code)}`).join(', ')}</p>${note}${multi}${tables}
+  return `${bar(`Daily table · ${dayName}`, '#/upcoming')}<p class="working">${ready.length} game${ready.length === 1 ? '' : 's'}: ${ready.map((g) => `${esc(teamById(g.awayId).code)} @ ${esc(teamById(g.homeId).code)}`).join(', ')}</p>${note}${tables}${multi}
     <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number; numbers Sportsbet doesn't offer are left off. Players projected 15+ minutes, starters and bench, from every game of the day. Tap Safe, Claude or SB to sort, biggest first. Tap a name for his player page.</p>`;
 }
 
@@ -967,7 +931,7 @@ function minutesView(g, away, home) {
 function ladderGaps(g, p, s) {
   const proj = Math.floor(p[s] + 1e-9);
   const info = (g.sportsbet?.[p.id]?.[s] ?? []).map((r) => {
-    const c = chanceOverLine(p[s], s, r.n - 0.5, g);
+    const c = chanceOverLine(p[s], s, r.n - 0.5);
     if (c === null || c < 0.03) return null;
     const fair = c >= 0.995 ? null : 1 / c;
     const dc = fair === null ? null : Math.round(fair * 100) - Math.round(r.price * 100);
@@ -1041,7 +1005,7 @@ function gamePlayerPage(g, p) {
   // The bookmakers' line under each bar: the line, Claude's chance he goes over it, and the best over / under prices.
   const bookLine = (pr, s) => {
     if (!pr) return '';
-    const c = chanceOverLine(p[s], s, pr.line, g);
+    const c = chanceOverLine(p[s], s, pr.line);
     const actual = g.final ? g.final.actual[p.id]?.[LADDER_STATS.indexOf(s)] : undefined;
     const res = actual === undefined || actual === null ? '' : actual > pr.line ? ' · <b class="ok">went over ✓</b>' : ' · <b class="no">stayed under ✗</b>';
     const price = (x, b) => (x ? `$${x.toFixed(2)} ${esc(b)}` : '—');
@@ -1054,7 +1018,7 @@ function gamePlayerPage(g, p) {
     const at100 = (x) => Math.min(100, (100 * x) / max);
     const band = r ? `<span class="band" style="left:${at100(r[0])}%;width:${Math.max(1, at100(r[1]) - at100(r[0]))}%"></span>` : '';
     const gotS = g.final ? g.final.actual[p.id]?.[LADDER_STATS.indexOf(s)] : undefined;
-    return `<div class="prow"><p><span>${LONG[s]}</span><span><b>${whole(p[s])}</b> ${safeHtml(p.id, s, p[s], gotS, g)}${safeOddsHtml(g, p.id, s, p[s], gotS, 'prung page')}</span></p>
+    return `<div class="prow"><p><span>${LONG[s]}</span><span><b>${whole(p[s])}</b> ${safeHtml(p.id, s, p[s], gotS)}${safeOddsHtml(g, p.id, s, p[s], gotS, 'prung page')}</span></p>
       <div class="track">${band}${pr ? `<span class="bookmark" style="left:${at100(pr.line)}%"></span>` : ''}<span class="mark" style="left:${at100(Math.floor(p[s]))}%"></span></div><p class="ends"><span>0</span><span>${max}</span></p>${bookLine(pr, s)}</div>`;
   };
   const why = [];
@@ -1182,14 +1146,9 @@ function gameNav(g) {
 
 function matchupPage(g) {
   const mode = readMode();
-  let away = teamById(g.awayId);
-  let home = teamById(g.homeId);
+  const away = teamById(g.awayId);
+  const home = teamById(g.homeId);
   if (g.claude) {
-    // Team figures saved at tip-off (13 Dec 2026, Nate: "I just want what was pre tip off"): the Team averages box and
-    // Team stats ratings use them on games that have them.
-    const frozenTeam = (t) => (g.frozen?.teams?.[t.id] ? { ...t, ...g.frozen.teams[t.id] } : t);
-    away = frozenTeam(away);
-    home = frozenTeam(home);
     const note = g.note ? ` · ${g.note}` : '';
     return `${bar(`${away.code} @ ${home.code}`, '#/upcoming', `${startText(g.start)}${note}`)}${gameNav(g)}${ladderMatchup(g, away, home)}`;
   }

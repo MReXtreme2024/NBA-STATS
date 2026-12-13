@@ -1,60 +1,25 @@
 {
  "gameId": "401910075",
  "start": "2026-12-02T03:00Z",
- "made": "2026-12-13T08:29:55.138Z",
+ "made": "2026-12-10T14:54:16.258Z",
  "backfilled": true,
  "picks": [
   {
-   "id": "4397886",
-   "name": "Charles Bassey",
+   "id": "6589",
+   "name": "Draymond Green",
    "teamId": "9",
-   "stat": "reb",
-   "kind": "under",
-   "line": 8.5,
-   "label": "Under 8.5 rebounds",
-   "price": 1.68,
-   "chance": 0.71,
-   "projection": 6.77,
-   "why": [
-    "Claude gives it 71%; Sportsbet's $1.68 needs 60%.",
-    "Projected 6 rebounds in 18 min as a starter.",
-    "Stayed under in 6 of his last 10; last 5 average 9.2."
-   ]
-  },
-  {
-   "id": "4997536",
-   "name": "Gui Santos",
-   "teamId": "9",
-   "stat": "pts",
-   "kind": "under",
-   "line": 8.5,
-   "label": "Under 8.5 points",
-   "price": 1.8,
-   "chance": 0.638,
-   "projection": 6.93,
-   "why": [
-    "Claude gives it 63%; Sportsbet's $1.80 needs 56%.",
-    "Projected 6 points in 15 min.",
-    "Stayed under in 7 of his last 10; last 5 average 10.4.",
-    "Listed Day-To-Day."
-   ]
-  },
-  {
-   "id": "4433627",
-   "name": "Keyonte George",
-   "teamId": "26",
    "stat": "ast",
-   "kind": "over",
-   "line": 5.5,
-   "label": "Over 5.5 assists",
-   "price": 1.76,
-   "chance": 0.642,
-   "projection": 6.39,
+   "kind": "rung",
+   "line": 1.5,
+   "n": 2,
+   "label": "2+ assists",
+   "price": 1.03,
+   "chance": 0.979,
+   "projection": 5.1,
    "why": [
-    "Claude gives it 64%; Sportsbet's $1.76 needs 57%.",
-    "Projected 6 assists in 36 min as a starter.",
-    "Got there in 7 of his last 10; last 5 average 4.8.",
-    "GSW give up the 6th-most assists."
+    "Claude gives it 97%; Sportsbet's $1.03 needs 97%.",
+    "Projected 5 assists in 24 min as a starter.",
+    "Got there in 10 of his last 10; last 5 average 4.0."
    ]
   }
  ]

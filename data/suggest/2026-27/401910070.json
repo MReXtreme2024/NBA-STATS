@@ -1,62 +1,62 @@
 {
  "gameId": "401910070",
  "start": "2026-12-02T00:30Z",
- "made": "2026-12-13T08:29:55.138Z",
+ "made": "2026-12-10T14:54:16.258Z",
  "backfilled": true,
  "picks": [
   {
-   "id": "3032977",
-   "name": "Giannis Antetokounmpo",
-   "teamId": "14",
-   "stat": "pts",
-   "kind": "under",
-   "line": 28.5,
-   "label": "Under 28.5 points",
-   "price": 1.92,
-   "chance": 0.679,
-   "projection": 23.79,
-   "why": [
-    "Claude gives it 67%; Sportsbet's $1.92 needs 52%.",
-    "Projected 23 points in 26 min.",
-    "Stayed under in 4 of his last 10; last 5 average 27.4.",
-    "ATL give up the 5th-fewest points.",
-    "Listed Day-To-Day."
-   ]
-  },
-  {
-   "id": "4601025",
-   "name": "Pelle Larsson",
-   "teamId": "14",
-   "stat": "pts",
-   "kind": "under",
-   "line": 10.5,
-   "label": "Under 10.5 points",
-   "price": 2.02,
-   "chance": 0.63,
-   "projection": 8.81,
-   "why": [
-    "Claude gives it 62%; Sportsbet's $2.02 needs 50%.",
-    "Projected 8 points in 21 min as a starter.",
-    "Stayed under in 4 of his last 10; last 5 average 11.2.",
-    "ATL give up the 5th-fewest points.",
-    "Listed Day-To-Day."
-   ]
-  },
-  {
-   "id": "4066261",
-   "name": "Bam Adebayo",
-   "teamId": "14",
+   "id": "4701230",
+   "name": "Jalen Johnson",
+   "teamId": "1",
    "stat": "reb",
-   "kind": "under",
-   "line": 9.5,
-   "label": "Under 9.5 rebounds",
-   "price": 1.78,
-   "chance": 0.655,
-   "projection": 8.21,
+   "kind": "rung",
+   "line": 7.5,
+   "n": 8,
+   "label": "8+ rebounds",
+   "price": 1.36,
+   "chance": 0.751,
+   "projection": 9.78,
    "why": [
-    "Claude gives it 65%; Sportsbet's $1.78 needs 56%.",
-    "Projected 8 rebounds in 30 min as a starter.",
-    "Stayed under in 7 of his last 10; last 5 average 9.2."
+    "Claude gives it 75%; Sportsbet's $1.36 needs 74%.",
+    "Projected 9 rebounds in 33 min as a starter.",
+    "Got there in 6 of his last 10; last 5 average 10.6."
+   ]
+  },
+  {
+   "id": "4278053",
+   "name": "Davion Mitchell",
+   "teamId": "14",
+   "stat": "ast",
+   "kind": "rung",
+   "line": 3.5,
+   "n": 4,
+   "label": "4+ assists",
+   "price": 1.02,
+   "chance": 0.983,
+   "projection": 8.12,
+   "why": [
+    "Claude gives it 98%; Sportsbet's $1.02 needs 98%.",
+    "Projected 8 assists in 31 min as a starter.",
+    "Got there in 9 of his last 10; last 5 average 7.4."
+   ]
+  },
+  {
+   "id": "4278039",
+   "name": "Nickeil Alexander-Walker",
+   "teamId": "1",
+   "stat": "pts",
+   "kind": "rung",
+   "line": 18.5,
+   "n": 19,
+   "label": "19+ points",
+   "price": 1.58,
+   "chance": 0.633,
+   "projection": 21.09,
+   "why": [
+    "Claude gives it 63%; Sportsbet's $1.58 needs 63%.",
+    "Projected 21 points in 31 min as a starter.",
+    "Got there in 8 of his last 10; last 5 average 20.4.",
+    "Listed Day-To-Day."
    ]
   }
  ]

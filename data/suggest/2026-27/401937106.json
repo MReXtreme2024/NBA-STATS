@@ -1,7 +1,7 @@
 {
  "gameId": "401937106",
  "start": "2026-12-08T01:00Z",
- "made": "2026-12-13T08:29:55.138Z",
+ "made": "2026-12-10T14:54:16.258Z",
  "backfilled": true,
  "picks": [
   {
@@ -10,16 +10,16 @@
    "teamId": "9",
    "stat": "reb",
    "kind": "rung",
-   "line": 3.5,
-   "n": 4,
-   "label": "4+ rebounds",
-   "price": 1.09,
-   "chance": 0.923,
-   "projection": 7.3,
+   "line": 6.5,
+   "n": 7,
+   "label": "7+ rebounds",
+   "price": 1.72,
+   "chance": 0.611,
+   "projection": 7.46,
    "why": [
-    "Claude gives it 92%; Sportsbet's $1.09 needs 92%.",
-    "Projected 7 rebounds in 31 min as a starter.",
-    "Got there in 10 of his last 10; last 5 average 7.8.",
+    "Claude gives it 61%; Sportsbet's $1.72 needs 58%.",
+    "Projected 7 rebounds in 32 min as a starter.",
+    "Got there in 9 of his last 10; last 5 average 7.8.",
     "NOP give up the 9th-most rebounds."
    ]
   },
@@ -33,13 +33,31 @@
    "n": 2,
    "label": "2+ assists",
    "price": 1.49,
-   "chance": 0.674,
-   "projection": 2.27,
+   "chance": 0.679,
+   "projection": 2.29,
    "why": [
     "Claude gives it 67%; Sportsbet's $1.49 needs 67%.",
-    "Projected 2 assists in 24 min.",
+    "Projected 2 assists in 25 min.",
     "Got there in 9 of his last 10; last 5 average 2.8.",
     "GSW give up the 4th-most assists."
+   ]
+  },
+  {
+   "id": "5061589",
+   "name": "Yves Missi",
+   "teamId": "3",
+   "stat": "reb",
+   "kind": "rung",
+   "line": 3.5,
+   "n": 4,
+   "label": "4+ rebounds",
+   "price": 1.11,
+   "chance": 0.905,
+   "projection": 7.03,
+   "why": [
+    "Claude gives it 90%; Sportsbet's $1.11 needs 90%.",
+    "Projected 7 rebounds in 18 min as a starter.",
+    "Got there in 9 of his last 10; last 5 average 9.4."
    ]
   }
  ]

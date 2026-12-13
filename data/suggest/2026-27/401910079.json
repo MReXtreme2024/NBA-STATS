@@ -1,41 +1,44 @@
 {
  "gameId": "401910079",
  "start": "2026-12-03T01:00Z",
- "made": "2026-12-13T08:29:55.138Z",
+ "made": "2026-12-10T14:54:16.258Z",
  "backfilled": true,
  "picks": [
   {
-   "id": "4712849",
-   "name": "Anthony Black",
+   "id": "4348700",
+   "name": "Goga Bitadze",
    "teamId": "19",
    "stat": "reb",
-   "kind": "under",
-   "line": 3.5,
-   "label": "Under 3.5 rebounds",
-   "price": 1.8,
-   "chance": 0.668,
-   "projection": 2.75,
+   "kind": "rung",
+   "line": 5.5,
+   "n": 6,
+   "label": "6+ rebounds",
+   "price": 1.5,
+   "chance": 0.716,
+   "projection": 7.25,
    "why": [
-    "Claude gives it 66%; Sportsbet's $1.80 needs 56%.",
-    "Projected 2 rebounds in 20 min.",
-    "Stayed under in 4 of his last 10; last 5 average 4.0."
+    "Claude gives it 71%; Sportsbet's $1.50 needs 67%.",
+    "Projected 7 rebounds in 25 min as a starter.",
+    "Got there in 5 of his last 10; last 5 average 7.2."
    ]
   },
   {
-   "id": "4702382",
-   "name": "Tristan da Silva",
+   "id": "4432165",
+   "name": "Jalen Suggs",
    "teamId": "19",
-   "stat": "reb",
-   "kind": "under",
+   "stat": "ast",
+   "kind": "rung",
    "line": 3.5,
-   "label": "Under 3.5 rebounds",
-   "price": 1.96,
-   "chance": 0.607,
-   "projection": 3.06,
+   "n": 4,
+   "label": "4+ assists",
+   "price": 1.4,
+   "chance": 0.73,
+   "projection": 4.84,
    "why": [
-    "Claude gives it 60%; Sportsbet's $1.96 needs 51%.",
-    "Projected 3 rebounds in 24 min.",
-    "Stayed under in 5 of his last 10; last 5 average 3.0."
+    "Claude gives it 73%; Sportsbet's $1.40 needs 71%.",
+    "Projected 4 assists in 28 min as a starter.",
+    "Got there in 7 of his last 10; last 5 average 5.2.",
+    "DAL give up the 9th-most assists."
    ]
   },
   {
@@ -43,16 +46,17 @@
    "name": "Kyrie Irving",
    "teamId": "6",
    "stat": "pts",
-   "kind": "under",
-   "line": 21.5,
-   "label": "Under 21.5 points",
-   "price": 1.8,
-   "chance": 0.624,
-   "projection": 18.83,
+   "kind": "rung",
+   "line": 19.5,
+   "n": 20,
+   "label": "20+ points",
+   "price": 1.64,
+   "chance": 0.618,
+   "projection": 21.74,
    "why": [
-    "Claude gives it 62%; Sportsbet's $1.80 needs 56%.",
-    "Projected 18 points in 30 min as a starter.",
-    "Stayed under in 7 of his last 10; last 5 average 16.8."
+    "Claude gives it 61%; Sportsbet's $1.64 needs 61%.",
+    "Projected 21 points in 35 min as a starter.",
+    "Got there in 4 of his last 10; last 5 average 16.8."
    ]
   }
  ]

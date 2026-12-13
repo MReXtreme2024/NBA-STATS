@@ -1,60 +1,62 @@
 {
  "gameId": "401910072",
  "start": "2026-12-02T01:30Z",
- "made": "2026-12-13T08:29:55.138Z",
+ "made": "2026-12-10T14:54:16.258Z",
  "backfilled": true,
  "picks": [
   {
-   "id": "2990992",
-   "name": "Marcus Smart",
-   "teamId": "10",
-   "stat": "reb",
-   "kind": "under",
-   "line": 2.5,
-   "label": "Under 2.5 rebounds",
-   "price": 2.1,
-   "chance": 0.676,
-   "projection": 1.86,
+   "id": "4432241",
+   "name": "Jamal Shead",
+   "teamId": "28",
+   "stat": "ast",
+   "kind": "rung",
+   "line": 1.5,
+   "n": 2,
+   "label": "2+ assists",
+   "price": 1.04,
+   "chance": 0.977,
+   "projection": 5.06,
    "why": [
-    "Claude gives it 67%; Sportsbet's $2.10 needs 48%.",
-    "Projected 1 rebound in 19 min.",
-    "Stayed under in 7 of his last 10; last 5 average 2.4.",
-    "TOR give up the 5th-fewest rebounds."
-   ]
-  },
-  {
-   "id": "4871144",
-   "name": "Alperen Sengun",
-   "teamId": "10",
-   "stat": "reb",
-   "kind": "under",
-   "line": 8.5,
-   "label": "Under 8.5 rebounds",
-   "price": 1.92,
-   "chance": 0.654,
-   "projection": 7.31,
-   "why": [
-    "Claude gives it 65%; Sportsbet's $1.92 needs 52%.",
-    "Projected 7 rebounds in 31 min as a starter.",
-    "Stayed under in 6 of his last 10; last 5 average 8.0.",
-    "TOR give up the 5th-fewest rebounds."
+    "Claude gives it 97%; Sportsbet's $1.04 needs 96%.",
+    "Projected 5 assists in 20 min.",
+    "Got there in 10 of his last 10; last 5 average 5.8."
    ]
   },
   {
    "id": "4711272",
    "name": "Reed Sheppard",
    "teamId": "10",
-   "stat": "pts",
+   "stat": "reb",
    "kind": "under",
-   "line": 10.5,
-   "label": "Under 10.5 points",
-   "price": 1.88,
-   "chance": 0.662,
-   "projection": 8.28,
+   "line": 2.5,
+   "label": "Under 2.5 rebounds",
+   "price": 1.56,
+   "chance": 0.65,
+   "projection": 1.97,
    "why": [
-    "Claude gives it 66%; Sportsbet's $1.88 needs 53%.",
-    "Projected 8 points in 18 min.",
-    "Stayed under in 6 of his last 10; last 5 average 6.8."
+    "Claude gives it 65%; Sportsbet's $1.56 needs 64%.",
+    "Projected 1 rebound in 17 min.",
+    "Stayed under in 7 of his last 10; last 5 average 2.0.",
+    "TOR give up the 5th-fewest rebounds."
+   ]
+  },
+  {
+   "id": "2991235",
+   "name": "Steven Adams",
+   "teamId": "10",
+   "stat": "pts",
+   "kind": "rung",
+   "line": 2.5,
+   "n": 3,
+   "label": "3+ points",
+   "price": 1.6,
+   "chance": 0.634,
+   "projection": 3.88,
+   "why": [
+    "Claude gives it 63%; Sportsbet's $1.60 needs 63%.",
+    "Projected 3 points in 15 min.",
+    "Got there in 5 of his last 6; last 5 average 4.4.",
+    "Back after missing 2 games, so his minutes are less certain."
    ]
   }
  ]

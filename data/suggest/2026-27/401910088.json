@@ -1,61 +1,60 @@
 {
  "gameId": "401910088",
  "start": "2026-12-03T01:00Z",
- "made": "2026-12-13T08:29:55.138Z",
+ "made": "2026-12-10T14:54:16.258Z",
  "backfilled": true,
  "picks": [
   {
    "id": "3134908",
    "name": "Jakob Poeltl",
    "teamId": "28",
-   "stat": "pts",
+   "stat": "reb",
    "kind": "rung",
-   "line": 14.5,
-   "n": 15,
-   "label": "15+ points",
-   "price": 2.65,
-   "chance": 0.706,
-   "projection": 18.53,
+   "line": 7.5,
+   "n": 8,
+   "label": "8+ rebounds",
+   "price": 1.65,
+   "chance": 0.716,
+   "projection": 9.45,
    "why": [
-    "Claude gives it 70%; Sportsbet's $2.65 needs 38%.",
-    "Projected 18 points in 42 min as a starter.",
-    "Got there in 2 of his last 10; last 5 average 11.8."
+    "Claude gives it 71%; Sportsbet's $1.65 needs 61%.",
+    "Projected 9 rebounds in 37 min as a starter.",
+    "Got there in 6 of his last 10; last 5 average 8.6."
    ]
   },
   {
    "id": "5149115",
    "name": "Allen Graves",
    "teamId": "28",
-   "stat": "pts",
-   "kind": "rung",
-   "line": 14.5,
-   "n": 15,
-   "label": "15+ points",
-   "price": 2.74,
-   "chance": 0.641,
-   "projection": 17.05,
+   "stat": "reb",
+   "kind": "over",
+   "line": 5.5,
+   "label": "Over 5.5 rebounds",
+   "price": 1.88,
+   "chance": 0.609,
+   "projection": 6.41,
    "why": [
-    "Claude gives it 64%; Sportsbet's $2.74 needs 36%.",
-    "Projected 17 points in 42 min as a starter.",
-    "Got there in 1 of his last 10; last 5 average 11.0."
+    "Claude gives it 60%; Sportsbet's $1.88 needs 53%.",
+    "Projected 6 rebounds in 38 min as a starter.",
+    "Got there in 3 of his last 10; last 5 average 6.2."
    ]
   },
   {
-   "id": "4431893",
-   "name": "Jamison Battle",
+   "id": "4432241",
+   "name": "Jamal Shead",
    "teamId": "28",
-   "stat": "pts",
-   "kind": "under",
-   "line": 13.5,
-   "label": "Under 13.5 points",
-   "price": 1.76,
-   "chance": 0.769,
-   "projection": 9.18,
+   "stat": "ast",
+   "kind": "rung",
+   "line": 7.5,
+   "n": 8,
+   "label": "8+ assists",
+   "price": 1.53,
+   "chance": 0.725,
+   "projection": 9.1,
    "why": [
-    "Claude gives it 76%; Sportsbet's $1.76 needs 57%.",
-    "Projected 9 points in 18 min as a starter.",
-    "Stayed under in 9 of his last 10; last 5 average 8.0.",
-    "SAS give up the 3rd-fewest points."
+    "Claude gives it 72%; Sportsbet's $1.53 needs 65%.",
+    "Projected 9 assists in 37 min as a starter.",
+    "Got there in 0 of his last 10; last 5 average 5.2."
    ]
   }
  ]

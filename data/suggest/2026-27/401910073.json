@@ -1,59 +1,63 @@
 {
  "gameId": "401910073",
  "start": "2026-12-02T02:00Z",
- "made": "2026-12-13T08:29:55.138Z",
+ "made": "2026-12-10T14:54:16.258Z",
  "backfilled": true,
  "picks": [
   {
-   "id": "5203685",
-   "name": "Khaman Maluach",
-   "teamId": "21",
-   "stat": "reb",
-   "kind": "under",
-   "line": 5.5,
-   "label": "Under 5.5 rebounds",
-   "price": 2.05,
-   "chance": 0.602,
-   "projection": 4.95,
-   "why": [
-    "Claude gives it 60%; Sportsbet's $2.05 needs 49%.",
-    "Projected 4 rebounds in 15 min.",
-    "Stayed under in 4 of his last 10; last 5 average 5.8."
-   ]
-  },
-  {
-   "id": "4437244",
-   "name": "Jalen Green",
-   "teamId": "21",
-   "stat": "pts",
-   "kind": "under",
-   "line": 14.5,
-   "label": "Under 14.5 points",
-   "price": 1.96,
-   "chance": 0.601,
-   "projection": 12.92,
-   "why": [
-    "Claude gives it 60%; Sportsbet's $1.96 needs 51%.",
-    "Projected 12 points in 23 min as a starter.",
-    "Stayed under in 5 of his last 10; last 5 average 15.0."
-   ]
-  },
-  {
-   "id": "2991139",
-   "name": "Kris Dunn",
+   "id": "4065778",
+   "name": "Max Strus",
    "teamId": "12",
    "stat": "pts",
-   "kind": "over",
-   "line": 4.5,
-   "label": "Over 4.5 points",
-   "price": 1.8,
-   "chance": 0.643,
-   "projection": 6.3,
+   "kind": "rung",
+   "line": 6.5,
+   "n": 7,
+   "label": "7+ points",
+   "price": 1.6,
+   "chance": 0.633,
+   "projection": 8.38,
    "why": [
-    "Claude gives it 64%; Sportsbet's $1.80 needs 56%.",
-    "Projected 6 points in 22 min.",
-    "Got there in 5 of his last 10; last 5 average 7.0.",
+    "Claude gives it 63%; Sportsbet's $1.60 needs 63%.",
+    "Projected 8 points in 22 min.",
+    "Got there in 6 of his last 10; last 5 average 6.8.",
     "PHX give up the 9th-most points."
+   ]
+  },
+  {
+   "id": "4278402",
+   "name": "Jordan Goodwin",
+   "teamId": "21",
+   "stat": "ast",
+   "kind": "rung",
+   "line": 1.5,
+   "n": 2,
+   "label": "2+ assists",
+   "price": 1.44,
+   "chance": 0.703,
+   "projection": 2.4,
+   "why": [
+    "Claude gives it 70%; Sportsbet's $1.44 needs 69%.",
+    "Projected 2 assists in 20 min.",
+    "Got there in 8 of his last 10; last 5 average 2.8.",
+    "LAC give up the 7th-most assists."
+   ]
+  },
+  {
+   "id": "4396907",
+   "name": "Darius Garland",
+   "teamId": "12",
+   "stat": "ast",
+   "kind": "rung",
+   "line": 3.5,
+   "n": 4,
+   "label": "4+ assists",
+   "price": 1.08,
+   "chance": 0.929,
+   "projection": 6.73,
+   "why": [
+    "Claude gives it 92%; Sportsbet's $1.08 needs 93%.",
+    "Projected 6 assists in 30 min as a starter.",
+    "Got there in 9 of his last 10; last 5 average 6.2."
    ]
   }
  ]
