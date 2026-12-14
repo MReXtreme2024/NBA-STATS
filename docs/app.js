@@ -471,8 +471,16 @@ function projRung(g, id, stat, mu) {
 // chance of reaching that rung, highest first (ties: higher rung, then minutes); 'pts-proj' etc. = highest projection
 // (ties: minutes).
 const PSORT_KEY = 'playerSort';
-const PSORT_VALUES = ['min', ...RUNG_STATS, ...RUNG_STATS.map((s) => `${s}-proj`), 'off', 'def', 'net'];
+// Over % / under % (14 Dec 2026, Nate: "I want this gone. I want to be able to sort by highest % of going over for
+// that stat and highest going under % for that stat"): replaces Minutes, PTS/REB/AST %, proj, Offence, Defence, Net.
+// Highest share of his games over (or under) Claude's projection first; players without a record last; ties by minutes.
+const PSORT_VALUES = ['pts-over', 'reb-over', 'ast-over', 'pts-under', 'reb-under', 'ast-under'];
 function sortPlayers(g, list, how, side) {
+  const m = /^(pts|reb|ast)-(over|under)$/.exec(how);
+  if (m) {
+    const v = (p) => { const x = safeParts(p.id, m[1], p[m[1]]); const pc = x && (m[2] === 'over' ? x.overPct : x.underPct); return pc ?? -1; };
+    return [...list].sort((a, b) => v(b) - v(a) || b.min - a.min);
+  }
   // Offence / Defence (10 Dec 2026, Nate: "one for higher offense and one for higher defense"): his on-court
   // scores, best first (defence: plus is good), players without one last, ties by minutes. Net = Off + Def
   // (10 Dec 2026, Nate: "add defense + offense").
@@ -559,10 +567,11 @@ function changesCard(g, away, home) {
 // Starters / Bench switch (10 Dec 2026, Nate: "get rid of the bench players. They still get projections I just
 // don't want to see them. Maybe have a bench button instead"): the Players view shows one group at a time.
 const GROUP_KEY = 'playerGroup';
-const inGroup = (group) => (p) => (group === 'odds' ? true : Boolean(p.starter));
+// Starters and bench combined (14 Dec 2026, Nate: "Combine starters and bench"): the first button now shows everyone.
+const inGroup = () => () => true;
 function playersView(g, away, home) {
   const c = g.claude;
-  const how = readStored(PSORT_KEY, PSORT_VALUES, 'min');
+  const how = readStored(PSORT_KEY, PSORT_VALUES, 'pts-over');
   const group = readStored(GROUP_KEY, ['starters', 'odds'], 'starters');
   const team = (t, side, where, oppT) => {
     const cards = sortPlayers(g, byMinutes(side).filter(inGroup(group)), how, side).map((p) => {
@@ -571,11 +580,11 @@ function playersView(g, away, home) {
       const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast</p>` : '<p class="pgot">Didn\'t play</p>';
       return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${esc(p.name)}<span class="prole">${roleTag(p)}${tagOf(p)}${backTag(p)}</span>${ratingLine(ratingOf(g, side, p.id))}</span><span class="pmin"><b>${Math.floor(p.min)}</b> MIN</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${got}</a>`;
     }).join('');
-    return `<section class="team-card"><h3 class="team-head" style="${colours(t)}"><span>${esc(t.name)}</span><small>${where} · ${Math.floor(side.score)}</small></h3>${cards || `<p class="none">No ${group === 'bench' ? 'bench players' : 'starters'} projected 15+ minutes</p>`}</section>`;
+    return `<section class="team-card"><h3 class="team-head" style="${colours(t)}"><span>${esc(t.name)}</span><small>${where} · ${Math.floor(side.score)}</small></h3>${cards || '<p class="none">No players projected 15+ minutes</p>'}</section>`;
   };
-  return `<p class="legend"><span>Big number = projected minutes</span><span>Red = how far he finishes under Claude\'s projection on average when he goes under; gold = the safe number (projection minus red)</span><span>Green = how far he finishes over Claude\'s projection on average when he goes over; the second gold number = projection plus green</span><span>% under / % over = share of his games this season he finished under / over Claude\'s projection</span><span>Off / Def = his offence and defence scores (points per 100 possessions v his team\'s usual with him on court); plus is good for both</span><span>12+ · 88% = Claude\'s chance he reaches the safe number; under it, Sportsbet\'s price for that number (— = not offered)</span></p>
-    <div class="switch" role="group" aria-label="Players shown"><button data-group="starters" aria-pressed="${group === 'starters'}">Starters</button><button data-group="odds" aria-pressed="${group === 'odds'}">Odds</button></div>
-    ${group === 'odds' ? '' : `<div class="switch four psort" role="group" aria-label="Order"><button data-plsort="min" aria-pressed="${how === 'min'}">Minutes</button><button data-plsort="pts" aria-pressed="${how === 'pts'}">PTS %</button><button data-plsort="reb" aria-pressed="${how === 'reb'}">REB %</button><button data-plsort="ast" aria-pressed="${how === 'ast'}">AST %</button><button data-plsort="pts-proj" aria-pressed="${how === 'pts-proj'}">PTS proj</button><button data-plsort="reb-proj" aria-pressed="${how === 'reb-proj'}">REB proj</button><button data-plsort="ast-proj" aria-pressed="${how === 'ast-proj'}">AST proj</button><button data-plsort="off" aria-pressed="${how === 'off'}">Offence</button><button data-plsort="def" aria-pressed="${how === 'def'}">Defence</button><button data-plsort="net" aria-pressed="${how === 'net'}">Net</button></div>`}
+  return `<p class="legend notes"><span>Big number = projected minutes</span><span>Red = how far he finishes under Claude\'s projection on average when he goes under; gold = the safe number (projection minus red)</span><span>Green = how far he finishes over Claude\'s projection on average when he goes over; the second gold number = projection plus green</span><span>% under / % over = share of his games this season he finished under / over Claude\'s projection; the buttons sort by them, highest first</span><span>Off / Def = his offence and defence scores (points per 100 possessions v his team\'s usual with him on court); plus is good for both</span><span>12+ · 88% = Claude\'s chance he reaches the safe number; under it, Sportsbet\'s price for that number (— = not offered)</span></p>
+    <div class="switch" role="group" aria-label="Players shown"><button data-group="starters" aria-pressed="${group === 'starters'}">Players</button><button data-group="odds" aria-pressed="${group === 'odds'}">Odds</button></div>
+    ${group === 'odds' ? '' : `<div class="switch three psort" role="group" aria-label="Order">${['over', 'under'].map((w) => ['pts', 'reb', 'ast'].map((st) => `<button data-plsort="${st}-${w}" aria-pressed="${how === `${st}-${w}`}">${SHORT[st]} ${w} %</button>`).join('')).join('')}</div>`}
     ${group === 'odds' ? oddsTables(g, away, home) : team(away, c.away, 'away', home) + team(home, c.home, 'home', away)}
     ${g.lineup?.confirmed && Object.keys(g.props ?? {}).length ? '<p class="working">Points, rebounds and assists mix Claude\'s formula with Sportsbet\'s figure for each player (the point its ladder makes 50/50, where it has one): 75% Sportsbet for points and assists, 60% for rebounds. Tested on 320 games this season: misses about 4% smaller for points and 2–3% for rebounds and assists.</p>' : ''}
     <a class="upcoming-link" href="#/accuracy"><span>How accurate is it?</span><span class="gp">›</span></a>`;
