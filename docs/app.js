@@ -481,7 +481,10 @@ const PSORT_KEY = 'playerSort';
 // Highest share of his games over (or under) Claude's projection first; players without a record last; ties by minutes.
 // Third row (15 Dec 2026, Nate: "highest projection for each stat"): PTS / REB / AST proj, highest projection first.
 // Over % / under % buttons removed (15 Dec 2026, Nate): projection order only.
-const PSORT_VALUES = ['pts-proj', 'reb-proj', 'ast-proj'];
+// Reach % order (15 Dec 2026, Nate: "sort this by highest safe percentage (red), highest projection percentage,
+// highest safe percentage (green)"): by the (N%) beside the safe number, the projection or the high number.
+const REACH_SORTS = ['safe', 'prjp', 'high'];
+const PSORT_VALUES = ['pts-proj', 'reb-proj', 'ast-proj', ...REACH_SORTS.flatMap((w) => ['pts', 'reb', 'ast'].map((s) => `${s}-${w}`))];
 function sortPlayers(g, list, how, side) {
   const m = /^(pts|reb|ast)-(over|under)$/.exec(how);
   if (m) {
@@ -598,6 +601,17 @@ const GROUP_KEY = 'playerGroup';
 // Every player in the game (both teams) in the Players view's order; used by the view and by swiping.
 function mixedPlayers(g, away, home, how) {
   const all = [[away, g.claude.away], [home, g.claude.home]].flatMap(([t, side]) => byMinutes(side).map((p) => ({ p, t, side })));
+  const m = /^(pts|reb|ast)-(safe|prjp|high)$/.exec(how);
+  if (m) {
+    const v = ({ p, t }) => withGame(g, () => {
+      const s = m[1];
+      const x = safeParts(p.id, s, p[s]);
+      const n = m[2] === 'prjp' ? Number(whole(p[s])) : !x ? null : m[2] === 'safe' ? x.safe : x.high;
+      const r = n === null ? null : reachPct(g, t.id, p.id, s, n);
+      return r ?? -1;
+    });
+    return all.map((x) => ({ x, v: v(x) })).sort((a, b) => b.v - a.v || b.x.p.min - a.x.p.min).map((y) => y.x);
+  }
   const order = withGame(g, () => sortPlayers(g, all.map((x) => x.p), how));
   return order.map((p) => all.find((x) => x.p === p));
 }
@@ -619,9 +633,9 @@ function playersView(g, away, home) {
   return `
     <div class="switch three" role="group" aria-label="Players shown"><button data-group="starters" aria-pressed="${group === 'starters'}">Players</button><button data-group="odds" aria-pressed="${group === 'odds'}">Odds</button><button data-group="quarters" aria-pressed="${group === 'quarters'}">Quarters</button></div>
     ${group === 'quarters' ? quartersView(g, away, home) : ''}
-    ${group !== 'starters' ? '' : `<div class="switch three psort" role="group" aria-label="Order">${['proj'].map((w) => ['pts', 'reb', 'ast'].map((st) => `<button data-plsort="${st}-${w}" aria-pressed="${how === `${st}-${w}`}">${SHORT[st]} ${w === 'proj' ? 'proj' : `${w} %`}</button>`).join('')).join('')}</div>`}
+    ${group !== 'starters' ? '' : `<div class="switch three psort" role="group" aria-label="Order">${['proj', ...REACH_SORTS].map((w) => ['pts', 'reb', 'ast'].map((st) => `<button data-plsort="${st}-${w}" aria-pressed="${how === `${st}-${w}`}">${SHORT[st]} ${({ proj: 'proj', safe: 'safe %', prjp: 'proj %', high: 'high %' })[w]}</button>`).join('')).join('')}</div>`}
     ${group === 'odds' ? oddsTables(g, away, home) : group === 'quarters' ? '' : both}
-    ${group !== 'starters' ? '' : `<p class="legend notes"><span>Big number = projected minutes</span><span>Red = how far he finishes under Claude\'s projection on average when he goes under; gold = the safe number (projection minus red)</span><span>Green = how far he finishes over Claude\'s projection on average when he goes over; the second gold number = projection plus green</span><span>Middle number = Claude\'s projection; (N%) = share of his games this season he reached that number</span><span>The buttons sort by highest projection</span><span>Off / Def = his offence and defence scores (points per 100 possessions v his team\'s usual with him on court); plus is good for both</span></p>`}
+    ${group !== 'starters' ? '' : `<p class="legend notes"><span>Big number = projected minutes</span><span>Red = how far he finishes under Claude\'s projection on average when he goes under; gold = the safe number (projection minus red)</span><span>Green = how far he finishes over Claude\'s projection on average when he goes over; the second gold number = projection plus green</span><span>Middle number = Claude\'s projection; (N%) = share of his games this season he reached that number</span><span>Proj = highest projection; safe % / proj % / high % = highest (N%) beside the safe number, the projection or the high number</span><span>Off / Def = his offence and defence scores (points per 100 possessions v his team\'s usual with him on court); plus is good for both</span></p>`}
     ${g.lineup?.confirmed && Object.keys(g.props ?? {}).length ? '<p class="working">Points, rebounds and assists mix Claude\'s formula with Sportsbet\'s figure for each player (the point its ladder makes 50/50, where it has one): 75% Sportsbet for points and assists, 60% for rebounds. Tested on 320 games this season: misses about 4% smaller for points and 2–3% for rebounds and assists.</p>' : ''}
     <a class="upcoming-link" href="#/accuracy"><span>How accurate is it?</span><span class="gp">›</span></a>`;
 }
