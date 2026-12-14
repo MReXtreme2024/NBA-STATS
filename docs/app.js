@@ -520,10 +520,24 @@ function safeParts(pid, stat, mu) {
   const share = (n) => (rec.g ? Math.floor((100 * n) / rec.g) : null);
   return { miss, safe: Math.max(0, Math.floor(mu + 1e-9) - miss), over, high: over === null ? null : Math.floor(mu + 1e-9) + over, games: rec.g, underPct: share(rec[stat][0]), overPct: rec[stat][3] === undefined ? null : share(rec[stat][3]) };
 }
-function safeHtml(pid, stat, mu, actual) {
+// How often he has reached n this season (15 Dec 2026, Nate: "in brackets next to both of each safe numbers… the
+// percentage these players have scored that number or higher"): his games for this team before tip-off (team log),
+// whole %, decimals dropped; null without a log.
+function reachPct(g, teamId, pid, stat, n) {
+  const gs = g && teamGames(teamId, g.start);
+  const L = logFiles.get(teamId);
+  if (!gs || !L) return null;
+  const ok = new Set(gs.map((x) => x.i));
+  const k = 3 + ['pts', 'reb', 'ast'].indexOf(stat);
+  const rows = (L.players[pid]?.log ?? []).filter((r) => ok.has(r[0]));
+  return rows.length ? cut(100 * rows.filter((r) => r[k] >= n).length, rows.length) : null;
+}
+function safeHtml(pid, stat, mu, actual, reach) {
   const x = safeParts(pid, stat, mu);
   if (!x) return '<span class="rng">no record</span>';
-  const tick = (n) => (actual === undefined || actual === null ? '' : actual >= n ? ' <b class="ok">✓</b>' : ' <b class="no">✗</b>');
+  const rp = (n) => { const v = reach ? reach(n) : null; return v === null ? '' : ` <span class="reach" title="Share of his games this season reaching ${n}">(${v}%)</span>`; };
+  const tick0 = (n) => (actual === undefined || actual === null ? '' : actual >= n ? ' <b class="ok">✓</b>' : ' <b class="no">✗</b>');
+  const tick = (n) => `${rp(n)}${tick0(n)}`;
   // Five rows (15 Dec 2026, Nate): projection (row 1, outside), −miss safe, +over high, % under, % over.
   const minus = `<span class="srow"><span class="maxmiss" title="How far he finishes under Claude's projection on average when he goes under">−${x.miss}</span><span class="safenum" title="Safe number">${x.safe}</span>${tick(x.safe)}</span>`;
   const plus = x.over === null ? '' : `<span class="srow"><span class="avgover" title="How far he finishes over Claude's projection on average when he goes over">+${x.over}</span><span class="safenum" title="Projection plus his average over">${x.high}</span>${tick(x.high)}</span>`;
@@ -592,7 +606,7 @@ function playersView(g, away, home) {
   // Both teams in one list (15 Dec 2026, Nate: "I don't want the teams separated… sort the highest percentage of
   // overs and unders and all players in the game"): every player in the game in the chosen order, team tag on each card.
   const cards = mixedPlayers(g, away, home, how).map(({ p, t, side }) => {
-    const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small><b>${whole(p[s])}</b>${safeHtml(p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)])}</span>`;
+    const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small><b>${whole(p[s])}</b>${safeHtml(p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], (n) => reachPct(g, t.id, p.id, s, n))}</span>`;
     const actual = g.final ? g.final.actual[p.id] : undefined;
     const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast</p>` : '<p class="pgot">Didn\'t play</p>';
     return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${pill(t)} ${esc(p.name)}<span class="prole">${roleTag(p)}${tagOf(p)}${backTag(p)}</span>${ratingLine(ratingOf(g, side, p.id))}</span><span class="pmin"><b>${Math.floor(p.min)}</b> MIN</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${got}</a>`;
@@ -1121,7 +1135,7 @@ function gamePlayerPage(g, p) {
     const at100 = (x) => Math.min(100, (100 * x) / max);
     const band = r ? `<span class="band" style="left:${at100(r[0])}%;width:${Math.max(1, at100(r[1]) - at100(r[0]))}%"></span>` : '';
     const gotS = g.final ? g.final.actual[p.id]?.[LADDER_STATS.indexOf(s)] : undefined;
-    return `<div class="prow"><p><span>${LONG[s]}</span><span><b>${whole(p[s])}</b> ${safeHtml(p.id, s, p[s], gotS)}</span></p>
+    return `<div class="prow"><p><span>${LONG[s]}</span><span><b>${whole(p[s])}</b> ${safeHtml(p.id, s, p[s], gotS, (n) => reachPct(g, t.id, p.id, s, n))}</span></p>
       <div class="track">${band}${pr ? `<span class="bookmark" style="left:${at100(pr.line)}%"></span>` : ''}<span class="mark" style="left:${at100(Math.floor(p[s]))}%"></span></div><p class="ends"><span>0</span><span>${max}</span></p>${bookLine(pr, s)}</div>`;
   };
   const why = [];
