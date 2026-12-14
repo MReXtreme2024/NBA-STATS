@@ -676,6 +676,8 @@ const MULTI_MIN = 1.3;
 // Multi legs: starters only, safe number at least 10 points / 6 rebounds / 4 assists (13 Dec 2026, Nate: "make sure
 // the multi includes no bench players. No one under 10+ points, 6+ rebounds, 4+ assists"); same rule in build.js.
 const MULTI_SAFE_MIN = { pts: 10, reb: 6, ast: 4 };
+// Tables 1–3 (15 Dec 2026, Nate: "must have 5+ points, 4+ rebounds, or 2+ assists and must have SB as well").
+const TABLE_SAFE_MIN = { pts: 5, reb: 4, ast: 2 };
 const multiLeg = (r) => r.price >= MULTI_MIN && r.p.starter && r.safe >= MULTI_SAFE_MIN[r.stat];
 // Safe (11 Dec 2026, Nate: "The safe button should also sort by highest to lowest"): biggest safe number first,
 // ties by Claude %, then bigger price. SB: biggest Sportsbet price first, ties by Claude % (needed again for the
@@ -710,8 +712,8 @@ function oddsTables(g, away, home) {
   // same but assists"): one per stat, both teams mixed, each sorted by the chosen heading. Only safe numbers of
   // 10+ points / 6+ rebounds / 4+ assists (MULTI_SAFE_MIN; 14 Dec 2026, Nate), starters and bench.
   const tables = ['pts', 'reb', 'ast'].map((stat, n) => {
-    const list = rows.filter((r) => r.stat === stat && r.safe >= MULTI_SAFE_MIN[stat]);
-    return `<section class="card"><h3 class="card-h">Table ${n + 1} · ${LONG[stat]}</h3>${list.length ? `<table class="odds">${head(false)}${list.map((r) => row(r, false)).join('')}</table>` : `<p class="none">No safe number of ${MULTI_SAFE_MIN[stat]}+ ${LONG[stat].toLowerCase()}.</p>`}</section>`;
+    const list = rows.filter((r) => r.stat === stat && r.safe >= TABLE_SAFE_MIN[stat] && r.price !== null);
+    return `<section class="card"><h3 class="card-h">Table ${n + 1} · ${LONG[stat]}</h3>${list.length ? `<table class="odds">${head(false)}${list.map((r) => row(r, false)).join('')}</table>` : `<p class="none">No safe number of ${TABLE_SAFE_MIN[stat]}+ ${LONG[stat].toLowerCase()} with a Sportsbet price.</p>`}</section>`;
   }).join('');
   // Multi (11 Dec 2026, Nate: "at the bottom of the three tables can you add a multi with all legs paying $1.30 or
   // more"): every row above whose Sportsbet price is $1.30+ (MULTI_MIN), biggest price first; price = the legs'
@@ -777,8 +779,8 @@ function dayPage(key) {
   const head = `<tr><th>Player</th>${th('safe', 'Safe')}${th('claude', 'Claude')}${sb ? th('sb', 'SB') : ''}${fin ? '<th>Got</th>' : ''}</tr>`;
   const row = (r) => `<tr><td class="nm"><a href="#/game/${r.g.id}/player/${r.p.id}">${esc(r.p.name)}</a><small class="vs">${pill(r.t)} ${r.home ? 'v' : '@'} ${esc(r.opp.code)}${r.p.starter ? '' : ' · Bench'}</small></td><td><span class="safenum">${r.safe}+</span></td><td class="ch">${pct(r.chance)}</td>${sb ? `<td>$${r.price.toFixed(2)}</td>` : ''}${res(r)}</tr>`;
   const tables = ['pts', 'reb', 'ast'].map((stat, n) => {
-    const list = rows.filter((r) => r.stat === stat && r.safe >= MULTI_SAFE_MIN[stat]);
-    return `<section class="card"><h3 class="card-h">Table ${n + 1} · ${LONG[stat]}</h3>${list.length ? `<table class="odds">${head}${list.map(row).join('')}</table>` : `<p class="none">No safe number of ${MULTI_SAFE_MIN[stat]}+ ${LONG[stat].toLowerCase()}.</p>`}</section>`;
+    const list = rows.filter((r) => r.stat === stat && r.safe >= TABLE_SAFE_MIN[stat] && r.price !== null);
+    return `<section class="card"><h3 class="card-h">Table ${n + 1} · ${LONG[stat]}</h3>${list.length ? `<table class="odds">${head}${list.map(row).join('')}</table>` : `<p class="none">No safe number of ${TABLE_SAFE_MIN[stat]}+ ${LONG[stat].toLowerCase()} with a Sportsbet price.</p>`}</section>`;
   }).join('');
   // Multi (12 Dec 2026, Nate: "Add the multi to the daily table"): as on a game's Odds page, every row of the day
   // paying $1.30+ (MULTI_MIN), biggest price first; price and Claude's chance = the legs' multiplied. Didn't play =
