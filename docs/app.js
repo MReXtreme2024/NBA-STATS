@@ -523,8 +523,12 @@ function safeHtml(pid, stat, mu, actual) {
   const x = safeParts(pid, stat, mu);
   if (!x) return '<span class="rng">no record</span>';
   const tick = (n) => (actual === undefined || actual === null ? '' : actual >= n ? ' <b class="ok">✓</b>' : ' <b class="no">✗</b>');
-  const high = x.over === null ? '' : `<span class="sgrp hi"><span class="avgover" title="How far he finishes over Claude's projection on average when he goes over">+${x.over}</span><span class="safenum" title="Projection plus his average over">${x.high}</span>${tick(x.high)}${x.overPct === null ? '' : `<small class="opct" title="Share of his games over Claude's projection">${x.overPct}% over</small>`}</span>`;
-  return `<span class="sgrp"><span class="maxmiss" title="How far he finishes under Claude's projection on average when he goes under">−${x.miss}</span><span class="safenum" title="Safe number">${x.safe}</span>${tick(x.safe)}<small class="upct" title="Share of his games under Claude's projection">${x.underPct}% under</small></span>${high}`;
+  // Five rows (15 Dec 2026, Nate): projection (row 1, outside), −miss safe, +over high, % under, % over.
+  const minus = `<span class="srow"><span class="maxmiss" title="How far he finishes under Claude's projection on average when he goes under">−${x.miss}</span><span class="safenum" title="Safe number">${x.safe}</span>${tick(x.safe)}</span>`;
+  const plus = x.over === null ? '' : `<span class="srow"><span class="avgover" title="How far he finishes over Claude's projection on average when he goes over">+${x.over}</span><span class="safenum" title="Projection plus his average over">${x.high}</span>${tick(x.high)}</span>`;
+  const under = `<small class="upct" title="Share of his games under Claude's projection">${x.underPct}% under</small>`;
+  const overP = x.overPct === null ? '' : `<small class="opct" title="Share of his games over Claude's projection">${x.overPct}% over</small>`;
+  return `<span class="sgrp">${minus}${plus}${under}${overP}</span>`;
 }
 
 // Odds of the safe number (11 Dec 2026, Nate: "get rid of the def… the ladder… the Sportsbet odds. What I want it
