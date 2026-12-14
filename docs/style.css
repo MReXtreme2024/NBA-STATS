@@ -610,6 +610,10 @@ table.short tr.worst td.avg { color: #dc2626; }
 .maxmiss { margin-left: 4px; font-size: 14px; font-weight: 700; color: #dc2626; }
 .sgrp { white-space: nowrap; }
 .pstat .sgrp.hi { display: block; margin-top: 2px; }
+.sgrp .upct, .sgrp .opct { display: block; margin-left: 0; font-size: 11px; font-weight: 700; }
+.sgrp .upct { color: #dc2626; }
+.sgrp .opct { color: #16a34a; }
+.prow .sgrp { display: inline-block; vertical-align: top; text-align: right; margin-left: 6px; }
 .pstat .sgrp.hi .avgover { margin-left: 0; }
 .avgover { margin-left: 8px; font-size: 14px; font-weight: 700; color: #16a34a; }
 .safenum { margin-left: 4px; font-size: 14px; font-weight: 800; background: #f5c542; color: #3d2e00; border-radius: 5px; padding: 0 4px; }
