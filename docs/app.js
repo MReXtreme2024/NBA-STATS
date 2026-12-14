@@ -811,13 +811,15 @@ function dayPage(key) {
   const head = `<tr><th>Player</th>${th('safe', 'Safe')}${th('claude', 'Claude')}${sb ? th('sb', 'SB') : ''}${fin ? '<th>Got</th>' : ''}</tr>`;
   const row = (r) => `<tr><td class="nm"><a href="#/game/${r.g.id}/player/${r.p.id}">${esc(r.p.name)}</a><small class="vs">${pill(r.t)} ${r.home ? 'v' : '@'} ${esc(r.opp.code)}${r.p.starter ? '' : ' · Bench'}</small></td><td><span class="safenum">${r.safe}+</span></td><td class="ch">${pct(r.chance)}</td>${sb ? `<td>$${r.price.toFixed(2)}</td>` : ''}${res(r)}</tr>`;
   const tables = ['pts', 'reb', 'ast'].map((stat, n) => {
-    const list = rows.filter((r) => r.stat === stat && r.safe >= TABLE_SAFE_MIN[stat] && r.price !== null);
-    return `<section class="card"><h3 class="card-h">Table ${n + 1} · ${LONG[stat]}</h3>${list.length ? `<table class="odds">${head}${list.map(row).join('')}</table>` : `<p class="none">No safe number of ${TABLE_SAFE_MIN[stat]}+ ${LONG[stat].toLowerCase()} with a Sportsbet price.</p>`}</section>`;
+    const list = rows.filter((r) => r.stat === stat && (!sb || r.price !== null));
+    return `<section class="card"><h3 class="card-h">Table ${n + 1} · ${LONG[stat]}</h3>${list.length ? `<table class="odds">${head}${list.map(row).join('')}</table>` : `<p class="none">No safe number with a Sportsbet price.</p>`}</section>`;
   }).join('');
   // Multi (12 Dec 2026, Nate: "Add the multi to the daily table"): as on a game's Odds page, every row of the day
   // paying $1.30+ (MULTI_MIN), biggest price first; price and Claude's chance = the legs' multiplied. Didn't play =
   // void (left out); Won once every live leg is in, Lost as soon as one misses, else Waiting.
-  const legs = ready.flatMap((g) => (g.multiLock ? lockedLegs(g, teamById(g.awayId), teamById(g.homeId)) : rows.filter((r) => r.g === g && multiLeg(r))))
+  // Back to the 12 Dec rules (15 Dec 2026, Nate: "make the daily table go back to the rules when we had the 181-1
+  // multi"): every row of the day at $1.30+, starters and bench, any safe number; live figures, not the morning lock.
+  const legs = rows.filter((r) => r.price >= MULTI_MIN)
     .sort((a, b) => b.price - a.price || b.chance - a.chance);
   const live = legs.filter((r) => !r.g.final || (r.got !== undefined && r.got !== null));
   const mPrice = live.reduce((x, r) => x * r.price, 1);
@@ -826,11 +828,11 @@ function dayPage(key) {
   const done = live.length && live.every((r) => r.g.final);
   const mResult = !live.length || !fin ? '' : lost ? ' <b class="no">✗ Lost</b>' : done ? ' <b class="ok">✓ Won</b>' : ' · waiting on later games';
   const legRow = (r) => `<tr><td class="nm"><a href="#/game/${r.g.id}/player/${r.p.id}">${esc(r.p.name)}</a><small class="vs">${pill(r.t)} ${r.home ? 'v' : '@'} ${esc(r.opp.code)}${r.p.starter ? '' : ' · Bench'}</small></td><td>${SHORT[r.stat]}</td><td><span class="safenum">${r.safe}+</span></td><td class="ch">${pct(r.chance)}</td><td>$${r.price.toFixed(2)}</td>${res(r)}</tr>`;
-  const multi = !sb ? '' : `<section class="card"><h3 class="card-h">Multi · starters · legs $${MULTI_MIN.toFixed(2)}+ · 10+ pts, 6+ reb, 4+ ast</h3>${!legs.length ? `<p class="none">No starter today has a safe number of 10+ points, 6+ rebounds or 4+ assists paying $${MULTI_MIN.toFixed(2)} or more.</p>` : `<table class="odds"><tr><th>Player</th><th>Stat</th><th>Safe</th><th>Claude</th><th>SB</th>${fin ? '<th>Got</th>' : ''}</tr>${legs.map(legRow).join('')}</table>
+  const multi = !sb ? '' : `<section class="card"><h3 class="card-h">Multi · legs $${MULTI_MIN.toFixed(2)}+</h3>${!legs.length ? `<p class="none">No safe number today pays $${MULTI_MIN.toFixed(2)} or more.</p>` : `<table class="odds"><tr><th>Player</th><th>Stat</th><th>Safe</th><th>Claude</th><th>SB</th>${fin ? '<th>Got</th>' : ''}</tr>${legs.map(legRow).join('')}</table>
     <p class="multi-sum">${live.length} leg${live.length === 1 ? '' : 's'} · <b>$${mPrice.toFixed(2)}</b> · Claude ${mChance < 0.01 ? 'under 1%' : pct(mChance)}${mResult}</p>`}
-    ${ready.some((g) => g.multiLock) ? `<p class="working">🔒 ${ready.every((g) => g.multiLock) ? 'Locked' : `${ready.filter((g) => g.multiLock).length} of ${ready.length} games locked`} with the morning lineup and Sportsbet's prices; a locked game's legs never change.</p>` : ''}<p class="working">Price = the legs' Sportsbet prices multiplied (legs from different games make a normal multi; legs from the same game need a same game multi, which Sportsbet usually prices lower). Claude's chance multiplies the legs' chances; legs in one game tend to miss together, so the real chance is lower.</p></section>`;
+<p class="working">Price = the legs' Sportsbet prices multiplied (legs from different games make a normal multi; legs from the same game need a same game multi, which Sportsbet usually prices lower). Claude's chance multiplies the legs' chances; legs in one game tend to miss together, so the real chance is lower.</p></section>`;
   return `${bar(`Daily table · ${dayName}`, '#/upcoming')}${dayNav(key)}<p class="working">${ready.length} game${ready.length === 1 ? '' : 's'}: ${ready.map((g) => `${esc(teamById(g.awayId).code)} @ ${esc(teamById(g.homeId).code)}`).join(', ')}</p>${note}${multi}${tables}
-    <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number; numbers Sportsbet doesn't offer are left off. Only safe numbers of 10+ points, 6+ rebounds or 4+ assists. Players projected 15+ minutes, starters and bench, from every game of the day. Tap Safe, Claude or SB to sort, biggest first. Tap a name for his player page.</p>`;
+    <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number; numbers Sportsbet doesn't offer are left off. Players projected 15+ minutes, starters and bench, from every game of the day. Tap Safe, Claude or SB to sort, biggest first. Tap a name for his player page.</p>`;
 }
 
 const GAME_VIEW_KEY = 'gameView';
