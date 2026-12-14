@@ -1,0 +1,108 @@
+{
+  "id": "401909837",
+  "start": "2026-10-21T23:30Z",
+  "homeId": "28",
+  "awayId": "4",
+  "claude": {
+    "line": null,
+    "positionRates": {
+      "PG": {
+        "pts": 0.53463,
+        "reb": 0.14681,
+        "ast": 0.15512,
+        "tpm": 0.05402
+      },
+      "SG": {
+        "pts": 0.41624,
+        "reb": 0.14721,
+        "ast": 0.05753,
+        "tpm": 0.07276
+      },
+      "SF": {
+        "pts": 0.53779,
+        "reb": 0.1657,
+        "ast": 0.09593,
+        "tpm": 0.07849
+      },
+      "PF": {
+        "pts": 0.47989,
+        "reb": 0.24713,
+        "ast": 0.14655,
+        "tpm": 0.02586
+      },
+      "C": {
+        "pts": 0.4481,
+        "reb": 0.27342,
+        "ast": 0.08354,
+        "tpm": 0.02025
+      }
+    },
+    "scoring": {
+      "poss": 105.704,
+      "lgRtg": 109.83501097404073,
+      "homeEdge": 1.2,
+      "base": {
+        "home": {
+          "ortg": 109.83501097404073,
+          "drtg": 109.83501097404073
+        },
+        "away": {
+          "ortg": 109.83501097404073,
+          "drtg": 109.83501097404073
+        }
+      }
+    },
+    "home": {
+      "teamId": "28",
+      "score": 117.3,
+      "model": 117.3,
+      "market": null,
+      "players": [],
+      "out": [],
+      "inputs": {
+        "teamGames": 0,
+        "candidates": [],
+        "expected": {
+          "pts": 117.3,
+          "reb": 44.4,
+          "ast": 26.571834625323,
+          "tpm": 12.6
+        },
+        "spread": 2.4000000000000057,
+        "backToBack": false,
+        "oppMatchup": null
+      }
+    },
+    "away": {
+      "teamId": "4",
+      "score": 114.89999999999999,
+      "model": 114.89999999999999,
+      "market": null,
+      "players": [],
+      "out": [],
+      "inputs": {
+        "teamGames": 0,
+        "candidates": [],
+        "expected": {
+          "pts": 114.89999999999999,
+          "reb": 44.4,
+          "ast": 26.028165374677005,
+          "tpm": 12.6
+        },
+        "spread": 2.4000000000000057,
+        "backToBack": false,
+        "oppMatchup": null
+      }
+    }
+  },
+  "lineup": {
+    "confirmed": true,
+    "at": "2026-10-21T23:30Z",
+    "status": {
+      "away": "confirmed",
+      "home": "confirmed"
+    },
+    "rebuilt": true
+  },
+  "rebuilt": true
+}

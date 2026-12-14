@@ -58,6 +58,7 @@ const checkFrom = (g) => {
 };
 // "Lineups confirmed" or, while RotoWire still shows a team's lineup as expected, which teams are expected.
 function lineupText(g, away, home) {
+  if (g.lineup?.rebuilt) return '<b>Rebuilt game</b>: projected after the event with today\'s formula, from only the games before it, using its real starting fives (there was no RotoWire check then).';
   const st = g.lineup?.status;
   const exp = !st ? [] : [[away, st.away], [home, st.home]].filter(([, s]) => s === 'expected').map(([t]) => t.code);
   if (!exp.length) return `<b>Lineups confirmed</b> (RotoWire, ${clockText(g.lineup.at)}). Projections use the confirmed starters and who's out.`;
@@ -450,7 +451,11 @@ const ratingLine = (r) => (r ? `<span class="prate">Off ${signed1(r.off)} · Def
 const whole = (x) => String(Math.floor(x + 1e-9));
 // Bookmakers' line for a player and stat (7 Dec 2026, The Odds API, saved once the lineup is confirmed).
 const propOf = (g, id, stat) => g.props?.[id]?.[stat] ?? null;
-const chanceOverLine = (mu, stat, line) => { const cal = data.calibration?.[stat]; return cal?.shape?.length ? chanceOver(mu, line, cal) : null; };
+// The game being shown: an earlier game carries the calibration and over / under records as they stood before
+// its tip-off (14 Dec 2026), so its chances, red / green / gold numbers and % are the ones known then.
+let ctxGame = null;
+const withGame = (g, fn) => { const was = ctxGame; ctxGame = g; try { return fn(); } finally { ctxGame = was; } };
+const chanceOverLine = (mu, stat, line) => { const cal = (ctxGame?.cal ?? data.calibration)?.[stat]; return cal?.shape?.length ? chanceOver(mu, line, cal) : null; };
 // The projection's ladder rung (8 Dec 2026, Nate: "18.6 points is 15+ points", then "the ladders are 5+ points,
 // 10+, 15+ … Rebounds start at 4+ and go up by 2 until 20+. Assists start at 2+ and go up by 2 … until 20+"): the
 // highest rung of LADDERS (docs/ladders.js) at or below the projection (the lowest rung if he's projected under it),
@@ -503,7 +508,7 @@ function sortPlayers(g, list, how, side) {
 // gold = tonight's projection (decimals dropped) minus that, never below 0; ✓/✗ on finished games (reached it or not).
 // Players without a record (fewer than 5 counted games) show "no record".
 function safeParts(pid, stat, mu) {
-  const rec = (data.shortfall ?? []).find((r) => r.id === pid);
+  const rec = ctxGame?.shortfall ? ctxGame.shortfall[pid] : (data.shortfall ?? []).find((r) => r.id === pid);
   if (!rec) return null;
   const miss = rec[stat][1]; // average short when under (rounded up); the maximum until Nate changed it
   // Average over (14 Dec 2026, Nate: "a green line with their avg over… then give me that as another gold number"):
@@ -599,7 +604,8 @@ function playersView(g, away, home) {
 // turn (away then home), Points, Rebounds, Assists within it (Nate: "Team A points then Team A rebounds then Team A
 // assists then the same for Team B"). Every player projected 15+ minutes (starters and bench) with a shortfall record and a safe
 // number of 1 or more.
-function oddsRows(g, away, home) {
+function oddsRows(g, away, home) { return withGame(g, () => oddsRowsIn(g, away, home)); }
+function oddsRowsIn(g, away, home) {
   const rows = [];
   for (const [t, side] of [[away, g.claude.away], [home, g.claude.home]]) {
     for (const p of byMinutes(side)) {
@@ -1313,9 +1319,9 @@ function render() {
     html = accuracyPage(); title = 'How accurate is it?';
   } else if (game && parts[2] === 'player' && [game.claude?.home, game.claude?.away].some((x) => x?.players.some((p) => p.id === parts[3]))) {
     const p = [...game.claude.home.players, ...game.claude.away.players].find((x) => x.id === parts[3]);
-    html = gamePlayerPage(game, p); title = p.name;
+    html = withGame(game, () => gamePlayerPage(game, p)); title = p.name;
   } else if (game) {
-    html = matchupPage(game); title = `${teamById(game.awayId).code} @ ${teamById(game.homeId).code}`;
+    html = withGame(game, () => matchupPage(game)); title = `${teamById(game.awayId).code} @ ${teamById(game.homeId).code}`;
   } else if (team && parts.length === 2) {
     html = teamPage(team); title = team.name;
   } else if (team && parts[2] === 'games') {

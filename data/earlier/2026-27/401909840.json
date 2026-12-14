@@ -1,0 +1,108 @@
+{
+  "id": "401909840",
+  "start": "2026-10-22T00:30Z",
+  "homeId": "10",
+  "awayId": "6",
+  "claude": {
+    "line": null,
+    "positionRates": {
+      "PG": {
+        "pts": 0.52229,
+        "reb": 0.13819,
+        "ast": 0.17013,
+        "tpm": 0.05423
+      },
+      "SG": {
+        "pts": 0.42138,
+        "reb": 0.14361,
+        "ast": 0.06709,
+        "tpm": 0.07128
+      },
+      "SF": {
+        "pts": 0.49496,
+        "reb": 0.15491,
+        "ast": 0.06675,
+        "tpm": 0.06297
+      },
+      "PF": {
+        "pts": 0.51518,
+        "reb": 0.24696,
+        "ast": 0.09919,
+        "tpm": 0.0334
+      },
+      "C": {
+        "pts": 0.41379,
+        "reb": 0.29655,
+        "ast": 0.08414,
+        "tpm": 0.02069
+      }
+    },
+    "scoring": {
+      "poss": 105.982,
+      "lgRtg": 108.83923685154083,
+      "homeEdge": 1.2,
+      "base": {
+        "home": {
+          "ortg": 108.83923685154083,
+          "drtg": 108.83923685154083
+        },
+        "away": {
+          "ortg": 108.83923685154083,
+          "drtg": 108.83923685154083
+        }
+      }
+    },
+    "home": {
+      "teamId": "10",
+      "score": 116.54999999999998,
+      "model": 116.54999999999998,
+      "market": null,
+      "players": [],
+      "out": [],
+      "inputs": {
+        "teamGames": 0,
+        "candidates": [],
+        "expected": {
+          "pts": 116.54999999999998,
+          "reb": 45.25,
+          "ast": 25.512678803641087,
+          "tpm": 11.95
+        },
+        "spread": 2.4000000000000057,
+        "backToBack": false,
+        "oppMatchup": null
+      }
+    },
+    "away": {
+      "teamId": "6",
+      "score": 114.14999999999998,
+      "model": 114.14999999999998,
+      "market": null,
+      "players": [],
+      "out": [],
+      "inputs": {
+        "teamGames": 0,
+        "candidates": [],
+        "expected": {
+          "pts": 114.14999999999998,
+          "reb": 45.25,
+          "ast": 24.987321196358902,
+          "tpm": 11.95
+        },
+        "spread": 2.4000000000000057,
+        "backToBack": false,
+        "oppMatchup": null
+      }
+    }
+  },
+  "lineup": {
+    "confirmed": true,
+    "at": "2026-10-22T00:30Z",
+    "status": {
+      "away": "confirmed",
+      "home": "confirmed"
+    },
+    "rebuilt": true
+  },
+  "rebuilt": true
+}

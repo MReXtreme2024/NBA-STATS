@@ -394,6 +394,18 @@ export function build(now = new Date()) {
   const shortStore = { ...store };
   if (fs.existsSync(rebuiltF)) for (const [gid, records] of Object.entries(JSON.parse(fs.readFileSync(rebuiltF, 'utf8')))) shortStore[gid] = { source: 'real', records };
   data.shortfall = shortfalls(shortStore, snapshots, data.teams);
+  // Each earlier game carries the figures as they stood before it (14 Dec 2026, Nate: "rebuild each of these games
+  // so the projections are correct… game, projection, did it hit or miss, then next game"): its players' over /
+  // under record from games before its tip-off only, and the calibration (Claude's chances) learned from earlier days.
+  const startOf = new Map(games.map((x) => [x.id, x.start]));
+  const timed = Object.entries(shortStore).map(([gid, e]) => [gid, { ...e, start: e.start ?? startOf.get(gid) }]).filter(([, e]) => e.start);
+  data.upcoming.earlier = data.upcoming.earlier.map((g) => {
+    const ids = new Set([...(g.claude?.home?.players ?? []), ...(g.claude?.away?.players ?? [])].map((p) => p.id));
+    const rows = shortfalls(Object.fromEntries(timed.filter(([, e]) => e.start < g.start)), snapshots, data.teams);
+    const shortfall = Object.fromEntries(rows.filter((r) => ids.has(r.id)).map((r) => [r.id, { g: r.g, pts: r.pts, reb: r.reb, ast: r.ast }]));
+    const cal = calFor(g);
+    return { ...g, shortfall, cal: Object.fromEntries(['pts', 'reb', 'ast', 'tpm'].filter((k) => cal?.[k]).map((k) => [k, cal[k]])) };
+  });
   recordMultiLocks(path.join(ROOT, 'data', 'multi-lock', config.season), data, now);
   data.suggestRecord = recordSuggestions(path.join(ROOT, 'data', 'suggest', config.season), data, games, now, config.timeZone, calFor);
   const file = path.join(ROOT, 'docs', 'data', 'app-data.json');

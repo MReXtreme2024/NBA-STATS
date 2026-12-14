@@ -1,0 +1,108 @@
+{
+  "id": "401909842",
+  "start": "2026-10-22T02:30Z",
+  "homeId": "12",
+  "awayId": "23",
+  "claude": {
+    "line": null,
+    "positionRates": {
+      "PG": {
+        "pts": 0.54215,
+        "reb": 0.14169,
+        "ast": 0.1692,
+        "tpm": 0.05855
+      },
+      "SG": {
+        "pts": 0.39137,
+        "reb": 0.13882,
+        "ast": 0.07216,
+        "tpm": 0.06353
+      },
+      "SF": {
+        "pts": 0.47757,
+        "reb": 0.14953,
+        "ast": 0.07009,
+        "tpm": 0.05888
+      },
+      "PF": {
+        "pts": 0.51268,
+        "reb": 0.23367,
+        "ast": 0.09762,
+        "tpm": 0.03459
+      },
+      "C": {
+        "pts": 0.4238,
+        "reb": 0.30145,
+        "ast": 0.0812,
+        "tpm": 0.02336
+      }
+    },
+    "scoring": {
+      "poss": 104.80307692307692,
+      "lgRtg": 109.50940958867915,
+      "homeEdge": 1.2,
+      "base": {
+        "home": {
+          "ortg": 109.50940958867915,
+          "drtg": 109.50940958867915
+        },
+        "away": {
+          "ortg": 109.50940958867915,
+          "drtg": 109.50940958867915
+        }
+      }
+    },
+    "home": {
+      "teamId": "12",
+      "score": 115.96923076923078,
+      "model": 115.96923076923078,
+      "market": null,
+      "players": [],
+      "out": [],
+      "inputs": {
+        "teamGames": 0,
+        "candidates": [],
+        "expected": {
+          "pts": 115.96923076923078,
+          "reb": 44.38461538461539,
+          "ast": 25.494576201278615,
+          "tpm": 11.923076923076923
+        },
+        "spread": 2.4000000000000057,
+        "backToBack": false,
+        "oppMatchup": null
+      }
+    },
+    "away": {
+      "teamId": "23",
+      "score": 113.56923076923077,
+      "model": 113.56923076923077,
+      "market": null,
+      "players": [],
+      "out": [],
+      "inputs": {
+        "teamGames": 0,
+        "candidates": [],
+        "expected": {
+          "pts": 113.56923076923077,
+          "reb": 44.38461538461539,
+          "ast": 24.966962260259844,
+          "tpm": 11.923076923076923
+        },
+        "spread": 2.4000000000000057,
+        "backToBack": false,
+        "oppMatchup": null
+      }
+    }
+  },
+  "lineup": {
+    "confirmed": true,
+    "at": "2026-10-22T02:30Z",
+    "status": {
+      "away": "confirmed",
+      "home": "confirmed"
+    },
+    "rebuilt": true
+  },
+  "rebuilt": true
+}

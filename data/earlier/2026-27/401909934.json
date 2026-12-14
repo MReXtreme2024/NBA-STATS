@@ -1,0 +1,1176 @@
+{
+  "id": "401909934",
+  "start": "2026-11-05T03:00Z",
+  "homeId": "23",
+  "awayId": "13",
+  "claude": {
+    "line": {
+      "spread": 12.5,
+      "overUnder": 233.5
+    },
+    "positionRates": {
+      "PG": {
+        "pts": 0.53613,
+        "reb": 0.13671,
+        "ast": 0.1683,
+        "tpm": 0.06317
+      },
+      "SG": {
+        "pts": 0.39527,
+        "reb": 0.12878,
+        "ast": 0.07682,
+        "tpm": 0.06585
+      },
+      "SF": {
+        "pts": 0.45135,
+        "reb": 0.15319,
+        "ast": 0.08137,
+        "tpm": 0.05949
+      },
+      "PF": {
+        "pts": 0.48359,
+        "reb": 0.24608,
+        "ast": 0.09467,
+        "tpm": 0.04486
+      },
+      "C": {
+        "pts": 0.4435,
+        "reb": 0.30421,
+        "ast": 0.08331,
+        "tpm": 0.02616
+      }
+    },
+    "scoring": {
+      "poss": 103.21664529499469,
+      "lgRtg": 110.86045682769674,
+      "homeEdge": 1.2,
+      "base": {
+        "home": {
+          "ortg": 108.49711218526613,
+          "drtg": 114.83664783486272
+        },
+        "away": {
+          "ortg": 115.21986650350843,
+          "drtg": 111.68129608595711
+        }
+      }
+    },
+    "home": {
+      "teamId": "23",
+      "score": 110.81963657588427,
+      "model": 113.69636575884272,
+      "market": 110.5,
+      "players": [
+        {
+          "id": "5142620",
+          "name": "Darius Acuff Jr.",
+          "status": "",
+          "role": "confirmed",
+          "starter": true,
+          "missed": 0,
+          "min": 38.92236912583375,
+          "pts": 24.149037971605793,
+          "reb": 4.386721292138863,
+          "ast": 6.326093607336879,
+          "tpm": 3.072889241538685
+        },
+        {
+          "id": "3064440",
+          "name": "Zach LaVine",
+          "status": "",
+          "role": "confirmed",
+          "starter": true,
+          "missed": 0,
+          "min": 33.96339144011271,
+          "pts": 20.896027711610692,
+          "reb": 2.8616350003945676,
+          "ast": 2.771108285856355,
+          "tpm": 2.9045685492815685
+        },
+        {
+          "id": "3155942",
+          "name": "Domantas Sabonis",
+          "status": "",
+          "role": "confirmed",
+          "starter": true,
+          "missed": 0,
+          "min": 37.60621175975085,
+          "pts": 16.256354025914074,
+          "reb": 13.879793076654074,
+          "ast": 6.370772219247037,
+          "tpm": 0.2571800828102351
+        },
+        {
+          "id": "4065732",
+          "name": "De'Andre Hunter",
+          "status": "",
+          "role": "confirmed",
+          "starter": true,
+          "missed": 0,
+          "min": 33.423134929002046,
+          "pts": 14.684542232452618,
+          "reb": 5.126588524430393,
+          "ast": 1.9250010789719763,
+          "tpm": 2.3383189673047187
+        },
+        {
+          "id": "4431679",
+          "name": "Precious Achiuwa",
+          "status": "",
+          "role": "confirmed",
+          "starter": true,
+          "missed": 0,
+          "min": 32.2135976025228,
+          "pts": 12.344399336364525,
+          "reb": 7.685462624998934,
+          "ast": 1.6928074483438542,
+          "tpm": 0.35910761193254914
+        },
+        {
+          "id": "4066262",
+          "name": "Malik Monk",
+          "status": "",
+          "role": "bench",
+          "starter": false,
+          "missed": 0,
+          "min": 20.55306677005066,
+          "pts": 10.341666169151011,
+          "reb": 1.6180652181003454,
+          "ast": 3.4920869141604496,
+          "tpm": 1.7684895642234082
+        },
+        {
+          "id": "5106058",
+          "name": "Emanuel Sharp",
+          "status": "",
+          "role": "bench",
+          "starter": false,
+          "missed": 0,
+          "min": 20.32752561607201,
+          "pts": 6.073802112376476,
+          "reb": 1.7315883027874375,
+          "ast": 1.2706335966865945,
+          "tpm": 1.2584533105758098
+        },
+        {
+          "id": "4395650",
+          "name": "Leaky Black",
+          "status": "",
+          "role": "bench",
+          "starter": false,
+          "missed": 0,
+          "min": 16.081781741068024,
+          "pts": 4.045553816244086,
+          "reb": 2.4972949786274032,
+          "ast": 0.8692999282367776,
+          "tpm": 0.9225050938104603
+        }
+      ],
+      "out": [
+        {
+          "id": "4917149",
+          "name": "Alex Karaban",
+          "status": "Out"
+        },
+        {
+          "id": "5107897",
+          "name": "Jonathan Mogbo",
+          "status": "Out"
+        }
+      ],
+      "inputs": {
+        "teamGames": 7,
+        "candidates": [
+          {
+            "id": "3155942",
+            "name": "Domantas Sabonis",
+            "pos": "PF",
+            "status": "",
+            "starter": true,
+            "gp": 7,
+            "wMin": 144.10291840000002,
+            "w": 3.9514240000000007,
+            "startMin": 144.10291840000002,
+            "startW": 3.9514240000000007,
+            "benchMin": 0,
+            "benchW": 0,
+            "roleMin": 144.10291840000002,
+            "roleW": 3.9514240000000007,
+            "missed": 0,
+            "priorMin": 29.7,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.46563,
+              "reb": 0.39376,
+              "ast": 0.16654,
+              "tpm": 0.00665
+            },
+            "rating": {
+              "off": 1.67,
+              "def": -0.7
+            }
+          },
+          {
+            "id": "4065732",
+            "name": "De'Andre Hunter",
+            "pos": "SF",
+            "status": "",
+            "starter": true,
+            "gp": 7,
+            "wMin": 128.1330944,
+            "w": 3.9514240000000007,
+            "startMin": 128.1330944,
+            "startW": 3.9514240000000007,
+            "benchMin": 0,
+            "benchW": 0,
+            "roleMin": 128.1330944,
+            "roleW": 3.9514240000000007,
+            "missed": 0,
+            "priorMin": 26.1,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.47325,
+              "reb": 0.16364,
+              "ast": 0.05662,
+              "tpm": 0.06803
+            },
+            "rating": {
+              "off": -0.37,
+              "def": -0.74
+            }
+          },
+          {
+            "id": "4431679",
+            "name": "Precious Achiuwa",
+            "pos": "PF",
+            "status": "",
+            "starter": true,
+            "gp": 7,
+            "wMin": 121.47718400000002,
+            "w": 3.9514240000000007,
+            "startMin": 105.48640000000002,
+            "startW": 3.3616000000000006,
+            "benchMin": 15.990784000000005,
+            "benchW": 0.5898240000000001,
+            "roleMin": 105.48640000000002,
+            "roleW": 3.3616000000000006,
+            "missed": 0,
+            "priorMin": 23.9,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.41277,
+              "reb": 0.25453,
+              "ast": 0.05166,
+              "tpm": 0.01084
+            },
+            "rating": {
+              "off": -0.7,
+              "def": -0.29
+            }
+          },
+          {
+            "id": "3064440",
+            "name": "Zach LaVine",
+            "pos": "SG",
+            "status": "",
+            "starter": true,
+            "gp": 7,
+            "wMin": 129.22863360000002,
+            "w": 3.9514240000000007,
+            "startMin": 129.22863360000002,
+            "startW": 3.9514240000000007,
+            "benchMin": 0,
+            "benchW": 0,
+            "roleMin": 129.22863360000002,
+            "roleW": 3.9514240000000007,
+            "missed": 0,
+            "priorMin": 31.4,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.66272,
+              "reb": 0.08989,
+              "ast": 0.08021,
+              "tpm": 0.08316
+            },
+            "rating": {
+              "off": -1.74,
+              "def": 2.12
+            }
+          },
+          {
+            "id": "5142620",
+            "name": "Darius Acuff Jr.",
+            "pos": "PG",
+            "status": "",
+            "starter": true,
+            "gp": 7,
+            "wMin": 147.81269120000002,
+            "w": 3.9514240000000007,
+            "startMin": 147.81269120000002,
+            "startW": 3.9514240000000007,
+            "benchMin": 0,
+            "benchW": 0,
+            "roleMin": 147.81269120000002,
+            "roleW": 3.9514240000000007,
+            "missed": 0,
+            "priorMin": 0,
+            "kMin": 0,
+            "rate": {
+              "pts": 0.66831,
+              "reb": 0.12024,
+              "ast": 0.15978,
+              "tpm": 0.07677
+            },
+            "rating": {
+              "off": 1.89,
+              "def": 0.11
+            }
+          },
+          {
+            "id": "4395650",
+            "name": "Leaky Black",
+            "pos": "SF",
+            "status": "",
+            "starter": false,
+            "gp": 3,
+            "wMin": 24.8,
+            "w": 1.9216000000000002,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 24.8,
+            "benchW": 1.9216000000000002,
+            "roleMin": 24.8,
+            "roleW": 1.9216000000000002,
+            "missed": 0,
+            "priorMin": 28.9,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.27097,
+              "reb": 0.16567,
+              "ast": 0.05314,
+              "tpm": 0.05578
+            },
+            "rating": {
+              "off": 4.46,
+              "def": -0.45
+            }
+          },
+          {
+            "id": "4066262",
+            "name": "Malik Monk",
+            "pos": "PG",
+            "status": "",
+            "starter": false,
+            "gp": 6,
+            "wMin": 66.54256,
+            "w": 3.6892800000000006,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 66.54256,
+            "benchW": 3.6892800000000006,
+            "roleMin": 66.54256,
+            "roleW": 3.6892800000000006,
+            "missed": 0,
+            "priorMin": 22,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.54199,
+              "reb": 0.08399,
+              "ast": 0.16703,
+              "tpm": 0.08367
+            },
+            "rating": {
+              "off": 0.95,
+              "def": -0.81
+            }
+          },
+          {
+            "id": "4702384",
+            "name": "Nique Clifford",
+            "pos": "SG",
+            "status": "",
+            "starter": false,
+            "gp": 6,
+            "wMin": 17.923232000000002,
+            "w": 3.5418240000000005,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 17.923232000000002,
+            "benchW": 3.5418240000000005,
+            "roleMin": 17.923232000000002,
+            "roleW": 3.5418240000000005,
+            "missed": 0,
+            "priorMin": 25.1,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.31622,
+              "reb": 0.13752,
+              "ast": 0.10382,
+              "tpm": 0.03293
+            },
+            "rating": {
+              "off": -8.56,
+              "def": 3.38
+            }
+          },
+          {
+            "id": "5106058",
+            "name": "Emanuel Sharp",
+            "pos": "SG",
+            "status": "",
+            "starter": false,
+            "gp": 7,
+            "wMin": 71.05296640000002,
+            "w": 3.9514240000000007,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 71.05296640000002,
+            "benchW": 3.9514240000000007,
+            "roleMin": 71.05296640000002,
+            "roleW": 3.9514240000000007,
+            "missed": 0,
+            "priorMin": 0,
+            "kMin": 0,
+            "rate": {
+              "pts": 0.32185,
+              "reb": 0.09088,
+              "ast": 0.06145,
+              "tpm": 0.0602
+            },
+            "rating": {
+              "off": 3.29,
+              "def": -5.04
+            }
+          },
+          {
+            "id": "4917149",
+            "name": "Alex Karaban",
+            "pos": "SF",
+            "status": "",
+            "starter": false,
+            "gp": 4,
+            "wMin": 23.044,
+            "w": 2.7676800000000004,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 23.044,
+            "benchW": 2.7676800000000004,
+            "roleMin": 23.044,
+            "roleW": 2.7676800000000004,
+            "missed": 1,
+            "priorMin": 0,
+            "kMin": 0,
+            "rate": {
+              "pts": 0.35905,
+              "reb": 0.14281,
+              "ast": 0.08664,
+              "tpm": 0.05366
+            },
+            "rating": {
+              "off": -6.15,
+              "def": 4.22
+            }
+          },
+          {
+            "id": "5107897",
+            "name": "Jonathan Mogbo",
+            "pos": "PF",
+            "status": "",
+            "starter": false,
+            "gp": 4,
+            "wMin": 42.83587200000001,
+            "w": 2.47968,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 42.83587200000001,
+            "benchW": 2.47968,
+            "roleMin": 42.83587200000001,
+            "roleW": 2.47968,
+            "missed": 1,
+            "priorMin": 6.2,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.23564,
+              "reb": 0.24475,
+              "ast": 0.08682,
+              "tpm": 0.00372
+            },
+            "rating": {
+              "off": 2.6,
+              "def": -2.03
+            }
+          }
+        ],
+        "expected": {
+          "pts": 110.81963657588427,
+          "reb": 40.67771868630977,
+          "ast": 25.447437278744495,
+          "tpm": 13.115481280819099
+        },
+        "spread": 12.120063081847505,
+        "backToBack": false,
+        "oppMatchup": {
+          "PG": {
+            "pts": 1.018,
+            "reb": 0.941,
+            "ast": 0.978,
+            "tpm": 1.088
+          },
+          "SG": {
+            "pts": 1.005,
+            "reb": 1.111,
+            "ast": 1.083,
+            "tpm": 0.977
+          },
+          "SF": {
+            "pts": 1.037,
+            "reb": 1.048,
+            "ast": 0.881,
+            "tpm": 1.15
+          },
+          "PF": {
+            "pts": 0.965,
+            "reb": 0.924,
+            "ast": 1.157,
+            "tpm": 0.882
+          },
+          "C": {
+            "pts": 1,
+            "reb": 0.985,
+            "ast": 0.966,
+            "tpm": 1.059
+          }
+        }
+      }
+    },
+    "away": {
+      "teamId": "13",
+      "score": 122.93969965773178,
+      "model": 122.39699657731778,
+      "market": 123,
+      "players": [
+        {
+          "id": "3945274",
+          "name": "Luka Doncic",
+          "status": "",
+          "role": "confirmed",
+          "starter": true,
+          "missed": 0,
+          "min": 33.05309332439067,
+          "pts": 32.847992099146126,
+          "reb": 7.14998123932882,
+          "ast": 7.778394964483762,
+          "tpm": 4.4617683121972265
+        },
+        {
+          "id": "4066457",
+          "name": "Austin Reaves",
+          "status": "",
+          "role": "confirmed",
+          "starter": true,
+          "missed": 0,
+          "min": 32.74450537976482,
+          "pts": 21.45355908804054,
+          "reb": 3.5268063522009663,
+          "ast": 5.030843483320005,
+          "tpm": 2.1536941668064937
+        },
+        {
+          "id": "4433136",
+          "name": "Walker Kessler",
+          "status": "",
+          "role": "confirmed",
+          "starter": true,
+          "missed": 0,
+          "min": 27.487922488860434,
+          "pts": 12.626292086372938,
+          "reb": 9.338597855940934,
+          "ast": 1.8614070606894244,
+          "tpm": 0.4604893779406426
+        },
+        {
+          "id": "4278580",
+          "name": "Sandro Mamukelashvili",
+          "status": "",
+          "role": "bench",
+          "starter": false,
+          "missed": 0,
+          "min": 22.70813183033493,
+          "pts": 10.291965716484043,
+          "reb": 4.529991807812406,
+          "ast": 1.8559805418003172,
+          "tpm": 1.2070105878808246
+        },
+        {
+          "id": "4277811",
+          "name": "Collin Sexton",
+          "status": "",
+          "role": "bench",
+          "starter": false,
+          "missed": 0,
+          "min": 16.36754119163009,
+          "pts": 9.886793700094133,
+          "reb": 1.669569728497772,
+          "ast": 2.38759638427182,
+          "tpm": 0.9993165656381331
+        },
+        {
+          "id": "4397014",
+          "name": "Quentin Grimes",
+          "status": "",
+          "role": "bench",
+          "starter": false,
+          "missed": 0,
+          "min": 22.486369831952178,
+          "pts": 8.57661651005765,
+          "reb": 2.722356029182815,
+          "ast": 2.5536009226908125,
+          "tpm": 0.9237482011469087
+        },
+        {
+          "id": "3907498",
+          "name": "Matisse Thybulle",
+          "status": "",
+          "role": "confirmed",
+          "starter": true,
+          "missed": 0,
+          "min": 21.615082599600022,
+          "pts": 7.608011344867345,
+          "reb": 2.097959947000347,
+          "ast": 1.1913439264201613,
+          "tpm": 1.67911455405301
+        },
+        {
+          "id": "4592691",
+          "name": "Jake LaRavia",
+          "status": "",
+          "role": "confirmed",
+          "starter": true,
+          "missed": 0,
+          "min": 24.58025955097906,
+          "pts": 7.08282322356156,
+          "reb": 3.754919988253142,
+          "ast": 1.6748325480309998,
+          "tpm": 1.028386748334046
+        },
+        {
+          "id": "4433137",
+          "name": "Ziaire Williams",
+          "status": "",
+          "role": "bench",
+          "starter": false,
+          "missed": 0,
+          "min": 14.84689561440139,
+          "pts": 6.344207248042303,
+          "reb": 1.5509458063754444,
+          "ast": 0.9527640988119896,
+          "tpm": 0.9995842912789936
+        },
+        {
+          "id": "4278077",
+          "name": "Jarred Vanderbilt",
+          "status": "",
+          "role": "bench",
+          "starter": false,
+          "missed": 0,
+          "min": 11.153044747958544,
+          "pts": 2.4601528399309007,
+          "reb": 2.85962338526181,
+          "ast": 0.949608748310899,
+          "tpm": 0.19507565462980828
+        }
+      ],
+      "out": [],
+      "inputs": {
+        "teamGames": 8,
+        "candidates": [
+          {
+            "id": "4592691",
+            "name": "Jake LaRavia",
+            "pos": "SF",
+            "status": "",
+            "starter": true,
+            "gp": 7,
+            "wMin": 99.16893184,
+            "w": 3.8989952000000008,
+            "startMin": 82.4448,
+            "startW": 2.9520000000000004,
+            "benchMin": 16.724131840000005,
+            "benchW": 0.9469952000000003,
+            "roleMin": 82.4448,
+            "roleW": 2.9520000000000004,
+            "missed": 0,
+            "priorMin": 25.1,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.29327,
+              "reb": 0.15539,
+              "ast": 0.06651,
+              "tpm": 0.04363
+            },
+            "rating": {
+              "off": -5.8,
+              "def": -6.38
+            }
+          },
+          {
+            "id": "4433136",
+            "name": "Walker Kessler",
+            "pos": "C",
+            "status": "",
+            "starter": true,
+            "gp": 8,
+            "wMin": 129.17262336000002,
+            "w": 4.161139200000001,
+            "startMin": 129.17262336000002,
+            "startW": 4.161139200000001,
+            "benchMin": 0,
+            "benchW": 0,
+            "roleMin": 129.17262336000002,
+            "roleW": 4.161139200000001,
+            "missed": 0,
+            "priorMin": 30.8,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.4675,
+              "reb": 0.34558,
+              "ast": 0.0661,
+              "tpm": 0.01747
+            },
+            "rating": {
+              "off": 1.52,
+              "def": -3.26
+            }
+          },
+          {
+            "id": "3907498",
+            "name": "Matisse Thybulle",
+            "pos": "SG",
+            "status": "",
+            "starter": true,
+            "gp": 8,
+            "wMin": 103.21858560000003,
+            "w": 4.161139200000001,
+            "startMin": 103.21858560000003,
+            "startW": 4.161139200000001,
+            "benchMin": 0,
+            "benchW": 0,
+            "roleMin": 103.21858560000003,
+            "roleW": 4.161139200000001,
+            "missed": 0,
+            "priorMin": 16,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.35823,
+              "reb": 0.09873,
+              "ast": 0.0538,
+              "tpm": 0.08101
+            },
+            "rating": {
+              "off": -0.58,
+              "def": -4.24
+            }
+          },
+          {
+            "id": "3945274",
+            "name": "Luka Doncic",
+            "pos": "PG",
+            "status": "",
+            "starter": true,
+            "gp": 7,
+            "wMin": 136.46708992,
+            "w": 3.649139200000001,
+            "startMin": 136.46708992,
+            "startW": 3.649139200000001,
+            "benchMin": 0,
+            "benchW": 0,
+            "roleMin": 136.46708992,
+            "roleW": 3.649139200000001,
+            "missed": 0,
+            "priorMin": 35.8,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 1.01145,
+              "reb": 0.22004,
+              "ast": 0.22971,
+              "tpm": 0.14077
+            },
+            "rating": {
+              "off": 8.99,
+              "def": -1.02
+            }
+          },
+          {
+            "id": "4066457",
+            "name": "Austin Reaves",
+            "pos": "PG",
+            "status": "",
+            "starter": true,
+            "gp": 8,
+            "wMin": 154.31261312000004,
+            "w": 4.161139200000001,
+            "startMin": 154.31261312000004,
+            "startW": 4.161139200000001,
+            "benchMin": 0,
+            "benchW": 0,
+            "roleMin": 154.31261312000004,
+            "roleW": 4.161139200000001,
+            "missed": 0,
+            "priorMin": 34.5,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.66682,
+              "reb": 0.10956,
+              "ast": 0.14997,
+              "tpm": 0.06859
+            },
+            "rating": {
+              "off": 2.87,
+              "def": -1.77
+            }
+          },
+          {
+            "id": "4278077",
+            "name": "Jarred Vanderbilt",
+            "pos": "PF",
+            "status": "",
+            "starter": false,
+            "gp": 4,
+            "wMin": 35.28160000000001,
+            "w": 2.9520000000000004,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 35.28160000000001,
+            "benchW": 2.9520000000000004,
+            "roleMin": 35.28160000000001,
+            "roleW": 2.9520000000000004,
+            "missed": 0,
+            "priorMin": 17.4,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.2245,
+              "reb": 0.26081,
+              "ast": 0.08311,
+              "tpm": 0.01824
+            },
+            "rating": {
+              "off": -1.68,
+              "def": 0.83
+            }
+          },
+          {
+            "id": "4278580",
+            "name": "Sandro Mamukelashvili",
+            "pos": "PF",
+            "status": "",
+            "starter": false,
+            "gp": 8,
+            "wMin": 103.39704320000001,
+            "w": 4.161139200000001,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 103.39704320000001,
+            "benchW": 4.161139200000001,
+            "roleMin": 103.39704320000001,
+            "roleW": 4.161139200000001,
+            "missed": 0,
+            "priorMin": 21.9,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.46128,
+              "reb": 0.20292,
+              "ast": 0.07978,
+              "tpm": 0.05543
+            },
+            "rating": {
+              "off": 2.85,
+              "def": 4.56
+            }
+          },
+          {
+            "id": "4433137",
+            "name": "Ziaire Williams",
+            "pos": "SF",
+            "status": "",
+            "starter": false,
+            "gp": 5,
+            "wMin": 50.329802240000014,
+            "w": 2.2091392000000005,
+            "startMin": 35.329802240000014,
+            "startW": 1.2091392000000003,
+            "benchMin": 15,
+            "benchW": 1,
+            "roleMin": 15,
+            "roleW": 1,
+            "missed": 0,
+            "priorMin": 22.9,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.4349,
+              "reb": 0.10626,
+              "ast": 0.06264,
+              "tpm": 0.07021
+            },
+            "rating": {
+              "off": 2.34,
+              "def": 0.14
+            }
+          },
+          {
+            "id": "4596528",
+            "name": "Lawson Lovering",
+            "pos": "C",
+            "status": "",
+            "starter": false,
+            "gp": 1,
+            "wMin": 0,
+            "w": 1,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 0,
+            "benchW": 1,
+            "roleMin": 0,
+            "roleW": 1,
+            "missed": 0,
+            "priorMin": 24.5,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.28429,
+              "reb": 0.30957,
+              "ast": 0.06092,
+              "tpm": 0
+            },
+            "rating": {
+              "off": 0.23,
+              "def": -0.16
+            }
+          },
+          {
+            "id": "4277811",
+            "name": "Collin Sexton",
+            "pos": "PG",
+            "status": "",
+            "starter": false,
+            "gp": 7,
+            "wMin": 69.448704,
+            "w": 3.9514240000000007,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 69.448704,
+            "benchW": 3.9514240000000007,
+            "roleMin": 69.448704,
+            "roleW": 3.9514240000000007,
+            "missed": 0,
+            "priorMin": 23.7,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.61478,
+              "reb": 0.10376,
+              "ast": 0.14239,
+              "tpm": 0.06367
+            },
+            "rating": {
+              "off": -6.6,
+              "def": 2.4
+            }
+          },
+          {
+            "id": "4397014",
+            "name": "Quentin Grimes",
+            "pos": "SG",
+            "status": "",
+            "starter": false,
+            "gp": 8,
+            "wMin": 107.05420544,
+            "w": 4.161139200000001,
+            "startMin": 18.739200000000004,
+            "startW": 0.5120000000000001,
+            "benchMin": 88.31500544000001,
+            "benchW": 3.649139200000001,
+            "roleMin": 88.31500544000001,
+            "roleW": 3.649139200000001,
+            "missed": 0,
+            "priorMin": 29.4,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.38819,
+              "reb": 0.12315,
+              "ast": 0.11085,
+              "tpm": 0.04284
+            },
+            "rating": {
+              "off": -3.37,
+              "def": 0.43
+            }
+          },
+          {
+            "id": "4683774",
+            "name": "Bronny James",
+            "pos": "PG",
+            "status": "",
+            "starter": false,
+            "gp": 4,
+            "wMin": 1.376,
+            "w": 2.6497152000000006,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 1.376,
+            "benchW": 2.6497152000000006,
+            "roleMin": 1.376,
+            "roleW": 2.6497152000000006,
+            "missed": 0,
+            "priorMin": 8.9,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.32781,
+              "reb": 0.05325,
+              "ast": 0.1278,
+              "tpm": 0.05325
+            },
+            "rating": {
+              "off": -3,
+              "def": 7.13
+            }
+          },
+          {
+            "id": "4868423",
+            "name": "Jaden Hardy",
+            "pos": "SG",
+            "status": "",
+            "starter": false,
+            "gp": 5,
+            "wMin": 3.8432000000000004,
+            "w": 3.1617152000000006,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 3.8432000000000004,
+            "benchW": 3.1617152000000006,
+            "roleMin": 3.8432000000000004,
+            "roleW": 3.1617152000000006,
+            "missed": 0,
+            "priorMin": 15.8,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.56829,
+              "reb": 0.1004,
+              "ast": 0.06693,
+              "tpm": 0.10861
+            },
+            "rating": {
+              "off": -4.31,
+              "def": 4.37
+            }
+          },
+          {
+            "id": "5113969",
+            "name": "Cameron Carr",
+            "pos": "SG",
+            "status": "",
+            "starter": false,
+            "gp": 2,
+            "wMin": 0.7200000000000001,
+            "w": 1.8,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 0.7200000000000001,
+            "benchW": 1.8,
+            "roleMin": 0.7200000000000001,
+            "roleW": 1.8,
+            "missed": 0,
+            "priorMin": 0,
+            "kMin": 0,
+            "rate": {
+              "pts": 0.45462,
+              "reb": 0.17734,
+              "ast": 0.10468,
+              "tpm": 0.05255
+            },
+            "rating": {
+              "off": -0.1,
+              "def": 3.98
+            }
+          },
+          {
+            "id": "3155535",
+            "name": "Kevon Looney",
+            "pos": "PF",
+            "status": "",
+            "starter": false,
+            "gp": 4,
+            "wMin": 18.036800000000003,
+            "w": 2.9520000000000004,
+            "startMin": 0,
+            "startW": 0,
+            "benchMin": 18.036800000000003,
+            "benchW": 2.9520000000000004,
+            "roleMin": 18.036800000000003,
+            "roleW": 2.9520000000000004,
+            "missed": 4,
+            "priorMin": 14.6,
+            "kMin": 0.2,
+            "rate": {
+              "pts": 0.20155,
+              "reb": 0.36831,
+              "ast": 0.09964,
+              "tpm": 0.00596
+            },
+            "rating": {
+              "off": -1.51,
+              "def": 10.09
+            }
+          }
+        ],
+        "expected": {
+          "pts": 122.93969965773178,
+          "reb": 42.80252588976997,
+          "ast": 27.38087585962788,
+          "tpm": 14.4095213272445
+        },
+        "spread": 12.120063081847505,
+        "backToBack": false,
+        "oppMatchup": {
+          "PG": {
+            "pts": 1.004,
+            "reb": 0.965,
+            "ast": 1.106,
+            "tpm": 1.094
+          },
+          "SG": {
+            "pts": 1.03,
+            "reb": 1.064,
+            "ast": 1.122,
+            "tpm": 1.006
+          },
+          "SF": {
+            "pts": 0.95,
+            "reb": 1.028,
+            "ast": 1.009,
+            "tpm": 0.861
+          },
+          "PF": {
+            "pts": 1.118,
+            "reb": 0.948,
+            "ast": 0.928,
+            "tpm": 1.155
+          },
+          "C": {
+            "pts": 1.041,
+            "reb": 1.009,
+            "ast": 0.938,
+            "tpm": 1.046
+          }
+        }
+      }
+    }
+  },
+  "lineup": {
+    "confirmed": true,
+    "at": "2026-11-05T03:00Z",
+    "status": {
+      "away": "confirmed",
+      "home": "confirmed"
+    },
+    "rebuilt": true
+  },
+  "rebuilt": true
+}
