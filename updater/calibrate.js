@@ -117,9 +117,10 @@ export function shortfalls(store, snapshots, teams) {
       by.set(r.id, p);
       p.games.add(gid);
       if (r.stat === 'pts' && mins[r.id] != null) p.mins.push(mins[r.id]);
-      const s = (p.s[r.stat] ??= { u: 0, sum: 0, max: 0 });
+      const s = (p.s[r.stat] ??= { u: 0, sum: 0, max: 0, o: 0, osum: 0 });
       const d = r.mu - r.x;
       if (d > 0) { s.u++; s.sum += d; s.max = Math.max(s.max, d); }
+      if (d < 0) { s.o++; s.osum -= d; }
     }
   }
   return [...by.values()].filter((p) => p.games.size >= SHORT_MIN_GAMES).map((p) => ({
@@ -129,8 +130,9 @@ export function shortfalls(store, snapshots, teams) {
     g: p.games.size,
     min: p.mins.length ? Math.round(p.mins.reduce((a, b) => a + b, 0) / p.mins.length) : null,
     ...Object.fromEntries(['pts', 'reb', 'ast'].map((k) => {
-      const s = p.s[k] ?? { u: 0, sum: 0, max: 0 };
-      return [k, [s.u, s.u ? Math.ceil(s.sum / s.u - 1e-9) : 0, Math.max(0, Math.ceil(s.max - 1e-9))]];
+      const s = p.s[k] ?? { u: 0, sum: 0, max: 0, o: 0, osum: 0 };
+      // [times under, average short (rounded up), most short (rounded up), times over, average over (rounded up)]
+      return [k, [s.u, s.u ? Math.ceil(s.sum / s.u - 1e-9) : 0, Math.max(0, Math.ceil(s.max - 1e-9)), s.o, s.o ? Math.ceil(s.osum / s.o - 1e-9) : 0]];
     })),
   }));
 }

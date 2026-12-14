@@ -107,7 +107,7 @@ test("earlier-today games keep their pre-game projection; finished ones get the 
   assert.equal(started.final, undefined); // not finished yet
 });
 
-test('shortfalls: times under, average and most short (rounded up), 5+ games, current team', async () => {
+test('shortfalls: times under, average and most short, times over, average over (rounded up), 5+ games, current team', async () => {
   const { shortfalls } = await import('../updater/calibrate.js');
   const store = {};
   const xs = [10, 12, 18, 25, 21]; // projected 20: short by 10, 8, 2 → avg 6.67 → 7, max 10
@@ -115,7 +115,7 @@ test('shortfalls: times under, average and most short (rounded up), 5+ games, cu
   store.r = { source: 'replay', records: [{ id: 'p', stat: 'pts', mu: 20, x: 0 }] }; // replays don't count
   const snaps = Object.keys(store).map((id) => ({ id, teams: { 1: { players: { p: { name: 'P', min: 30 } } } } }));
   const [row] = shortfalls(store, snaps, [{ id: '1', players: [{ id: 'p', name: 'Pat' }] }]);
-  assert.deepEqual(row, { id: 'p', name: 'Pat', team: '1', g: 5, min: 30, pts: [3, 7, 10], reb: [0, 0, 0], ast: [5, 1, 1] });
+  assert.deepEqual(row, { id: 'p', name: 'Pat', team: '1', g: 5, min: 30, pts: [3, 7, 10, 2, 3], reb: [0, 0, 0, 0, 0], ast: [5, 1, 1, 0, 0] }); // over by 5 and 1 → avg 3
   delete store.g4;
   assert.deepEqual(shortfalls(store, snaps, []), []); // under 5 games
 });
