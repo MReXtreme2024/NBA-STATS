@@ -1096,7 +1096,7 @@ function gamePlayerPage(g, p) {
   if (p.status) why.push(`Listed ${esc(p.status === 'Day-To-Day' ? 'game-time decision' : p.status)} on the injury report.`);
   const actual = g.final ? g.final.actual[p.id] : undefined;
   const got = !g.final ? '' : `<p class="card-line">${actual ? `Got ${actual[0]} points, ${actual[1]} rebounds, ${actual[2]} assists.` : 'Didn\'t play.'}</p>`;
-  return `${bar(p.name, `#/game/${g.id}`, `${t.code} · ${roleTag(p)} · ${at} ${opp.code}, ${startText(g.start)}`)}${playerNav(g, p)}
+  return `${bar(p.name, playerBack() ?? `#/game/${g.id}`, `${t.code} · ${roleTag(p)} · ${at} ${opp.code}, ${startText(g.start)}`)}${playerNav(g, p)}
     <section class="min-hero" style="${colours(t)}"><span><span class="mh-label">Projected minutes</span>${isBack(p) ? `<span class="tag back">Back from injury · missed ${n}</span>` : ''}</span><span class="pmin"><b>${mins}</b> MIN</span></section>
     <section class="card"><h3 class="card-h">Tonight's projection</h3>${['pts', 'reb', 'ast'].map(statRow).join('')}${got}
       <p class="card-small">Projections are shown without decimals. Red = how far he finishes under Claude's projection, on average, when he goes under (this season, rounded up); gold = the safe number, tonight's projection minus that (✓/✗ on finished games: whether he reached it). Green = how far he finishes over the projection, on average, when he goes over (rounded up); the second gold number = tonight's projection plus that. "N% under" / "N% over" = the share of his games this season he finished under / over Claude's projection. Likely (the shaded band) = 1 either side of the projection (the shaded band).${Object.keys(g.props?.[p.id] ?? {}).length ? (g.oddsSource === 'sportsbet' ? ' Grey line = Sportsbet\'s line, taken when the lineup was confirmed' : ' Grey line = the bookmakers\' line (the middle of the Australian bookmakers\' main lines, taken when the lineup was confirmed)') + '; "Claude N% over" = how often a player with this projection goes over it.' : ''}</p></section>
@@ -1276,8 +1276,21 @@ function playerPage(t, p) {
     <div class="stats">${cards}</div>`;
 }
 
+// Back from a player opened on a Daily table returns to that table (15 Dec 2026, Nate: "when I click back it takes
+// me to the actual game what I want is when I click back it takes me back to the daily table"). The table and its
+// scroll position are remembered for this visit only (sessionStorage); swiping between players keeps it.
+const BACK_KEY = 'playerBack';
+const playerBack = () => { try { return JSON.parse(sessionStorage.getItem(BACK_KEY) ?? 'null')?.hash ?? null; } catch { return null; } };
+let restoreY = null;
 function render() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  if (!(parts[0] === 'game' && parts[2] === 'player')) {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(BACK_KEY) ?? 'null');
+      if (saved && saved.hash === location.hash) restoreY = saved.y;
+      sessionStorage.removeItem(BACK_KEY);
+    } catch {}
+  }
   let html;
   let title = 'NBA Team Stats';
   const team = parts[0] === 'team' ? data.teams.find((t) => t.id === parts[1]) : null;
@@ -1375,13 +1388,15 @@ app.addEventListener('click', (e) => {
   if (formulaBtn) { saveFormula(formulaBtn.dataset.formula); render(); return; }
   const modeBtn = e.target.closest('[data-mode]');
   if (modeBtn) { saveMode(modeBtn.dataset.mode); render(); return; }
+  const toPlayer = e.target.closest('a[href*="/player/"]');
+  if (toPlayer && location.hash.startsWith('#/day/')) { try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ hash: location.hash, y: window.scrollY })); } catch {} }
   const replaceLink = e.target.closest('a[data-replace]');
   if (replaceLink) { e.preventDefault(); location.replace(replaceLink.getAttribute('href')); return; }
   const row = e.target.closest('tr[data-href]');
   if (row && !e.target.closest('a')) location.hash = row.dataset.href;
 });
 
-window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { restoreY = null; render(); window.scrollTo(0, restoreY ?? 0); restoreY = null; });
 // The search box on How far players fall short filters rows as you type (no re-render, so the keyboard stays up).
 app.addEventListener('input', (e) => { if (e.target.id === 'short-q') filterShort(e.target.value); });
 function restoreShort(q) { const box = app.querySelector('#short-q'); if (box && q) { box.value = q; filterShort(q); } }
