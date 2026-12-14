@@ -638,10 +638,11 @@ function oddsTables(g, away, home) {
   const head = (withStat) => `<tr><th>Player</th>${withStat ? '<th>Stat</th>' : ''}<th${by === 'safe' ? ' aria-sort="descending"' : ''}><button data-osort="safe">Safe</button></th><th${by === 'claude' ? ' aria-sort="descending"' : ''}><button data-osort="claude">Claude</button></th>${sb ? `<th${by === 'sb' ? ' aria-sort="descending"' : ''}><button data-osort="sb">SB</button></th>` : ''}${g.final ? '<th>Got</th>' : ''}</tr>`;
   const row = (r, withStat) => `<tr><td class="nm">${pill(r.t)} <a href="#/game/${g.id}/player/${r.p.id}">${esc(r.p.name)}</a>${r.p.starter ? '' : ' <span class="tag">Bench</span>'}</td>${withStat ? `<td>${SHORT[r.stat]}</td>` : ''}<td><span class="safenum">${r.safe}+</span></td><td class="ch">${pct(r.chance)}</td>${sb ? `<td>${r.price ? `$${r.price.toFixed(2)}` : '—'}</td>` : ''}${res(r)}</tr>`;
   // Three tables (11 Dec 2026, Nate: "Table one: both teams points… Table 2: the same but rebounds… Table 3: the
-  // same but assists"): one per stat, both teams mixed, each sorted by the chosen heading.
+  // same but assists"): one per stat, both teams mixed, each sorted by the chosen heading. Only safe numbers of
+  // 10+ points / 6+ rebounds / 4+ assists (MULTI_SAFE_MIN; 14 Dec 2026, Nate), starters and bench.
   const tables = ['pts', 'reb', 'ast'].map((stat, n) => {
-    const list = rows.filter((r) => r.stat === stat);
-    return `<section class="card"><h3 class="card-h">Table ${n + 1} · ${LONG[stat]}</h3>${list.length ? `<table class="odds">${head(false)}${list.map((r) => row(r, false)).join('')}</table>` : '<p class="none">None</p>'}</section>`;
+    const list = rows.filter((r) => r.stat === stat && r.safe >= MULTI_SAFE_MIN[stat]);
+    return `<section class="card"><h3 class="card-h">Table ${n + 1} · ${LONG[stat]}</h3>${list.length ? `<table class="odds">${head(false)}${list.map((r) => row(r, false)).join('')}</table>` : `<p class="none">No safe number of ${MULTI_SAFE_MIN[stat]}+ ${LONG[stat].toLowerCase()}.</p>`}</section>`;
   }).join('');
   // Multi (11 Dec 2026, Nate: "at the bottom of the three tables can you add a multi with all legs paying $1.30 or
   // more"): every row above whose Sportsbet price is $1.30+ (MULTI_MIN), biggest price first; price = the legs'
@@ -657,7 +658,7 @@ function oddsTables(g, away, home) {
     <p class="multi-sum">${live.length} leg${live.length === 1 ? '' : 's'} · <b>$${price.toFixed(2)}</b> · Claude ${pct(chance)}${result}</p>`}
     ${g.multiLock ? `<p class="working">🔒 Locked ${esc(lockTime(g.multiLock.lockedAt))} with the morning lineup and Sportsbet's prices; nothing is added or taken away after that.</p>` : ''}<p class="working">Price = the legs' Sportsbet prices multiplied; Sportsbet's own same game multi price is usually lower. Claude's chance multiplies the legs' chances as if they were separate games; legs in one game tend to miss together, so the real chance is lower (Claude's multi chances ran 6–11 points high when tested on 320 games).</p></section>`;
   return `${multi}${tables}
-    <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number; numbers Sportsbet doesn't offer are left off. Players projected 15+ minutes, starters and bench. Tap Safe, Claude or SB to sort by the safe number, Claude's chance or Sportsbet's price, biggest first.</p>`;
+    <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number; numbers Sportsbet doesn't offer are left off. Only safe numbers of 10+ points, 6+ rebounds or 4+ assists. Players projected 15+ minutes, starters and bench. Tap Safe, Claude or SB to sort by the safe number, Claude's chance or Sportsbet's price, biggest first.</p>`;
 }
 
 
@@ -707,8 +708,8 @@ function dayPage(key) {
   const head = `<tr><th>Player</th>${th('safe', 'Safe')}${th('claude', 'Claude')}${sb ? th('sb', 'SB') : ''}${fin ? '<th>Got</th>' : ''}</tr>`;
   const row = (r) => `<tr><td class="nm"><a href="#/game/${r.g.id}/player/${r.p.id}">${esc(r.p.name)}</a><small class="vs">${pill(r.t)} ${r.home ? 'v' : '@'} ${esc(r.opp.code)}${r.p.starter ? '' : ' · Bench'}</small></td><td><span class="safenum">${r.safe}+</span></td><td class="ch">${pct(r.chance)}</td>${sb ? `<td>$${r.price.toFixed(2)}</td>` : ''}${res(r)}</tr>`;
   const tables = ['pts', 'reb', 'ast'].map((stat, n) => {
-    const list = rows.filter((r) => r.stat === stat);
-    return `<section class="card"><h3 class="card-h">Table ${n + 1} · ${LONG[stat]}</h3>${list.length ? `<table class="odds">${head}${list.map(row).join('')}</table>` : '<p class="none">None</p>'}</section>`;
+    const list = rows.filter((r) => r.stat === stat && r.safe >= MULTI_SAFE_MIN[stat]);
+    return `<section class="card"><h3 class="card-h">Table ${n + 1} · ${LONG[stat]}</h3>${list.length ? `<table class="odds">${head}${list.map(row).join('')}</table>` : `<p class="none">No safe number of ${MULTI_SAFE_MIN[stat]}+ ${LONG[stat].toLowerCase()}.</p>`}</section>`;
   }).join('');
   // Multi (12 Dec 2026, Nate: "Add the multi to the daily table"): as on a game's Odds page, every row of the day
   // paying $1.30+ (MULTI_MIN), biggest price first; price and Claude's chance = the legs' multiplied. Didn't play =
@@ -726,7 +727,7 @@ function dayPage(key) {
     <p class="multi-sum">${live.length} leg${live.length === 1 ? '' : 's'} · <b>$${mPrice.toFixed(2)}</b> · Claude ${mChance < 0.01 ? 'under 1%' : pct(mChance)}${mResult}</p>`}
     ${ready.some((g) => g.multiLock) ? `<p class="working">🔒 ${ready.every((g) => g.multiLock) ? 'Locked' : `${ready.filter((g) => g.multiLock).length} of ${ready.length} games locked`} with the morning lineup and Sportsbet's prices; a locked game's legs never change.</p>` : ''}<p class="working">Price = the legs' Sportsbet prices multiplied (legs from different games make a normal multi; legs from the same game need a same game multi, which Sportsbet usually prices lower). Claude's chance multiplies the legs' chances; legs in one game tend to miss together, so the real chance is lower.</p></section>`;
   return `${bar(`Daily table · ${dayName}`, '#/upcoming')}${dayNav(key)}<p class="working">${ready.length} game${ready.length === 1 ? '' : 's'}: ${ready.map((g) => `${esc(teamById(g.awayId).code)} @ ${esc(teamById(g.homeId).code)}`).join(', ')}</p>${note}${multi}${tables}
-    <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number; numbers Sportsbet doesn't offer are left off. Players projected 15+ minutes, starters and bench, from every game of the day. Tap Safe, Claude or SB to sort, biggest first. Tap a name for his player page.</p>`;
+    <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number; numbers Sportsbet doesn't offer are left off. Only safe numbers of 10+ points, 6+ rebounds or 4+ assists. Players projected 15+ minutes, starters and bench, from every game of the day. Tap Safe, Claude or SB to sort, biggest first. Tap a name for his player page.</p>`;
 }
 
 const GAME_VIEW_KEY = 'gameView';
