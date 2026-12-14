@@ -622,10 +622,8 @@ function quarterLines(g, teamId, pid) {
   return (L.players[pid]?.log ?? []).filter((r) => ok.has(r[0]) && r[7]).map((r) => r[7]);
 }
 function quartersView(g, away, home) {
-  const all = [[away, g.claude.away], [home, g.claude.home]].flatMap(([t, side]) => byMinutes(side).map((p) => ({ p, t })))
-    .sort((a, b) => b.p.min - a.p.min || b.p.pts - a.p.pts);
   const hund = (h) => `${Math.floor(h / 100)}.${String(h % 100).padStart(2, '0')}`;
-  const cards = all.map(({ p, t }) => {
+  const card = ({ p, t }) => {
     const qs = quarterLines(g, t.id, p.id);
     const head = `<span class="ptop"><span class="pname">${pill(t)} ${esc(p.name)}<span class="prole">${roleTag(p)}</span></span><span class="pmin"><b>${qs.length}</b> games</span></span>`;
     if (!qs.length) return `<a class="pcard" href="#/game/${g.id}/player/${p.id}">${head}<p class="pgot">No quarter records for this team yet</p></a>`;
@@ -635,8 +633,13 @@ function quartersView(g, away, home) {
       return `<td><span class="qlo">${Math.min(...v)}</span> <span class="qav">${hund(cut(100 * tot, v.length))}</span> <span class="qhi">${Math.max(...v)}</span></td>`;
     }).join('')}</tr>`).join('');
     return `<a class="pcard" href="#/game/${g.id}/player/${p.id}">${head}<table class="qtab"><thead><tr><th></th><th>PTS</th><th>REB</th><th>AST</th></tr></thead><tbody>${rows}</tbody></table></a>`;
-  }).join('');
-  return `<section class="team-card"><h3 class="team-head"><span>${esc(away.code)} @ ${esc(home.code)}</span><small>By quarter</small></h3>${cards || '<p class="none">No players projected 15+ minutes</p>'}</section>
+  };
+  // Separated by team (15 Dec 2026, Nate): away team first, then home, each by projected minutes.
+  const teamCard = (t, side) => {
+    const cards = byMinutes(side).map((p) => card({ p, t })).join('');
+    return `<section class="team-card"><h3 class="team-head"><span>${pill(t)} ${esc(t.name ?? t.code)}</span><small>By quarter</small></h3>${cards || '<p class="none">No players projected 15+ minutes</p>'}</section>`;
+  };
+  return `${teamCard(away, g.claude.away)}${teamCard(home, g.claude.home)}
     <p class="legend notes"><span><b class="qlo">Red</b> = his lowest in that quarter this season</span><span><b class="qav">Gold</b> = his average in that quarter (2 decimals, cut)</span><span><b class="qhi">Green</b> = his highest in that quarter</span><span>From his games for this team before this game's tip-off (overtime left out). Big number = games counted.</span></p>`;
 }
 
