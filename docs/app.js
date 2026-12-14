@@ -576,25 +576,31 @@ function changesCard(g, away, home) {
 // Starters / Bench switch (10 Dec 2026, Nate: "get rid of the bench players. They still get projections I just
 // don't want to see them. Maybe have a bench button instead"): the Players view shows one group at a time.
 const GROUP_KEY = 'playerGroup';
+// Every player in the game (both teams) in the Players view's order; used by the view and by swiping.
+function mixedPlayers(g, away, home, how) {
+  const all = [[away, g.claude.away], [home, g.claude.home]].flatMap(([t, side]) => byMinutes(side).map((p) => ({ p, t, side })));
+  const order = withGame(g, () => sortPlayers(g, all.map((x) => x.p), how));
+  return order.map((p) => all.find((x) => x.p === p));
+}
 // Starters and bench combined (14 Dec 2026, Nate: "Combine starters and bench"): the first button now shows everyone.
 const inGroup = () => () => true;
 function playersView(g, away, home) {
   const c = g.claude;
   const how = readStored(PSORT_KEY, PSORT_VALUES, 'pts-over');
   const group = readStored(GROUP_KEY, ['starters', 'odds'], 'starters');
-  const team = (t, side, where, oppT) => {
-    const cards = sortPlayers(g, byMinutes(side).filter(inGroup(group)), how, side).map((p) => {
-      const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small><b>${whole(p[s])}</b>${safeHtml(p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)])}</span>`;
-      const actual = g.final ? g.final.actual[p.id] : undefined;
-      const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast</p>` : '<p class="pgot">Didn\'t play</p>';
-      return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${esc(p.name)}<span class="prole">${roleTag(p)}${tagOf(p)}${backTag(p)}</span>${ratingLine(ratingOf(g, side, p.id))}</span><span class="pmin"><b>${Math.floor(p.min)}</b> MIN</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${got}</a>`;
-    }).join('');
-    return `<section class="team-card"><h3 class="team-head" style="${colours(t)}"><span>${esc(t.name)}</span><small>${where} · ${Math.floor(side.score)}</small></h3>${cards || '<p class="none">No players projected 15+ minutes</p>'}</section>`;
-  };
+  // Both teams in one list (15 Dec 2026, Nate: "I don't want the teams separated… sort the highest percentage of
+  // overs and unders and all players in the game"): every player in the game in the chosen order, team tag on each card.
+  const cards = mixedPlayers(g, away, home, how).map(({ p, t, side }) => {
+    const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small><b>${whole(p[s])}</b>${safeHtml(p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)])}</span>`;
+    const actual = g.final ? g.final.actual[p.id] : undefined;
+    const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast</p>` : '<p class="pgot">Didn\'t play</p>';
+    return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${pill(t)} ${esc(p.name)}<span class="prole">${roleTag(p)}${tagOf(p)}${backTag(p)}</span>${ratingLine(ratingOf(g, side, p.id))}</span><span class="pmin"><b>${Math.floor(p.min)}</b> MIN</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${got}</a>`;
+  }).join('');
+  const both = `<section class="team-card"><h3 class="team-head"><span>${esc(away.code)} @ ${esc(home.code)}</span><small>${esc(away.code)} ${Math.floor(c.away.score)} · ${esc(home.code)} ${Math.floor(c.home.score)}</small></h3>${cards || '<p class="none">No players projected 15+ minutes</p>'}</section>`;
   return `<p class="legend notes"><span>Big number = projected minutes</span><span>Red = how far he finishes under Claude\'s projection on average when he goes under; gold = the safe number (projection minus red)</span><span>Green = how far he finishes over Claude\'s projection on average when he goes over; the second gold number = projection plus green</span><span>% under / % over = share of his games this season he finished under / over Claude\'s projection; the buttons sort by them, highest first</span><span>Off / Def = his offence and defence scores (points per 100 possessions v his team\'s usual with him on court); plus is good for both</span></p>
     <div class="switch" role="group" aria-label="Players shown"><button data-group="starters" aria-pressed="${group === 'starters'}">Players</button><button data-group="odds" aria-pressed="${group === 'odds'}">Odds</button></div>
     ${group === 'odds' ? '' : `<div class="switch three psort" role="group" aria-label="Order">${['over', 'under'].map((w) => ['pts', 'reb', 'ast'].map((st) => `<button data-plsort="${st}-${w}" aria-pressed="${how === `${st}-${w}`}">${SHORT[st]} ${w} %</button>`).join('')).join('')}</div>`}
-    ${group === 'odds' ? oddsTables(g, away, home) : team(away, c.away, 'away', home) + team(home, c.home, 'home', away)}
+    ${group === 'odds' ? oddsTables(g, away, home) : both}
     ${g.lineup?.confirmed && Object.keys(g.props ?? {}).length ? '<p class="working">Points, rebounds and assists mix Claude\'s formula with Sportsbet\'s figure for each player (the point its ladder makes 50/50, where it has one): 75% Sportsbet for points and assists, 60% for rebounds. Tested on 320 games this season: misses about 4% smaller for points and 2–3% for rebounds and assists.</p>' : ''}
     <a class="upcoming-link" href="#/accuracy"><span>How accurate is it?</span><span class="gp">›</span></a>`;
 }
@@ -914,13 +920,11 @@ function ladderMatchup(g, away, home) {
     ${viewSwitch}${view === 'props' ? propsView(g, away, home) : view === 'gaps' ? gapsView(g, away, home) : view === 'mins' ? minutesView(g, away, home) : view === 'top6' ? top6View(g, away, home) : playersView(g, away, home)}`;
 }
 
-// Players in the Players view's order (away team then home, each by projected minutes), for swiping between them.
+// Players in the Players view's order (both teams mixed, 15 Dec 2026), for swiping between them.
 const byMinutes = (side) => overPlayers(side).sort((x, y) => y.min - x.min || y.pts - x.pts);
 // Swiping stays within the group the Players view shows (starters or bench), unless he isn't in it.
 const gamePlayers = (g, pid) => {
-  const all = [...byMinutes(g.claude.away), ...byMinutes(g.claude.home)];
-  const shown = all.filter(inGroup(readStored(GROUP_KEY, ['starters', 'odds'], 'starters')));
-  return shown.some((p) => p.id === pid) ? shown : all;
+  return mixedPlayers(g, teamById(g.awayId), teamById(g.homeId), readStored(PSORT_KEY, PSORT_VALUES, 'pts-over')).map((x) => x.p);
 };
 function neighbourPlayer(g, pid, step) {
   const list = gamePlayers(g, pid);
