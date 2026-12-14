@@ -116,7 +116,8 @@ export function shortfalls(store, snapshots, teams) {
       const p = by.get(r.id) ?? { id: r.id, name: names[r.id], games: new Set(), mins: [], s: {} };
       by.set(r.id, p);
       p.games.add(gid);
-      if (r.stat === 'pts' && mins[r.id] != null) p.mins.push(mins[r.id]);
+      const min = r.min ?? mins[r.id];
+      if (r.stat === 'pts' && min != null) p.mins.push(min);
       const s = (p.s[r.stat] ??= { u: 0, sum: 0, max: 0, o: 0, osum: 0 });
       const d = r.mu - r.x;
       if (d > 0) { s.u++; s.sum += d; s.max = Math.max(s.max, d); }

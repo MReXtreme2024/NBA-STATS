@@ -388,7 +388,12 @@ export function build(now = new Date()) {
     return calByDay.get(day);
   };
   // How far each player falls short of his projection when he goes under (11 Dec 2026, Nate's request).
-  data.shortfall = shortfalls(store, snapshots, data.teams);
+  // From the start of the season (14 Dec 2026, Nate: "rebuild the over and under percentages from the start of the
+  // season"): games before 2 Dec use their re-projection with today's formula (updater/rebuild-shortfall.js).
+  const rebuiltF = path.join(ROOT, 'data', 'calibration', `${config.season}-rebuilt.json`);
+  const shortStore = { ...store };
+  if (fs.existsSync(rebuiltF)) for (const [gid, records] of Object.entries(JSON.parse(fs.readFileSync(rebuiltF, 'utf8')))) shortStore[gid] = { source: 'real', records };
+  data.shortfall = shortfalls(shortStore, snapshots, data.teams);
   recordMultiLocks(path.join(ROOT, 'data', 'multi-lock', config.season), data, now);
   data.suggestRecord = recordSuggestions(path.join(ROOT, 'data', 'suggest', config.season), data, games, now, config.timeZone, calFor);
   const file = path.join(ROOT, 'docs', 'data', 'app-data.json');
