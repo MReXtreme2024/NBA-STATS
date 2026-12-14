@@ -532,18 +532,21 @@ function reachPct(g, teamId, pid, stat, n) {
   const rows = (L.players[pid]?.log ?? []).filter((r) => ok.has(r[0]));
   return rows.length ? cut(100 * rows.filter((r) => r[k] >= n).length, rows.length) : null;
 }
+// Projection in the middle row (15 Dec 2026, Nate: "move your projection next to the middle and have a bracket with
+// what percentage this player has scored your projection or higher… get rid of the red and green under/over
+// percentage"): −miss safe, then the projection (reach %), then +over high.
 function safeHtml(pid, stat, mu, actual, reach) {
   const x = safeParts(pid, stat, mu);
-  if (!x) return '<span class="rng">no record</span>';
+  const n0 = Number(whole(mu));
+  const rp0 = reach ? reach(n0) : null;
+  const proj = `<span class="srow prj"><b class="projnum">${n0}</b>${rp0 === null ? '' : ` <span class="reach" title="Share of his games this season reaching ${n0}">(${rp0}%)</span>`}</span>`;
+  if (!x) return `<span class="sgrp">${proj}<span class="rng">no record</span></span>`;
   const rp = (n) => { const v = reach ? reach(n) : null; return v === null ? '' : ` <span class="reach" title="Share of his games this season reaching ${n}">(${v}%)</span>`; };
   const tick0 = (n) => (actual === undefined || actual === null ? '' : actual >= n ? ' <b class="ok">✓</b>' : ' <b class="no">✗</b>');
   const tick = (n) => `${rp(n)}${tick0(n)}`;
-  // Five rows (15 Dec 2026, Nate): projection (row 1, outside), −miss safe, +over high, % under, % over.
   const minus = `<span class="srow"><span class="maxmiss" title="How far he finishes under Claude's projection on average when he goes under">−${x.miss}</span><span class="safenum" title="Safe number">${x.safe}</span>${tick(x.safe)}</span>`;
   const plus = x.over === null ? '' : `<span class="srow"><span class="avgover" title="How far he finishes over Claude's projection on average when he goes over">+${x.over}</span><span class="safenum" title="Projection plus his average over">${x.high}</span>${tick(x.high)}</span>`;
-  const under = `<small class="upct" title="Share of his games under Claude's projection">${x.underPct}% under</small>`;
-  const overP = x.overPct === null ? '' : `<small class="opct" title="Share of his games over Claude's projection">${x.overPct}% over</small>`;
-  return `<span class="sgrp">${minus}${plus}${under}${overP}</span>`;
+  return `<span class="sgrp">${minus}${proj}${plus}</span>`;
 }
 
 // Odds of the safe number (11 Dec 2026, Nate: "get rid of the def… the ladder… the Sportsbet odds. What I want it
@@ -606,7 +609,7 @@ function playersView(g, away, home) {
   // Both teams in one list (15 Dec 2026, Nate: "I don't want the teams separated… sort the highest percentage of
   // overs and unders and all players in the game"): every player in the game in the chosen order, team tag on each card.
   const cards = mixedPlayers(g, away, home, how).map(({ p, t, side }) => {
-    const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small><b>${whole(p[s])}</b>${safeHtml(p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], (n) => reachPct(g, t.id, p.id, s, n))}</span>`;
+    const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small>${safeHtml(p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], (n) => reachPct(g, t.id, p.id, s, n))}</span>`;
     const actual = g.final ? g.final.actual[p.id] : undefined;
     const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast</p>` : '<p class="pgot">Didn\'t play</p>';
     return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${pill(t)} ${esc(p.name)}<span class="prole">${roleTag(p)}${tagOf(p)}${backTag(p)}</span>${ratingLine(ratingOf(g, side, p.id))}</span><span class="pmin"><b>${Math.floor(p.min)}</b> MIN</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${got}</a>`;
@@ -617,7 +620,7 @@ function playersView(g, away, home) {
     ${group === 'quarters' ? quartersView(g, away, home) : ''}
     ${group !== 'starters' ? '' : `<div class="switch three psort" role="group" aria-label="Order">${['over', 'under', 'proj'].map((w) => ['pts', 'reb', 'ast'].map((st) => `<button data-plsort="${st}-${w}" aria-pressed="${how === `${st}-${w}`}">${SHORT[st]} ${w === 'proj' ? 'proj' : `${w} %`}</button>`).join('')).join('')}</div>`}
     ${group === 'odds' ? oddsTables(g, away, home) : group === 'quarters' ? '' : both}
-    ${group !== 'starters' ? '' : `<p class="legend notes"><span>Big number = projected minutes</span><span>Red = how far he finishes under Claude\'s projection on average when he goes under; gold = the safe number (projection minus red)</span><span>Green = how far he finishes over Claude\'s projection on average when he goes over; the second gold number = projection plus green</span><span>% under / % over = share of his games this season he finished under / over Claude\'s projection; the buttons sort by them, highest first (proj = highest projection first)</span><span>Off / Def = his offence and defence scores (points per 100 possessions v his team\'s usual with him on court); plus is good for both</span></p>`}
+    ${group !== 'starters' ? '' : `<p class="legend notes"><span>Big number = projected minutes</span><span>Red = how far he finishes under Claude\'s projection on average when he goes under; gold = the safe number (projection minus red)</span><span>Green = how far he finishes over Claude\'s projection on average when he goes over; the second gold number = projection plus green</span><span>Middle number = Claude\'s projection; (N%) = share of his games this season he reached that number</span><span>Over % / under % buttons = share of his games this season he finished over / under Claude\'s projection, highest first (proj = highest projection first)</span><span>Off / Def = his offence and defence scores (points per 100 possessions v his team\'s usual with him on court); plus is good for both</span></p>`}
     ${g.lineup?.confirmed && Object.keys(g.props ?? {}).length ? '<p class="working">Points, rebounds and assists mix Claude\'s formula with Sportsbet\'s figure for each player (the point its ladder makes 50/50, where it has one): 75% Sportsbet for points and assists, 60% for rebounds. Tested on 320 games this season: misses about 4% smaller for points and 2–3% for rebounds and assists.</p>' : ''}
     <a class="upcoming-link" href="#/accuracy"><span>How accurate is it?</span><span class="gp">›</span></a>`;
 }
@@ -1135,7 +1138,7 @@ function gamePlayerPage(g, p) {
     const at100 = (x) => Math.min(100, (100 * x) / max);
     const band = r ? `<span class="band" style="left:${at100(r[0])}%;width:${Math.max(1, at100(r[1]) - at100(r[0]))}%"></span>` : '';
     const gotS = g.final ? g.final.actual[p.id]?.[LADDER_STATS.indexOf(s)] : undefined;
-    return `<div class="prow"><p><span>${LONG[s]}</span><span><b>${whole(p[s])}</b> ${safeHtml(p.id, s, p[s], gotS, (n) => reachPct(g, t.id, p.id, s, n))}</span></p>
+    return `<div class="prow"><p><span>${LONG[s]}</span><span>${safeHtml(p.id, s, p[s], gotS, (n) => reachPct(g, t.id, p.id, s, n))}</span></p>
       <div class="track">${band}${pr ? `<span class="bookmark" style="left:${at100(pr.line)}%"></span>` : ''}<span class="mark" style="left:${at100(Math.floor(p[s]))}%"></span></div><p class="ends"><span>0</span><span>${max}</span></p>${bookLine(pr, s)}</div>`;
   };
   const why = [];
@@ -1153,7 +1156,7 @@ function gamePlayerPage(g, p) {
   return `${bar(p.name, playerBack() ?? `#/game/${g.id}`, `${t.code} · ${roleTag(p)} · ${at} ${opp.code}, ${startText(g.start)}`)}${playerNav(g, p)}
     <section class="min-hero" style="${colours(t)}"><span><span class="mh-label">Projected minutes</span>${isBack(p) ? `<span class="tag back">Back from injury · missed ${n}</span>` : ''}</span><span class="pmin"><b>${mins}</b> MIN</span></section>
     <section class="card"><h3 class="card-h">Tonight's projection</h3>${['pts', 'reb', 'ast'].map(statRow).join('')}${got}
-      <p class="card-small">Projections are shown without decimals. Red = how far he finishes under Claude's projection, on average, when he goes under (this season, rounded up); gold = the safe number, tonight's projection minus that (✓/✗ on finished games: whether he reached it). Green = how far he finishes over the projection, on average, when he goes over (rounded up); the second gold number = tonight's projection plus that. "N% under" / "N% over" = the share of his games this season he finished under / over Claude's projection. Likely (the shaded band) = 1 either side of the projection (the shaded band).${Object.keys(g.props?.[p.id] ?? {}).length ? (g.oddsSource === 'sportsbet' ? ' Grey line = Sportsbet\'s line, taken when the lineup was confirmed' : ' Grey line = the bookmakers\' line (the middle of the Australian bookmakers\' main lines, taken when the lineup was confirmed)') + '; "Claude N% over" = how often a player with this projection goes over it.' : ''}</p></section>
+      <p class="card-small">Projections are shown without decimals. Red = how far he finishes under Claude's projection, on average, when he goes under (this season, rounded up); gold = the safe number, tonight's projection minus that (✓/✗ on finished games: whether he reached it). Green = how far he finishes over the projection, on average, when he goes over (rounded up); the second gold number = tonight's projection plus that. The middle number is tonight's projection; (N%) beside each number = the share of his games for this team this season he reached it. Likely (the shaded band) = 1 either side of the projection (the shaded band).${Object.keys(g.props?.[p.id] ?? {}).length ? (g.oddsSource === 'sportsbet' ? ' Grey line = Sportsbet\'s line, taken when the lineup was confirmed' : ' Grey line = the bookmakers\' line (the middle of the Australian bookmakers\' main lines, taken when the lineup was confirmed)') + '; "Claude N% over" = how often a player with this projection goes over it.' : ''}</p></section>
     ${sportsbetCard(g, p)}
     <section class="card"><h3 class="card-h">Why ${mins} minutes?</h3><ol class="why">${why.map((x) => `<li>${x}</li>`).join('')}</ol></section>
     ${ratingsCard({ rating: ratingOf(g, side, p.id) })}
