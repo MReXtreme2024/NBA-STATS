@@ -652,3 +652,10 @@ table.odds small.vs .pill { font-size: 9px; padding: 1px 4px; }
 .reach { font-size: 12px; font-weight: 600; color: var(--muted, #6b7280); margin-left: 3px; }
 .sgrp .srow.prj { margin: 3px 0; }
 .sgrp .projnum { font-size: 17px; font-weight: 800; }
+/* Fit three boxes on a phone (15 Dec 2026) */
+.pstats { gap: 4px; }
+.pstat { padding: 6px 4px; min-width: 0; overflow: hidden; }
+.pstat .sgrp .maxmiss, .pstat .sgrp .avgover { font-size: 12px; }
+.pstat .sgrp .safenum { font-size: 12px; margin-left: 2px; padding: 0 3px; }
+.pstat .sgrp .projnum { font-size: 15px; }
+.pstat .reach { font-size: 10px; margin-left: 2px; }

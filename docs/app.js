@@ -480,7 +480,8 @@ const PSORT_KEY = 'playerSort';
 // that stat and highest going under % for that stat"): replaces Minutes, PTS/REB/AST %, proj, Offence, Defence, Net.
 // Highest share of his games over (or under) Claude's projection first; players without a record last; ties by minutes.
 // Third row (15 Dec 2026, Nate: "highest projection for each stat"): PTS / REB / AST proj, highest projection first.
-const PSORT_VALUES = ['pts-over', 'reb-over', 'ast-over', 'pts-under', 'reb-under', 'ast-under', 'pts-proj', 'reb-proj', 'ast-proj'];
+// Over % / under % buttons removed (15 Dec 2026, Nate): projection order only.
+const PSORT_VALUES = ['pts-proj', 'reb-proj', 'ast-proj'];
 function sortPlayers(g, list, how, side) {
   const m = /^(pts|reb|ast)-(over|under)$/.exec(how);
   if (m) {
@@ -542,8 +543,8 @@ function safeHtml(pid, stat, mu, actual, reach) {
   const proj = `<span class="srow prj"><b class="projnum">${n0}</b>${rp0 === null ? '' : ` <span class="reach" title="Share of his games this season reaching ${n0}">(${rp0}%)</span>`}</span>`;
   if (!x) return `<span class="sgrp">${proj}<span class="rng">no record</span></span>`;
   const rp = (n) => { const v = reach ? reach(n) : null; return v === null ? '' : ` <span class="reach" title="Share of his games this season reaching ${n}">(${v}%)</span>`; };
-  const tick0 = (n) => (actual === undefined || actual === null ? '' : actual >= n ? ' <b class="ok">✓</b>' : ' <b class="no">✗</b>');
-  const tick = (n) => `${rp(n)}${tick0(n)}`;
+  // ✓/✗ removed from the boxes (15 Dec 2026, Nate: "take away the ✅ and ❌ and make it fit in the screen").
+  const tick = (n) => rp(n);
   const minus = `<span class="srow"><span class="maxmiss" title="How far he finishes under Claude's projection on average when he goes under">−${x.miss}</span><span class="safenum" title="Safe number">${x.safe}</span>${tick(x.safe)}</span>`;
   const plus = x.over === null ? '' : `<span class="srow"><span class="avgover" title="How far he finishes over Claude's projection on average when he goes over">+${x.over}</span><span class="safenum" title="Projection plus his average over">${x.high}</span>${tick(x.high)}</span>`;
   return `<span class="sgrp">${minus}${proj}${plus}</span>`;
@@ -604,7 +605,7 @@ function mixedPlayers(g, away, home, how) {
 const inGroup = () => () => true;
 function playersView(g, away, home) {
   const c = g.claude;
-  const how = readStored(PSORT_KEY, PSORT_VALUES, 'pts-over');
+  const how = readStored(PSORT_KEY, PSORT_VALUES, 'pts-proj');
   const group = readStored(GROUP_KEY, ['starters', 'odds', 'quarters'], 'starters');
   // Both teams in one list (15 Dec 2026, Nate: "I don't want the teams separated… sort the highest percentage of
   // overs and unders and all players in the game"): every player in the game in the chosen order, team tag on each card.
@@ -618,9 +619,9 @@ function playersView(g, away, home) {
   return `
     <div class="switch three" role="group" aria-label="Players shown"><button data-group="starters" aria-pressed="${group === 'starters'}">Players</button><button data-group="odds" aria-pressed="${group === 'odds'}">Odds</button><button data-group="quarters" aria-pressed="${group === 'quarters'}">Quarters</button></div>
     ${group === 'quarters' ? quartersView(g, away, home) : ''}
-    ${group !== 'starters' ? '' : `<div class="switch three psort" role="group" aria-label="Order">${['over', 'under', 'proj'].map((w) => ['pts', 'reb', 'ast'].map((st) => `<button data-plsort="${st}-${w}" aria-pressed="${how === `${st}-${w}`}">${SHORT[st]} ${w === 'proj' ? 'proj' : `${w} %`}</button>`).join('')).join('')}</div>`}
+    ${group !== 'starters' ? '' : `<div class="switch three psort" role="group" aria-label="Order">${['proj'].map((w) => ['pts', 'reb', 'ast'].map((st) => `<button data-plsort="${st}-${w}" aria-pressed="${how === `${st}-${w}`}">${SHORT[st]} ${w === 'proj' ? 'proj' : `${w} %`}</button>`).join('')).join('')}</div>`}
     ${group === 'odds' ? oddsTables(g, away, home) : group === 'quarters' ? '' : both}
-    ${group !== 'starters' ? '' : `<p class="legend notes"><span>Big number = projected minutes</span><span>Red = how far he finishes under Claude\'s projection on average when he goes under; gold = the safe number (projection minus red)</span><span>Green = how far he finishes over Claude\'s projection on average when he goes over; the second gold number = projection plus green</span><span>Middle number = Claude\'s projection; (N%) = share of his games this season he reached that number</span><span>Over % / under % buttons = share of his games this season he finished over / under Claude\'s projection, highest first (proj = highest projection first)</span><span>Off / Def = his offence and defence scores (points per 100 possessions v his team\'s usual with him on court); plus is good for both</span></p>`}
+    ${group !== 'starters' ? '' : `<p class="legend notes"><span>Big number = projected minutes</span><span>Red = how far he finishes under Claude\'s projection on average when he goes under; gold = the safe number (projection minus red)</span><span>Green = how far he finishes over Claude\'s projection on average when he goes over; the second gold number = projection plus green</span><span>Middle number = Claude\'s projection; (N%) = share of his games this season he reached that number</span><span>The buttons sort by highest projection</span><span>Off / Def = his offence and defence scores (points per 100 possessions v his team\'s usual with him on court); plus is good for both</span></p>`}
     ${g.lineup?.confirmed && Object.keys(g.props ?? {}).length ? '<p class="working">Points, rebounds and assists mix Claude\'s formula with Sportsbet\'s figure for each player (the point its ladder makes 50/50, where it has one): 75% Sportsbet for points and assists, 60% for rebounds. Tested on 320 games this season: misses about 4% smaller for points and 2–3% for rebounds and assists.</p>' : ''}
     <a class="upcoming-link" href="#/accuracy"><span>How accurate is it?</span><span class="gp">›</span></a>`;
 }
@@ -981,7 +982,7 @@ function ladderMatchup(g, away, home) {
 const byMinutes = (side) => overPlayers(side).sort((x, y) => y.min - x.min || y.pts - x.pts);
 // Swiping stays within the group the Players view shows (starters or bench), unless he isn't in it.
 const gamePlayers = (g, pid) => {
-  return mixedPlayers(g, teamById(g.awayId), teamById(g.homeId), readStored(PSORT_KEY, PSORT_VALUES, 'pts-over')).map((x) => x.p);
+  return mixedPlayers(g, teamById(g.awayId), teamById(g.homeId), readStored(PSORT_KEY, PSORT_VALUES, 'pts-proj')).map((x) => x.p);
 };
 function neighbourPlayer(g, pid, step) {
   const list = gamePlayers(g, pid);
