@@ -237,7 +237,8 @@ export function writeTeamLogs(dir, games, data, season) {
         const l = lineToStats(p.stats);
         const pl = (L.players[p.id] ??= { name: p.name, log: [], proj: [] });
         pl.name = p.name;
-        pl.log.push([gi, p.starter ? 1 : 0, Number.parseInt(p.stats.minutes, 10) || 0, l.pts, l.reb, l.ast, l.tpm]);
+        // [7] = his Q1–Q4 [pts, reb, ast] from the play-by-play (Quarters view, 15 Dec 2026), 0 if not saved
+        pl.log.push([gi, p.starter ? 1 : 0, Number.parseInt(p.stats.minutes, 10) || 0, l.pts, l.reb, l.ast, l.tpm, p.quarters ? p.quarters.slice(0, 4) : 0]);
       }
     }
   }

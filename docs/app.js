@@ -588,7 +588,7 @@ const inGroup = () => () => true;
 function playersView(g, away, home) {
   const c = g.claude;
   const how = readStored(PSORT_KEY, PSORT_VALUES, 'pts-over');
-  const group = readStored(GROUP_KEY, ['starters', 'odds'], 'starters');
+  const group = readStored(GROUP_KEY, ['starters', 'odds', 'quarters'], 'starters');
   // Both teams in one list (15 Dec 2026, Nate: "I don't want the teams separated… sort the highest percentage of
   // overs and unders and all players in the game"): every player in the game in the chosen order, team tag on each card.
   const cards = mixedPlayers(g, away, home, how).map(({ p, t, side }) => {
@@ -599,14 +599,46 @@ function playersView(g, away, home) {
   }).join('');
   const both = `<section class="team-card"><h3 class="team-head"><span>${esc(away.code)} @ ${esc(home.code)}</span><small>${esc(away.code)} ${Math.floor(c.away.score)} · ${esc(home.code)} ${Math.floor(c.home.score)}</small></h3>${cards || '<p class="none">No players projected 15+ minutes</p>'}</section>`;
   return `
-    <div class="switch" role="group" aria-label="Players shown"><button data-group="starters" aria-pressed="${group === 'starters'}">Players</button><button data-group="odds" aria-pressed="${group === 'odds'}">Odds</button></div>
-    ${group === 'odds' ? '' : `<div class="switch three psort" role="group" aria-label="Order">${['over', 'under', 'proj'].map((w) => ['pts', 'reb', 'ast'].map((st) => `<button data-plsort="${st}-${w}" aria-pressed="${how === `${st}-${w}`}">${SHORT[st]} ${w === 'proj' ? 'proj' : `${w} %`}</button>`).join('')).join('')}</div>`}
-    ${group === 'odds' ? oddsTables(g, away, home) : both}
-    ${group === 'odds' ? '' : `<p class="legend notes"><span>Big number = projected minutes</span><span>Red = how far he finishes under Claude\'s projection on average when he goes under; gold = the safe number (projection minus red)</span><span>Green = how far he finishes over Claude\'s projection on average when he goes over; the second gold number = projection plus green</span><span>% under / % over = share of his games this season he finished under / over Claude\'s projection; the buttons sort by them, highest first (proj = highest projection first)</span><span>Off / Def = his offence and defence scores (points per 100 possessions v his team\'s usual with him on court); plus is good for both</span></p>`}
+    <div class="switch three" role="group" aria-label="Players shown"><button data-group="starters" aria-pressed="${group === 'starters'}">Players</button><button data-group="odds" aria-pressed="${group === 'odds'}">Odds</button><button data-group="quarters" aria-pressed="${group === 'quarters'}">Quarters</button></div>
+    ${group === 'quarters' ? quartersView(g, away, home) : ''}
+    ${group !== 'starters' ? '' : `<div class="switch three psort" role="group" aria-label="Order">${['over', 'under', 'proj'].map((w) => ['pts', 'reb', 'ast'].map((st) => `<button data-plsort="${st}-${w}" aria-pressed="${how === `${st}-${w}`}">${SHORT[st]} ${w === 'proj' ? 'proj' : `${w} %`}</button>`).join('')).join('')}</div>`}
+    ${group === 'odds' ? oddsTables(g, away, home) : group === 'quarters' ? '' : both}
+    ${group !== 'starters' ? '' : `<p class="legend notes"><span>Big number = projected minutes</span><span>Red = how far he finishes under Claude\'s projection on average when he goes under; gold = the safe number (projection minus red)</span><span>Green = how far he finishes over Claude\'s projection on average when he goes over; the second gold number = projection plus green</span><span>% under / % over = share of his games this season he finished under / over Claude\'s projection; the buttons sort by them, highest first (proj = highest projection first)</span><span>Off / Def = his offence and defence scores (points per 100 possessions v his team\'s usual with him on court); plus is good for both</span></p>`}
     ${g.lineup?.confirmed && Object.keys(g.props ?? {}).length ? '<p class="working">Points, rebounds and assists mix Claude\'s formula with Sportsbet\'s figure for each player (the point its ladder makes 50/50, where it has one): 75% Sportsbet for points and assists, 60% for rebounds. Tested on 320 games this season: misses about 4% smaller for points and 2–3% for rebounds and assists.</p>' : ''}
     <a class="upcoming-link" href="#/accuracy"><span>How accurate is it?</span><span class="gp">›</span></a>`;
 }
 
+
+// Quarters (15 Dec 2026, Nate: "for every player go back until the start of the season and write in how many points,
+// rebounds, and assists they get in every quarter. Lowest amount in red and highest amount in green avg in gold"):
+// every player in the game (projected 15+ min, by projected minutes), each quarter's lowest, average and highest
+// for PTS/REB/AST from his games for this team before this tip-off (play-by-play quarter lines). Average =
+// cut(100 × total, games), 2 decimals.
+function quarterLines(g, teamId, pid) {
+  const L = logFiles.get(teamId);
+  const gs = teamGames(teamId, g.start);
+  if (!L || !gs) return [];
+  const ok = new Set(gs.map((x) => x.i));
+  return (L.players[pid]?.log ?? []).filter((r) => ok.has(r[0]) && r[7]).map((r) => r[7]);
+}
+function quartersView(g, away, home) {
+  const all = [[away, g.claude.away], [home, g.claude.home]].flatMap(([t, side]) => byMinutes(side).map((p) => ({ p, t })))
+    .sort((a, b) => b.p.min - a.p.min || b.p.pts - a.p.pts);
+  const hund = (h) => `${Math.floor(h / 100)}.${String(h % 100).padStart(2, '0')}`;
+  const cards = all.map(({ p, t }) => {
+    const qs = quarterLines(g, t.id, p.id);
+    const head = `<span class="ptop"><span class="pname">${pill(t)} ${esc(p.name)}<span class="prole">${roleTag(p)}</span></span><span class="pmin"><b>${qs.length}</b> games</span></span>`;
+    if (!qs.length) return `<a class="pcard" href="#/game/${g.id}/player/${p.id}">${head}<p class="pgot">No quarter records for this team yet</p></a>`;
+    const rows = [0, 1, 2, 3].map((q) => `<tr><th>Q${q + 1}</th>${[0, 1, 2].map((k) => {
+      const v = qs.map((x) => x[q][k]);
+      const tot = v.reduce((a, b) => a + b, 0);
+      return `<td><span class="qlo">${Math.min(...v)}</span> <span class="qav">${hund(cut(100 * tot, v.length))}</span> <span class="qhi">${Math.max(...v)}</span></td>`;
+    }).join('')}</tr>`).join('');
+    return `<a class="pcard" href="#/game/${g.id}/player/${p.id}">${head}<table class="qtab"><thead><tr><th></th><th>PTS</th><th>REB</th><th>AST</th></tr></thead><tbody>${rows}</tbody></table></a>`;
+  }).join('');
+  return `<section class="team-card"><h3 class="team-head"><span>${esc(away.code)} @ ${esc(home.code)}</span><small>By quarter</small></h3>${cards || '<p class="none">No players projected 15+ minutes</p>'}</section>
+    <p class="legend notes"><span><b class="qlo">Red</b> = his lowest in that quarter this season</span><span><b class="qav">Gold</b> = his average in that quarter (2 decimals, cut)</span><span><b class="qhi">Green</b> = his highest in that quarter</span><span>From his games for this team before this game's tip-off (overtime left out). Big number = games counted.</span></p>`;
+}
 
 // Odds page (11 Dec 2026, Nate: "Instead of the bench button I would like an odds button… Table 1: sorts by highest
 // odds in points, rebounds, and assists for both teams. Table 2: … sorts by the highest odds (teams are mixed
@@ -912,15 +944,14 @@ function ladderMatchup(g, away, home) {
   if (!lineupReady(g)) {
     return `${teamAveragesBox(away, home)}${teamStatsCard(g, away, home)}<p class="message">Projections for this game appear once RotoWire has both lineups (confirmed or expected). Every game's lineups are read at ${checkFrom(g)} (an hour before the day's first game); a game with no lineup on RotoWire then is tried again every 5 minutes. Close and reopen the app after that time to see them.</p>`;
   }
-  const view = readStored(GAME_VIEW_KEY, ['players', 'props', 'gaps', 'mins', 'top6'], 'players');
   const lineupNote = g.lineup?.confirmed ? `<p class="out-line">${lineupText(g, away, home)}</p>` : '';
   const startedNote = !g.started ? '' : g.final
     ? `<p class="out-line"><b>Final: ${esc(away.code)} ${g.final.score[g.awayId]} – ${esc(home.code)} ${g.final.score[g.homeId]}.</b> Figures are from Claude's projection before tip-off: ✓ = he went over it, ✗ = he didn't.</p>`
     : '<p class="out-line"><b>This game has started.</b> Figures are from Claude\'s projection before tip-off; each is ticked or crossed once the result is in (after the next update).</p>';
-  const viewSwitch = `<div class="switch four" role="group" aria-label="View"><button data-gview="players" aria-pressed="${view === 'players'}">Players</button><button data-gview="props" aria-pressed="${view === 'props'}">Best props</button><button data-gview="gaps" aria-pressed="${view === 'gaps'}">Biggest +</button><button data-gview="mins" aria-pressed="${view === 'mins'}">Minutes</button><button data-gview="top6" aria-pressed="${view === 'top6'}">Top in 6 min</button></div>`;
   // The players table comes first (15 Dec 2026, Nate: "make this table the first thing I see on the page"); the notes
   // and team cards follow it.
-  return `${viewSwitch}${view === 'props' ? propsView(g, away, home) : view === 'gaps' ? gapsView(g, away, home) : view === 'mins' ? minutesView(g, away, home) : view === 'top6' ? top6View(g, away, home) : playersView(g, away, home)}
+  // Best props, Biggest +, Minutes and Top in 6 min buttons removed (15 Dec 2026, Nate): the Players view only.
+  return `${playersView(g, away, home)}
     ${startedNote}${lineupNote}${teamAveragesBox(away, home)}${teamStatsCard(g, away, home)}${scoreCard(g, away, home)}${changesCard(g, away, home)}`;
 }
 
