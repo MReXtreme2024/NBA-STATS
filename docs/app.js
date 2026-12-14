@@ -1404,13 +1404,14 @@ function restoreShort(q) { const box = app.querySelector('#short-q'); if (box &&
 // Moving between games replaces the page in history, so Back still returns to the games list.
 const openGame = (g) => { if (g) location.replace(`#/game/${g.id}`); };
 let touch = null;
-app.addEventListener('touchstart', (e) => {
+document.addEventListener('touchstart', (e) => {
   const t = e.touches[0];
+  // Listens on the whole screen, so a short page (e.g. an empty Daily table) can be swiped below its content (15 Dec 2026).
   // ignore two-finger gestures, tables that scroll sideways, and the screen edge (the phone's own back swipe)
   touch = e.touches.length === 1 && !e.target.closest('.table-wrap') && t.clientX > 24 && t.clientX < innerWidth - 24
     ? { x: t.clientX, y: t.clientY } : null;
 }, { passive: true });
-app.addEventListener('touchend', (e) => {
+document.addEventListener('touchend', (e) => {
   const m = /^#\/game\/([^/]+)$/.exec(location.hash);
   const pm = /^#\/game\/([^/]+)\/player\/([^/]+)$/.exec(location.hash);
   const dm = /^#\/day\/([^/]+)$/.exec(location.hash);
