@@ -658,7 +658,13 @@ function quarterLines(g, teamId, pid) {
   const ok = new Set(gs.map((x) => x.i));
   return (L.players[pid]?.log ?? []).filter((r) => ok.has(r[0]) && r[7]).map((r) => r[7]);
 }
+// Order buttons (15 Dec 2026, Nate: "Add sort buttons for highest total in each stat"): Minutes (default) or the
+// highest gold Total for PTS / REB / AST, within each team; players with no quarter records last.
+const QSORT_KEY = 'quarterTotalSort';
+const QSORT_VALUES = ['min', 'pts', 'reb', 'ast'];
+const quarterTotal = (qs, k) => [0, 1, 2, 3].reduce((a, q) => a + cut(100 * qs.reduce((b, x) => b + x[q][k], 0), qs.length), 0);
 function quartersView(g, away, home) {
+  const qsort = readStored(QSORT_KEY, QSORT_VALUES, 'min');
   const hund = (h) => `${Math.floor(h / 100)}.${String(h % 100).padStart(2, '0')}`;
   const card = ({ p, t }) => {
     const qs = quarterLines(g, t.id, p.id);
@@ -673,18 +679,25 @@ function quartersView(g, away, home) {
     // gold averages added up; red / green = his lowest / highest Q1–Q4 game total.
     const total = `<tr class="qtot"><th>Total</th>${[0, 1, 2].map((k) => {
       const games = qs.map((x) => [0, 1, 2, 3].reduce((a, q) => a + x[q][k], 0));
-      const avgSum = [0, 1, 2, 3].reduce((a, q) => a + cut(100 * qs.reduce((b, x) => b + x[q][k], 0), qs.length), 0);
+      const avgSum = quarterTotal(qs, k);
       return `<td><span class="qlo">${Math.min(...games)}</span> <span class="qav">${hund(avgSum)}</span> <span class="qhi">${Math.max(...games)}</span></td>`;
     }).join('')}</tr>`;
     return `<a class="pcard" href="#/game/${g.id}/player/${p.id}">${head}<table class="qtab"><thead><tr><th></th><th>PTS</th><th>REB</th><th>AST</th></tr></thead><tbody>${rows}${total}</tbody></table></a>`;
   };
   // Separated by team (15 Dec 2026, Nate): away team first, then home, each by projected minutes.
   const teamCard = (t, side) => {
-    const cards = byMinutes(side).map((p) => card({ p, t })).join('');
+    let ps = byMinutes(side);
+    if (qsort !== 'min') {
+      const k = ['pts', 'reb', 'ast'].indexOf(qsort);
+      const val = (p) => { const qs = quarterLines(g, t.id, p.id); return qs.length ? quarterTotal(qs, k) : -1; };
+      ps = ps.map((p) => ({ p, v: val(p) })).sort((a, b) => b.v - a.v || b.p.min - a.p.min).map((x) => x.p);
+    }
+    const cards = ps.map((p) => card({ p, t })).join('');
     return `<section class="team-card"><h3 class="team-head"><span>${pill(t)} ${esc(t.name ?? t.code)}</span><small>By quarter</small></h3>${cards || '<p class="none">No players projected 15+ minutes</p>'}</section>`;
   };
-  return `${teamCard(away, g.claude.away)}${teamCard(home, g.claude.home)}
-    <p class="legend notes"><span><b class="qlo">Red</b> = his lowest in that quarter this season</span><span><b class="qav">Gold</b> = his average in that quarter (2 decimals, cut)</span><span><b class="qhi">Green</b> = his highest in that quarter</span><span>Total = Q1 to Q4: gold is the four averages added up, red / green his lowest / highest whole game (overtime left out)</span><span>From his games for this team before this game's tip-off (overtime left out). Big number = games counted.</span></p>`;
+  const btns = `<div class="switch four psort" role="group" aria-label="Order">${QSORT_VALUES.map((v) => `<button data-qtsort="${v}" aria-pressed="${qsort === v}">${v === 'min' ? 'Minutes' : `${SHORT[v]} total`}</button>`).join('')}</div>`;
+  return `${btns}${teamCard(away, g.claude.away)}${teamCard(home, g.claude.home)}
+    <p class="legend notes"><span><b class="qlo">Red</b> = his lowest in that quarter this season</span><span><b class="qav">Gold</b> = his average in that quarter (2 decimals, cut)</span><span><b class="qhi">Green</b> = his highest in that quarter</span><span>Total = Q1 to Q4: gold is the four averages added up, red / green his lowest / highest whole game (overtime left out)</span><span>Minutes = by projected minutes; PTS / REB / AST total = highest gold Total first</span><span>From his games for this team before this game's tip-off (overtime left out). Big number = games counted.</span></p>`;
 }
 
 // Odds page (11 Dec 2026, Nate: "Instead of the bench button I would like an odds button… Table 1: sorts by highest
@@ -1458,6 +1471,8 @@ app.addEventListener('click', (e) => {
   const oddsBtn = e.target.closest('[data-osort]');
   if (oddsBtn) { store(ODDS_SORT_KEY, oddsBtn.dataset.osort); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (groupBtn) { store(GROUP_KEY, groupBtn.dataset.group); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  const qtBtn = e.target.closest('[data-qtsort]');
+  if (qtBtn) { store(QSORT_KEY, qtBtn.dataset.qtsort); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const psortBtn = e.target.closest('[data-plsort]');
   if (psortBtn) { store(PSORT_KEY, psortBtn.dataset.plsort); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const sstatBtn = e.target.closest('[data-sstat]');
