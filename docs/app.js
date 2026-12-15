@@ -628,7 +628,9 @@ function playersView(g, away, home) {
   const group = readStored(GROUP_KEY, ['starters', 'odds', 'quarters'], 'starters');
   // Both teams in one list (15 Dec 2026, Nate: "I don't want the teams separated… sort the highest percentage of
   // overs and unders and all players in the game"): every player in the game in the chosen order, team tag on each card.
-  const cards = mixedPlayers(g, away, home, how).map(({ p, t, side }) => {
+  // Bench players hidden (15 Dec 2026, Nate: "make the bench players disappear. Make sure to give them projections but
+  // I don't want to see them"): only starters are listed; bench players are still projected (team totals, Odds).
+  const cards = mixedPlayers(g, away, home, how).filter(({ p }) => p.starter).map(({ p, t, side }) => {
     const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small>${safeHtml(p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], (n) => reachPct(g, t.id, p.id, s, n))}</span>`;
     const actual = g.final ? g.final.actual[p.id] : undefined;
     const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast</p>` : '<p class="pgot">Didn\'t play</p>';
@@ -1027,7 +1029,9 @@ function ladderMatchup(g, away, home) {
 const byMinutes = (side) => overPlayers(side).sort((x, y) => y.min - x.min || y.pts - x.pts);
 // Swiping stays within the group the Players view shows (starters or bench), unless he isn't in it.
 const gamePlayers = (g, pid) => {
-  return mixedPlayers(g, teamById(g.awayId), teamById(g.homeId), readStored(PSORT_KEY, PSORT_VALUES, 'pts-proj')).map((x) => x.p);
+  const all = mixedPlayers(g, teamById(g.awayId), teamById(g.homeId), readStored(PSORT_KEY, PSORT_VALUES, 'pts-proj')).map((x) => x.p);
+  const starters = all.filter((p) => p.starter); // the Players view lists starters only (15 Dec 2026)
+  return starters.some((p) => p.id === pid) ? starters : all;
 };
 function neighbourPlayer(g, pid, step) {
   const list = gamePlayers(g, pid);
