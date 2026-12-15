@@ -70,7 +70,7 @@ export function isoIn(date, timeZone) {
 
 // games: trimmed game objects; teams: ESPN's 30-team list; now: the check time.
 // upcoming: { usDate, games } not yet played; rosters: { teamId: [playerId] } current rosters.
-export function buildAppData(games, teams, config, now, { upcoming = null, rosters = {}, earlier = null } = {}) {
+export function buildAppData(games, teams, config, now, { upcoming = null, rosters = {}, earlier = null, extraFinals = [] } = {}) {
   const byId = new Map(
     teams.map((t) => {
       const code = nbaCode(t.code);
@@ -143,7 +143,9 @@ export function buildAppData(games, teams, config, now, { upcoming = null, roste
   // points, rebounds, assists and 3PM once the game is finished (so the over rates can be checked). Each one's
   // full details go to docs/data/games/<id>.json, opened by the app only when that game is viewed, so
   // app-data.json carries just a line per game for the list and stays small.
-  const finished = new Map(games.map((g) => [g.id, g]));
+  // extraFinals: box scores of games that don't count in the season figures (the NBA Cup final), kept only so
+  // their game page shows the result (15 Dec 2026, Nate: "fix the nba cup finals Boston vs San Antonio").
+  const finished = new Map([...extraFinals, ...games].map((g) => [g.id, g]));
   const earlierGames = (earlier ?? upcoming?.earlier ?? [])
     .filter((g) => g.start >= (config.earlierFrom ?? '') && byId.has(g.homeId) && byId.has(g.awayId))
     .sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id))
@@ -350,6 +352,7 @@ export function build(now = new Date()) {
     : null;
   const data = buildAppData(games, teams, config, now, {
     upcoming: readOptional('upcoming.json'), rosters: readOptional('rosters.json'), earlier,
+    extraFinals: loadGames(path.join(ROOT, 'data', 'extra-finals', config.season)),
   });
   // Players' on-court ratings for the Player page (the same ones Claude's formula uses).
   const pr = playerRatings(games);

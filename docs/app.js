@@ -682,7 +682,11 @@ function quartersView(g, away, home) {
       const avgSum = quarterTotal(qs, k);
       return `<td><span class="qlo">${Math.min(...games)}</span> <span class="qav">${hund(avgSum)}</span> <span class="qhi">${Math.max(...games)}</span></td>`;
     }).join('')}</tr>`;
-    return `<a class="pcard" href="#/game/${g.id}/player/${p.id}">${head}<table class="qtab"><thead><tr><th></th><th>PTS</th><th>REB</th><th>AST</th></tr></thead><tbody>${rows}${total}</tbody></table></a>`;
+    // Got row (15 Dec 2026, Nate: "add what they actually got under the total avg"): finished games only, his
+    // points, rebounds and assists in the game (box score, overtime included).
+    const act = g.final ? g.final.actual[p.id] : undefined;
+    const gotRow = !g.final ? '' : `<tr class="qgot"><th>Got</th>${act ? [0, 1, 2].map((k) => `<td><b>${act[k]}</b></td>`).join('') : '<td colspan="3">Didn\'t play</td>'}</tr>`;
+    return `<a class="pcard" href="#/game/${g.id}/player/${p.id}">${head}<table class="qtab"><thead><tr><th></th><th>PTS</th><th>REB</th><th>AST</th></tr></thead><tbody>${rows}${total}${gotRow}</tbody></table></a>`;
   };
   // Separated by team (15 Dec 2026, Nate): away team first, then home, each by projected minutes.
   const teamCard = (t, side) => {
@@ -697,7 +701,7 @@ function quartersView(g, away, home) {
   };
   const btns = `<div class="switch four psort" role="group" aria-label="Order">${QSORT_VALUES.map((v) => `<button data-qtsort="${v}" aria-pressed="${qsort === v}">${v === 'min' ? 'Minutes' : `${SHORT[v]} total`}</button>`).join('')}</div>`;
   return `${btns}${teamCard(away, g.claude.away)}${teamCard(home, g.claude.home)}
-    <p class="legend notes"><span><b class="qlo">Red</b> = his lowest in that quarter this season</span><span><b class="qav">Gold</b> = his average in that quarter (2 decimals, cut)</span><span><b class="qhi">Green</b> = his highest in that quarter</span><span>Total = Q1 to Q4: gold is the four averages added up, red / green his lowest / highest whole game (overtime left out)</span><span>Minutes = by projected minutes; PTS / REB / AST total = highest gold Total first</span><span>From his games for this team before this game's tip-off (overtime left out). Big number = games counted.</span></p>`;
+    <p class="legend notes"><span><b class="qlo">Red</b> = his lowest in that quarter this season</span><span><b class="qav">Gold</b> = his average in that quarter (2 decimals, cut)</span><span><b class="qhi">Green</b> = his highest in that quarter</span><span>Total = Q1 to Q4: gold is the four averages added up, red / green his lowest / highest whole game (overtime left out)</span><span>Got = what he actually had in this game (finished games, overtime included)</span><span>Minutes = by projected minutes; PTS / REB / AST total = highest gold Total first</span><span>From his games for this team before this game's tip-off (overtime left out). Big number = games counted.</span></p>`;
 }
 
 // Odds page (11 Dec 2026, Nate: "Instead of the bench button I would like an odds button… Table 1: sorts by highest
