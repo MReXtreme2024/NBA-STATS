@@ -540,6 +540,22 @@ function reachPct(g, teamId, pid, stat, n) {
   const rows = (L.players[pid]?.log ?? []).filter((r) => ok.has(r[0]));
   return rows.length ? cut(100 * rows.filter((r) => r[k] >= n).length, rows.length) : null;
 }
+// Minutes formula (17 Dec 2026, Nate: "100 / 30 (your projected minutes) x Avg minutes"): 100 ÷ projected minutes
+// (whole number, as shown) × his average minutes for this team before tip-off (team log), as hundredths of a %
+// in whole numbers: cut(10000 × total minutes, projected × games). Also returns the average (hundredths).
+function minutesPct(g, teamId, p) {
+  const gs = g && teamGames(teamId, g.start);
+  const L = logFiles.get(teamId);
+  const m = Math.floor(p.min);
+  if (!gs || !L || m < 1) return null;
+  const ok = new Set(gs.map((x) => x.i));
+  const rows = (L.players[p.id]?.log ?? []).filter((r) => ok.has(r[0]));
+  if (!rows.length) return null;
+  const total = rows.reduce((a, r) => a + r[2], 0);
+  return { avg: cut(100 * total, rows.length), pct: cut(10000 * total, m * rows.length) };
+}
+const hund2 = (h) => `${Math.floor(h / 100)}.${String(h % 100).padStart(2, '0')}`;
+const minutesPctHtml = (x) => !x ? '' : `<span class="minpct" title="100 ÷ projected minutes × his average minutes">Avg ${hund2(x.avg)} · ${hund2(x.pct)}%</span>`;
 // Projection in the middle row (15 Dec 2026, Nate: "move your projection next to the middle and have a bracket with
 // what percentage this player has scored your projection or higher… get rid of the red and green under/over
 // percentage"): −miss safe, then the projection (reach %), then +over high.
@@ -634,7 +650,7 @@ function playersView(g, away, home) {
     const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small>${safeHtml(p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], (n) => reachPct(g, t.id, p.id, s, n))}</span>`;
     const actual = g.final ? g.final.actual[p.id] : undefined;
     const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast</p>` : '<p class="pgot">Didn\'t play</p>';
-    return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${pill(t)} ${esc(p.name)}<span class="prole">${roleTag(p)}${tagOf(p)}${backTag(p)}</span>${ratingLine(ratingOf(g, side, p.id))}</span><span class="pmin"><b>${Math.floor(p.min)}</b> MIN</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${got}</a>`;
+    return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${pill(t)} ${esc(p.name)}<span class="prole">${roleTag(p)}${tagOf(p)}${backTag(p)}</span>${ratingLine(ratingOf(g, side, p.id))}</span><span class="pmin"><span><b>${Math.floor(p.min)}</b> MIN</span>${minutesPctHtml(minutesPct(g, t.id, p))}</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${got}</a>`;
   }).join('');
   const both = `<section class="team-card"><h3 class="team-head"><span>${esc(away.code)} @ ${esc(home.code)}</span><small>${esc(away.code)} ${Math.floor(c.away.score)} · ${esc(home.code)} ${Math.floor(c.home.score)}</small></h3>${cards || '<p class="none">No players projected 15+ minutes</p>'}</section>`;
   return `
