@@ -672,7 +672,7 @@ function playersView(g, away, home) {
 // every player in the game projected 15+ min (starters and bench) whose games for this team before tip-off with a
 // saved Sportsbet main line (Projection record's "Over SB line") went over it 90%+ or under it 90%+, for PTS / REB /
 // AST, with at least SB90_MIN games. Whole numbers: 10 × hits ≥ 9 × games.
-const SB90_MIN = 5;
+const SB90_MIN = 1;
 function sbRecord(g, teamId, pid, stat) {
   const L = logFiles.get(teamId);
   const gs = teamGames(teamId, g.start);
@@ -700,7 +700,7 @@ function sb90View(g, away, home) {
     return `<tr><td><a href="#/game/${g.id}/player/${p.id}">${pill(t)} ${esc(p.name)}</a><br><small>${SHORT[st]}</small> <span class="sbdir ${dir}">${dir.toUpperCase()}</span>${p.starter ? '' : ' <small>Bench</small>'}</td><td>${hits}/${n}<br><small>${cut(100 * hits, n)}%</small></td><td>${line ? `${line.line}${line[dir] ? `<br><small>$${line[dir].toFixed(2)}</small>` : ''}` : '—'}</td>${g.final ? `<td>${got}</td>` : ''}</tr>`;
   }).join('');
   return `<section class="card"><h3 class="card-h">90%+ over or under Sportsbet's line</h3>${rows.length ? `<table class="fst sb90"><thead><tr><th>Player</th><th>Record</th><th>Tonight</th>${g.final ? '<th>Got</th>' : ''}</tr></thead><tbody>${body}</tbody></table>` : '<p class="card-line">No player in this game has gone over or under Sportsbet\'s line in 90%+ of his games yet.</p>'}
-    <p class="card-small">Players projected 15+ min tonight (starters and bench). Record = his games for this team before this one with a saved Sportsbet main line: how many he went over (OVER) or under (UNDER) it, at least ${SB90_MIN} games. Tonight = Sportsbet's line for this game and its over or under price. Sportsbet's main lines were only saved from late November, so most records are 5–7 games.</p></section>`;
+    <p class="card-small">Players projected 15+ min tonight (starters and bench). Record = his games for this team before this one with a saved Sportsbet main line: how many he went over (OVER) or under (UNDER) it. Tonight = Sportsbet's line for this game and its over or under price. Sportsbet's main lines were only saved from late November, so records are short (1 of 1 counts).</p></section>`;
 }
 
 // Quarters (15 Dec 2026, Nate: "for every player go back until the start of the season and write in how many points,
