@@ -673,6 +673,7 @@ function playersView(g, away, home) {
 // saved Sportsbet main line (Projection record's "Over SB line") went over it 90%+ or under it 90%+, for PTS / REB /
 // AST, with at least SB90_MIN games. Whole numbers: 10 × hits ≥ 9 × games.
 const SB90_MIN = 1;
+const SB90_SORT_KEY = 'sb90Sort';
 function sbRecord(g, teamId, pid, stat) {
   const L = logFiles.get(teamId);
   const gs = teamGames(teamId, g.start);
@@ -689,18 +690,27 @@ function sb90View(g, away, home) {
     if (!r || r.n < SB90_MIN) continue;
     for (const [dir, hits] of [['over', r.over], ['under', r.under]]) if (10 * hits >= 9 * r.n) rows.push({ p, t, st, dir, hits, n: r.n });
   }
+  const by = readStored(SB90_SORT_KEY, ['stat', 'record'], 'stat');
   const statRank = (st) => SHOWN_STATS.indexOf(st);
-  rows.sort((a, b) => statRank(a.st) - statRank(b.st) || b.hits * a.n - a.hits * b.n || b.n - a.n || b.p.min - a.p.min);
-  const body = rows.map(({ p, t, st, dir, hits, n }) => {
+  const byRecord = (a, b) => b.hits * a.n - a.hits * b.n || b.n - a.n;
+  rows.sort((a, b) => (by === 'record' ? byRecord(a, b) || statRank(a.st) - statRank(b.st) : statRank(a.st) - statRank(b.st) || byRecord(a, b)) || b.p.min - a.p.min);
+  const rowHtml = ({ p, t, st, dir, hits, n }) => {
     const line = propOf(g, p.id, st);
     const act = g.final ? g.final.actual[p.id] : undefined;
     const v = act?.[LADDER_STATS.indexOf(st)];
     let got = '';
     if (g.final) got = act === undefined || act === null ? '<small>Didn\'t play</small>' : `Got ${v}${line ? ` ${(dir === 'over' ? v > line.line : v < line.line) ? '✓' : '✗'}` : ''}`;
     return `<tr><td><a href="#/game/${g.id}/player/${p.id}">${pill(t)} ${esc(p.name)}</a><br><small>${SHORT[st]}</small> <span class="sbdir ${dir}">${dir.toUpperCase()}</span>${p.starter ? '' : ' <small>Bench</small>'}</td><td>${hits}/${n}<br><small>${cut(100 * hits, n)}%</small></td><td>${line ? `${line.line}${line[dir] ? `<br><small>$${line[dir].toFixed(2)}</small>` : ''}` : '—'}</td>${g.final ? `<td>${got}</td>` : ''}</tr>`;
-  }).join('');
-  return `<section class="card"><h3 class="card-h">90%+ over or under Sportsbet's line</h3>${rows.length ? `<table class="fst sb90"><thead><tr><th>Player</th><th>Record</th><th>Tonight</th>${g.final ? '<th>Got</th>' : ''}</tr></thead><tbody>${body}</tbody></table>` : '<p class="card-line">No player in this game has gone over or under Sportsbet\'s line in 90%+ of his games yet.</p>'}
-    <p class="card-small">Players projected 15+ min tonight (starters and bench). Record = his games for this team before this one with a saved Sportsbet main line: how many he went over (OVER) or under (UNDER) it. Tonight = Sportsbet's line for this game and its over or under price. Sportsbet's main lines were only saved from late November, so records are short (1 of 1 counts).</p></section>`;
+  };
+  // Two tables (17 Dec 2026, Nate: "Table 1 over, Table 2 under… sort by record"): tap Record to sort by best record
+  // (highest %, then most games); tap again for the PTS / REB / AST order.
+  const table = (dir, title) => {
+    const list = rows.filter((r) => r.dir === dir);
+    const head = `<tr><th>Player</th><th${by === 'record' ? ' aria-sort="descending"' : ''}><button data-sb90sort="${by === 'record' ? 'stat' : 'record'}">Record${by === 'record' ? ' ↓' : ''}</button></th><th>Tonight</th>${g.final ? '<th>Got</th>' : ''}</tr>`;
+    return `<section class="card"><h3 class="card-h">${title}</h3>${list.length ? `<table class="fst sb90"><thead>${head}</thead><tbody>${list.map(rowHtml).join('')}</tbody></table>` : `<p class="card-line">No player in this game has gone ${dir} Sportsbet's line in 90%+ of his games yet.</p>`}</section>`;
+  };
+  return `${table('over', 'Table 1: 90%+ over Sportsbet\'s line')}${table('under', 'Table 2: 90%+ under Sportsbet\'s line')}
+    <p class="card-small">Players projected 15+ min tonight (starters and bench). Record = his games for this team before this one with a saved Sportsbet main line: how many he went over (Table 1) or under (Table 2) it; tap Record to sort by the best record (highest %, then most games), tap again for points, rebounds, assists order. Tonight = Sportsbet's line for this game and its over or under price. Sportsbet's main lines were only saved from late November, so records are short (1 of 1 counts).</p>`;
 }
 
 // Quarters (15 Dec 2026, Nate: "for every player go back until the start of the season and write in how many points,
@@ -1534,6 +1544,8 @@ app.addEventListener('click', (e) => {
   const oddsBtn = e.target.closest('[data-osort]');
   if (oddsBtn) { store(ODDS_SORT_KEY, oddsBtn.dataset.osort); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (groupBtn) { store(GROUP_KEY, groupBtn.dataset.group); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  const sb90Btn = e.target.closest('[data-sb90sort]');
+  if (sb90Btn) { store(SB90_SORT_KEY, sb90Btn.dataset.sb90sort); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const qtBtn = e.target.closest('[data-qtsort]');
   if (qtBtn) { store(QSORT_KEY, qtBtn.dataset.qtsort); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const psortBtn = e.target.closest('[data-plsort]');
