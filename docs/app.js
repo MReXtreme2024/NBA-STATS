@@ -552,10 +552,13 @@ function minutesPct(g, teamId, p) {
   const rows = (L.players[p.id]?.log ?? []).filter((r) => ok.has(r[0]));
   if (!rows.length) return null;
   const total = rows.reduce((a, r) => a + r[2], 0);
-  return { avg: cut(100 * total, rows.length), pct: cut(10000 * total, m * rows.length) };
+  // Whole numbers (17 Dec 2026, Nate: "Avg 33 (not 33.36) 89%"): average cut to a whole number, then
+  // 100 × that ÷ projected minutes, cut to a whole %.
+  const avg = cut(total, rows.length);
+  return { avg, pct: cut(100 * avg, m) };
 }
 const hund2 = (h) => `${Math.floor(h / 100)}.${String(h % 100).padStart(2, '0')}`;
-const minutesPctHtml = (x) => !x ? '' : `<span class="minpct" title="100 ÷ projected minutes × his average minutes">Avg ${hund2(x.avg)} · ${hund2(x.pct)}%</span>`;
+const minutesPctHtml = (x) => !x ? '' : `<span class="minpct" title="100 ÷ projected minutes × his average minutes">Avg ${x.avg} · ${x.pct}%</span>`;
 // Projection in the middle row (15 Dec 2026, Nate: "move your projection next to the middle and have a bracket with
 // what percentage this player has scored your projection or higher… get rid of the red and green under/over
 // percentage"): −miss safe, then the projection (reach %), then +over high.
