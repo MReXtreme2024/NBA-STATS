@@ -644,7 +644,7 @@ const inGroup = () => () => true;
 function playersView(g, away, home) {
   const c = g.claude;
   const how = readStored(PSORT_KEY, PSORT_VALUES, 'pts-proj');
-  const group = readStored(GROUP_KEY, ['starters', 'odds', 'quarters'], 'starters');
+  const group = readStored(GROUP_KEY, ['starters', 'odds', 'quarters', 'sb90'], 'starters');
   // Both teams in one list (15 Dec 2026, Nate: "I don't want the teams separated… sort the highest percentage of
   // overs and unders and all players in the game"): every player in the game in the chosen order, team tag on each card.
   // Bench players hidden (15 Dec 2026, Nate: "make the bench players disappear. Make sure to give them projections but
@@ -657,15 +657,51 @@ function playersView(g, away, home) {
   }).join('');
   const both = `<section class="team-card"><h3 class="team-head"><span>${esc(away.code)} @ ${esc(home.code)}</span><small>${esc(away.code)} ${Math.floor(c.away.score)} · ${esc(home.code)} ${Math.floor(c.home.score)}</small></h3>${cards || '<p class="none">No players projected 15+ minutes</p>'}</section>`;
   return `
-    <div class="switch three" role="group" aria-label="Players shown"><button data-group="starters" aria-pressed="${group === 'starters'}">Players</button><button data-group="odds" aria-pressed="${group === 'odds'}">Odds</button><button data-group="quarters" aria-pressed="${group === 'quarters'}">Quarters</button></div>
+    <div class="switch four" role="group" aria-label="Players shown"><button data-group="starters" aria-pressed="${group === 'starters'}">Players</button><button data-group="odds" aria-pressed="${group === 'odds'}">Odds</button><button data-group="quarters" aria-pressed="${group === 'quarters'}">Quarters</button><button data-group="sb90" aria-pressed="${group === 'sb90'}">SB 90%</button></div>
     ${group === 'quarters' ? quartersView(g, away, home) : ''}
+    ${group === 'sb90' ? sb90View(g, away, home) : ''}
     ${group !== 'starters' ? '' : `<div class="switch three psort" role="group" aria-label="Order">${['proj', ...REACH_SORTS].map((w) => ['pts', 'reb', 'ast'].map((st) => `<button data-plsort="${st}-${w}" aria-pressed="${how === `${st}-${w}`}">${SHORT[st]} ${({ proj: 'proj', safe: 'safe', high: 'high', prjp: 'proj %', safep: 'safe %', highp: 'high %' })[w]}</button>`).join('')).join('')}</div>`}
-    ${group === 'odds' ? oddsTables(g, away, home) : group === 'quarters' ? '' : both}
+    ${group === 'odds' ? oddsTables(g, away, home) : group === 'quarters' || group === 'sb90' ? '' : both}
     ${group !== 'starters' ? '' : `<p class="legend notes"><span>Big number = projected minutes</span><span>Red = how far he finishes under Claude\'s projection on average when he goes under; gold = the safe number (projection minus red)</span><span>Green = how far he finishes over Claude\'s projection on average when he goes over; the second gold number = projection plus green</span><span>Middle number = Claude\'s projection; (N%) = share of his games this season he reached that number</span><span>Proj = highest projection; safe = highest gold safe number (red row); high = highest gold high number (green row); proj % / safe % / high % = highest (N%) beside the projection, the safe number or the high number</span><span>Off / Def = his offence and defence scores (points per 100 possessions v his team\'s usual with him on court); plus is good for both</span></p>`}
     ${g.lineup?.confirmed && Object.keys(g.props ?? {}).length ? '<p class="working">Points, rebounds and assists mix Claude\'s formula with Sportsbet\'s figure for each player (the point its ladder makes 50/50, where it has one): 75% Sportsbet for points and assists, 60% for rebounds. Tested on 320 games this season: misses about 4% smaller for points and 2–3% for rebounds and assists.</p>' : ''}
     <a class="upcoming-link" href="#/accuracy"><span>How accurate is it?</span><span class="gp">›</span></a>`;
 }
 
+
+// SB 90% (17 Dec 2026, Nate: "any player that has gone over the SB line 90+ % or gone under the SB line 90+ %"):
+// every player in the game projected 15+ min (starters and bench) whose games for this team before tip-off with a
+// saved Sportsbet main line (Projection record's "Over SB line") went over it 90%+ or under it 90%+, for PTS / REB /
+// AST, with at least SB90_MIN games. Whole numbers: 10 × hits ≥ 9 × games.
+const SB90_MIN = 5;
+function sbRecord(g, teamId, pid, stat) {
+  const L = logFiles.get(teamId);
+  const gs = teamGames(teamId, g.start);
+  if (!L || !gs) return null;
+  const before = new Set(gs.map((x) => x.id));
+  const rows = (L.players[pid]?.proj ?? []).filter((r) => before.has(r[0]) && r[1] === stat && r[4] !== null);
+  return { n: rows.length, over: rows.filter((r) => r[3] > r[4]).length, under: rows.filter((r) => r[3] < r[4]).length };
+}
+function sb90View(g, away, home) {
+  const all = [[away, g.claude.away], [home, g.claude.home]].flatMap(([t, side]) => byMinutes(side).map((p) => ({ p, t })));
+  const rows = [];
+  for (const { p, t } of all) for (const st of SHOWN_STATS) {
+    const r = sbRecord(g, t.id, p.id, st);
+    if (!r || r.n < SB90_MIN) continue;
+    for (const [dir, hits] of [['over', r.over], ['under', r.under]]) if (10 * hits >= 9 * r.n) rows.push({ p, t, st, dir, hits, n: r.n });
+  }
+  const statRank = (st) => SHOWN_STATS.indexOf(st);
+  rows.sort((a, b) => statRank(a.st) - statRank(b.st) || b.hits * a.n - a.hits * b.n || b.n - a.n || b.p.min - a.p.min);
+  const body = rows.map(({ p, t, st, dir, hits, n }) => {
+    const line = propOf(g, p.id, st);
+    const act = g.final ? g.final.actual[p.id] : undefined;
+    const v = act?.[LADDER_STATS.indexOf(st)];
+    let got = '';
+    if (g.final) got = act === undefined || act === null ? '<small>Didn\'t play</small>' : `Got ${v}${line ? ` ${(dir === 'over' ? v > line.line : v < line.line) ? '✓' : '✗'}` : ''}`;
+    return `<tr><td><a href="#/game/${g.id}/player/${p.id}">${pill(t)} ${esc(p.name)}</a><br><small>${SHORT[st]}</small> <span class="sbdir ${dir}">${dir.toUpperCase()}</span>${p.starter ? '' : ' <small>Bench</small>'}</td><td>${hits}/${n}<br><small>${cut(100 * hits, n)}%</small></td><td>${line ? `${line.line}${line[dir] ? `<br><small>$${line[dir].toFixed(2)}</small>` : ''}` : '—'}</td>${g.final ? `<td>${got}</td>` : ''}</tr>`;
+  }).join('');
+  return `<section class="card"><h3 class="card-h">90%+ over or under Sportsbet's line</h3>${rows.length ? `<table class="fst sb90"><thead><tr><th>Player</th><th>Record</th><th>Tonight</th>${g.final ? '<th>Got</th>' : ''}</tr></thead><tbody>${body}</tbody></table>` : '<p class="card-line">No player in this game has gone over or under Sportsbet\'s line in 90%+ of his games yet.</p>'}
+    <p class="card-small">Players projected 15+ min tonight (starters and bench). Record = his games for this team before this one with a saved Sportsbet main line: how many he went over (OVER) or under (UNDER) it, at least ${SB90_MIN} games. Tonight = Sportsbet's line for this game and its over or under price. Sportsbet's main lines were only saved from late November, so most records are 5–7 games.</p></section>`;
+}
 
 // Quarters (15 Dec 2026, Nate: "for every player go back until the start of the season and write in how many points,
 // rebounds, and assists they get in every quarter. Lowest amount in red and highest amount in green avg in gold"):

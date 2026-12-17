@@ -664,3 +664,11 @@ table.odds small.vs .pill { font-size: 9px; padding: 1px 4px; }
 /* Minutes formula under the projected minutes (17 Dec 2026) */
 .pmin:has(.minpct) { display: flex; flex-direction: column; align-items: flex-end; }
 .minpct { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sbdir { font-size: 11px; font-weight: 700; padding: 1px 5px; border-radius: 4px; color: #fff; }
+.sbdir.over { background: #1f9d55; }
+.sbdir.under { background: #c0392b; }
+.fst.sb90 td:first-child, .fst.sb90 th:first-child { text-align: left; }
+.fst.sb90 td a { color: inherit; text-decoration: none; }
+.fst.sb90 { font-size: 14px; }
+.fst.sb90 td { vertical-align: top; }
+.fst.sb90 td:first-child { white-space: normal; }
