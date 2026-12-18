@@ -704,8 +704,9 @@ function sb90View(g, away, home) {
   const by = readStored(SB90_SORT_KEY, ['min', 'over', 'games', 'odds'], 'min');
   const sides = { [away.id]: g.claude.away, [home.id]: g.claude.home };
   const pctOf = (h, n) => (n ? cut(100 * h, n) : -1);
-  const tables = BOTH_STATS.filter(([st]) => win[st]).map(([st, label]) => {
-    const t = win[st];
+  // Both teams, all three stats (18 Dec 2026, Nate: "Can you add both teams for all three stats"): a table for
+  // each stat and team (away then home); the team that gets the most and gives up the least is marked ★.
+  const tables = BOTH_STATS.flatMap(([st, label]) => [away, home].map((t) => [st, label, t])).map(([st, label, t]) => {
     const rows = byMinutes(sides[t.id]).map((p) => ({ p, r: sbRecord(g, t.id, p.id, st) ?? { n: 0, over: 0, under: 0 } }));
     // Odds sort (18 Dec 2026, Nate: "I also want to sort by odds"): biggest Sportsbet over price first, players
     // without one last, ties by the over record then minutes.
@@ -726,12 +727,12 @@ function sb90View(g, away, home) {
       return `<tr><td><a href="#/game/${g.id}/player/${p.id}">${esc(p.name)}</a>${p.starter ? '' : ' <small>Bench</small>'}</td><td>${rec(r.over, r.n, 'over')}</td><td>${line ? `${line.line}${line.over ? `<br><small>$${line.over.toFixed(2)}</small>` : ''}` : '—'}</td>${g.final ? `<td>${got}</td>` : ''}</tr>`;
     }).join('');
     const th = (k, name) => `<th class="sbsort"${by === k ? ' aria-sort="descending"' : ''}><button data-sb90sort="${by === k ? 'min' : k}">${name}${by === k ? ' ↓' : ''}</button></th>`;
-    return `<section class="card"><h3 class="card-h">${label} · ${pill(t)}</h3><table class="fst sb90"><thead><tr><th>Player</th>${th('over', 'Over')}${th('odds', 'Tonight')}${g.final ? '<th>Got</th>' : ''}</tr></thead><tbody>${body}</tbody></table></section>`;
+    return `<section class="card"><h3 class="card-h">${label} · ${pill(t)}${win[st] === t ? ' ★' : ''}</h3><table class="fst sb90"><thead><tr><th>Player</th>${th('over', 'Over')}${th('odds', 'Tonight')}${g.final ? '<th>Got</th>' : ''}</tr></thead><tbody>${body}</tbody></table></section>`;
   }).join('');
   const sortBtn = (k, name) => `<button data-sb90sort="${k}" aria-pressed="${by === k}">${name}</button>`;
   const sortBar = tables ? `<div class="switch four" role="group" aria-label="Order">${sortBtn('min', 'Minutes')}${sortBtn('over', 'Over %')}${sortBtn('games', 'Most games')}${sortBtn('odds', 'Odds')}</div>` : '';
-  return `<section class="card">${bothBoxHtml(win)}</section>${sortBar}${tables || '<section class="card"><p class="card-line">No team gets the most and gives up the least in points, rebounds or assists for this game.</p></section>'}
-    <p class="card-small">A table for each stat where one team gets the most and gives up the least, with every player of that team projected 15+ min (starters and bench). Over = his games for this team before this one with a saved Sportsbet main line in that stat, and how many he went over it (90%+ highlighted). Order: Minutes (projected), Over % (highest %, then most games), Most games (most games, then most overs: 3/6 above 5/5) or Odds (Sportsbet's over price, biggest first); the Over and Tonight headings also sort. Tonight = Sportsbet's line with its over price; Got ✓ = he went over it. Sportsbet's main lines were only saved from late November, so records are short.</p>`;
+  return `<section class="card">${bothBoxHtml(win)}</section>${sortBar}${tables}
+    <p class="card-small">A table for each stat and team (★ = the team that gets the most and gives up the least in that stat), with every player of that team projected 15+ min (starters and bench). Over = his games for this team before this one with a saved Sportsbet main line in that stat, and how many he went over it (90%+ highlighted). Order: Minutes (projected), Over % (highest %, then most games), Most games (most games, then most overs: 3/6 above 5/5) or Odds (Sportsbet's over price, biggest first); the Over and Tonight headings also sort. Tonight = Sportsbet's line with its over price; Got ✓ = he went over it. Sportsbet's main lines were only saved from late November, so records are short.</p>`;
 }
 
 // Quarters (15 Dec 2026, Nate: "for every player go back until the start of the season and write in how many points,
