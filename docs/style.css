@@ -677,3 +677,5 @@ table.odds small.vs .pill { font-size: 9px; padding: 1px 4px; }
 .sb90hit.under { background: #c0392b; }
 .fst.sb90 { font-size: 13px; }
 .fst.sb90 td, .fst.sb90 th { padding-left: 4px; padding-right: 4px; }
+/* All bets page: "Show more" under the table (18 Dec 2026) */
+.more-btn { display: block; width: 100%; margin: 10px 0 2px; padding: 10px; border: 1px solid var(--line, #ccc); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-weight: 600; }

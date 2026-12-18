@@ -329,7 +329,7 @@ function upcomingPage() {
     if (!days.has(day)) days.set(day, []);
     days.get(day).unshift(g); // within a day, earliest tip-off first
   }
-  const earlier = [...days].map(([day, list]) => `<h3 class="day">${esc(day)}</h3>${dayLink(dayKey(list[0].start), dayGames(dayKey(list[0].start)).length)}<ul class="games-list">${list.map((g) => {
+  const earlier = [...days].map(([day, list]) => `<h3 class="day">${esc(day)}</h3>${dayLink(dayKey(list[0].start), dayGames(dayKey(list[0].start)).length)}${betsLink(dayKey(list[0].start))}<ul class="games-list">${list.map((g) => {
     const away = teamById(g.awayId);
     const home = teamById(g.homeId);
     const status = g.final ? `<span class="proj-score">Final ${g.final.score[g.awayId]} – ${g.final.score[g.homeId]}</span>` : '<span class="proj-score">Started</span>';
@@ -338,7 +338,7 @@ function upcomingPage() {
       <span class="when">${status}${startText(g.start)}</span></a></li>`;
   }).join('')}</ul>`).join('');
   const earlierList = earlier ? `<h2 class="group">Earlier games <small>pre-game projections${data.upcoming.earlier.some((g) => g.final) ? ', checked' : ''}</small></h2>${earlier}` : '';
-  const body = !games.length && !earlier ? null : view === 'diffs' ? differences(games) : `${games.length ? `${dayLink(dayKey(games[0].start), dayGames(dayKey(games[0].start)).length)}<ul class="games-list">${rows}</ul>` : ''}${earlierList}`;
+  const body = !games.length && !earlier ? null : view === 'diffs' ? differences(games) : `${games.length ? `${dayLink(dayKey(games[0].start), dayGames(dayKey(games[0].start)).length)}${betsLink(dayKey(games[0].start))}<ul class="games-list">${rows}</ul>` : ''}${earlierList}`;
   const shown = body !== null
     ? body
     : '<p class="message">No upcoming games right now. The list refreshes with each nightly update.</p>';
@@ -905,14 +905,14 @@ function neighbourDay(key, step) {
   const i = days.indexOf(key);
   return i === -1 || days.length < 2 ? null : days[(i + step + days.length) % days.length];
 }
-function dayNav(key) {
+function dayNav(key, page = 'day') {
   const days = allDays();
   const i = days.indexOf(key);
   if (i === -1 || days.length < 2) return '';
   return `<nav class="game-nav" aria-label="Other days">
-    <a href="#/day/${neighbourDay(key, -1)}" data-replace aria-label="Previous day">‹</a>
+    <a href="#/${page}/${neighbourDay(key, -1)}" data-replace aria-label="Previous day">‹</a>
     <span>Day ${i + 1} of ${days.length} · swipe for more</span>
-    <a href="#/day/${neighbourDay(key, 1)}" data-replace aria-label="Next day">›</a></nav>`;
+    <a href="#/${page}/${neighbourDay(key, 1)}" data-replace aria-label="Next day">›</a></nav>`;
 }
 function dayPage(key) {
   const games = dayGames(key);
@@ -958,6 +958,70 @@ function dayPage(key) {
 <p class="working">Price = the legs' Sportsbet prices multiplied (legs from different games make a normal multi; legs from the same game need a same game multi, which Sportsbet usually prices lower). Claude's chance multiplies the legs' chances; legs in one game tend to miss together, so the real chance is lower.</p></section>`;
   return `${bar(`Daily table · ${dayName}`, '#/upcoming')}${dayNav(key)}<p class="working">${ready.length} game${ready.length === 1 ? '' : 's'}: ${ready.map((g) => `${esc(teamById(g.awayId).code)} @ ${esc(teamById(g.homeId).code)}`).join(', ')}</p>${note}${multi}${tables}
     <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number; numbers Sportsbet doesn't offer are left off. Players projected 15+ minutes, starters and bench, from every game of the day. Tap Safe, Claude or SB to sort, biggest first. Tap a name for his player page.</p>`;
+}
+
+// All bets (18 Dec 2026, Nate: "a new page that allows me to sort for highest % with sb price, highest projections
+// with sb price, odds highest and lowest… mix all games players and stats in one sortable table"): every Sportsbet
+// ladder rung (N+ points, rebounds, assists) for every player projected 15+ minutes in every game of one Melbourne
+// day whose lineup is in, with Claude's chance he reaches it (chanceOverLine(projection, N − 0.5), rungs under 3%
+// left off) and his projection (decimals dropped). Order (localStorage betsSort): Claude % (ties: bigger price),
+// Projection (ties: Claude %), Odds high (ties: Claude %), Odds low (ties: Claude %). Shows BETS_PAGE rows at a time.
+const BETS_SORT_KEY = 'betsSort';
+const BETS_SORTS = [['claude', 'Claude %'], ['proj', 'Projection'], ['high', 'Odds high'], ['low', 'Odds low']];
+const BETS_PAGE = 150;
+let betsShown = BETS_PAGE;
+function betRows(g) {
+  return withGame(g, () => {
+    const away = teamById(g.awayId);
+    const home = teamById(g.homeId);
+    const rows = [];
+    for (const [t, side] of [[away, g.claude.away], [home, g.claude.home]]) {
+      for (const p of byMinutes(side)) {
+        for (const stat of RUNG_STATS) {
+          for (const r of g.sportsbet?.[p.id]?.[stat] ?? []) {
+            if (!(r.price > 1)) continue;
+            const chance = chanceOverLine(p[stat], stat, r.n - 0.5);
+            if (chance === null || chance < 0.03) continue;
+            const got = g.final ? g.final.actual[p.id]?.[LADDER_STATS.indexOf(stat)] : undefined;
+            rows.push({ g, t, opp: t === away ? home : away, home: t === home, p, stat, n: r.n, price: r.price, chance, proj: p[stat], got });
+          }
+        }
+      }
+    }
+    return rows;
+  });
+}
+function sortBets(rows, by) {
+  const cmp = {
+    claude: (a, b) => b.chance - a.chance || b.price - a.price,
+    proj: (a, b) => b.proj - a.proj || b.chance - a.chance,
+    high: (a, b) => b.price - a.price || b.chance - a.chance,
+    low: (a, b) => a.price - b.price || b.chance - a.chance,
+  }[by];
+  return rows.sort((a, b) => cmp(a, b) || b.p.min - a.p.min);
+}
+const betsLink = (key) => `<a class="upcoming-link day-link" href="#/bets/${key}"><span>All bets</span><span class="gp">every Sportsbet rung · sort by Claude %, projection, odds ›</span></a>`;
+function betsPage(key) {
+  const games = dayGames(key);
+  const dayName = games.length ? new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(games[0].start)) : key;
+  const ready = games.filter((g) => g && !g.split && g.claude && lineupReady(g));
+  const by = readStored(BETS_SORT_KEY, BETS_SORTS.map(([k]) => k), 'claude');
+  const rows = sortBets(ready.flatMap(betRows), by);
+  const nav = dayNav(key, 'bets');
+  const waiting = games.length - ready.length;
+  const note = waiting ? `<p class="working">${waiting} game${waiting === 1 ? '' : 's'} not in the table yet (projections show once the lineup is in).</p>` : '';
+  const head = `${bar(`All bets · ${dayName}`, '#/upcoming')}${nav}`;
+  if (!rows.length) return `${head}<p class="message">No Sportsbet ladders for this day yet (they come in with the lineups).</p>${note}`;
+  const fin = ready.some((g) => g.final);
+  const res = (r) => (!fin ? '' : !r.g.final ? '<td class="res"></td>' : r.got === undefined || r.got === null ? '<td class="res">DNP</td>' : `<td class="res">${r.got} ${r.got >= r.n ? '<b class="ok">✓</b>' : '<b class="no">✗</b>'}</td>`);
+  const shown = rows.slice(0, betsShown);
+  const row = (r) => `<tr><td class="nm"><a href="#/game/${r.g.id}/player/${r.p.id}">${esc(r.p.name)}</a><small class="vs">${pill(r.t)} ${r.home ? 'v' : '@'} ${esc(r.opp.code)}${r.p.starter ? '' : ' · Bench'}</small></td><td><b>${r.n}+</b> ${SHORT[r.stat]}<small class="vs">proj ${whole(r.proj)}</small></td><td class="ch">${pct(r.chance)}</td><td>$${r.price.toFixed(2)}</td>${res(r)}</tr>`;
+  const btn = ([k, label]) => `<button data-betsort="${k}" aria-pressed="${by === k}">${label}</button>`;
+  const more = rows.length > shown.length ? `<button class="more-btn" data-betsmore>Show ${Math.min(BETS_PAGE, rows.length - shown.length)} more (${rows.length - shown.length} left)</button>` : '';
+  return `${head}<p class="working">${ready.length} game${ready.length === 1 ? '' : 's'} · ${rows.length} Sportsbet rungs</p>${note}
+    <div class="switch four" role="group" aria-label="Order">${BETS_SORTS.map(btn).join('')}</div>
+    <section class="card"><table class="odds"><tr><th>Player</th><th>Bet</th><th>Claude</th><th>SB</th>${fin ? '<th>Got</th>' : ''}</tr>${shown.map(row).join('')}</table>${more}</section>
+    <p class="working">Every Sportsbet ladder rung (N+ points, rebounds or assists) for players projected 15+ minutes in every game of the day, all mixed in one table. proj = Claude's projection for that stat (decimals dropped). Claude = Claude's chance he reaches the rung (rungs under 3% left off). SB = Sportsbet's price. Claude % = most likely first; Projection = biggest projection first; Odds high / low = biggest / smallest Sportsbet price first. Swipe for other days. Tap a name for his player page.</p>`;
 }
 
 const GAME_VIEW_KEY = 'gameView';
@@ -1509,7 +1573,7 @@ function render() {
     app.innerHTML = html;
     return;
   }
-  if (parts[0] === 'day') { // the daily table: open every earlier game file of that day first
+  if (parts[0] === 'day' || parts[0] === 'bets') { // the daily table / all bets: open every earlier game file of that day first
     const need = dayGames(parts[1] || '').filter((g) => g.split && !gameFiles.has(g.id));
     if (need.length) {
       app.innerHTML = `${bar('Loading…', '#/upcoming')}<p class="message">Loading the day's games…</p>`;
@@ -1517,8 +1581,8 @@ function render() {
       Promise.all(need.map((g) => loadGame(g.id))).then(() => { if (location.hash === hash) render(); });
       return;
     }
-    document.title = 'Daily table';
-    app.innerHTML = dayPage(parts[1] || '');
+    document.title = parts[0] === 'bets' ? 'All bets' : 'Daily table';
+    app.innerHTML = parts[0] === 'bets' ? betsPage(parts[1] || '') : dayPage(parts[1] || '');
     for (const g of dayGames(parts[1] || '')) if (g.split) gameFiles.delete(g.id); // a file that failed: try again next time
     return;
   }
@@ -1587,6 +1651,9 @@ app.addEventListener('click', (e) => {
   if (stenBtn) { store(SHORT_TEN_KEY, stenBtn.dataset.sten); const q = app.querySelector('#short-q')?.value ?? ''; const y = window.scrollY; render(); restoreShort(q); window.scrollTo(0, y); return; }
   const diffBtn = e.target.closest('[data-diff]');
   if (diffBtn) { store(DIFF_KEY, diffBtn.dataset.diff); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  const betSort = e.target.closest('[data-betsort]');
+  if (betSort) { store(BETS_SORT_KEY, betSort.dataset.betsort); betsShown = BETS_PAGE; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if (e.target.closest('[data-betsmore]')) { betsShown += BETS_PAGE; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const viewBtn = e.target.closest('[data-view]');
   if (viewBtn) { store(VIEW_KEY, viewBtn.dataset.view); render(); return; }
   const formulaBtn = e.target.closest('[data-formula]');
@@ -1594,14 +1661,14 @@ app.addEventListener('click', (e) => {
   const modeBtn = e.target.closest('[data-mode]');
   if (modeBtn) { saveMode(modeBtn.dataset.mode); render(); return; }
   const toPlayer = e.target.closest('a[href*="/player/"]');
-  if (toPlayer && location.hash.startsWith('#/day/')) { try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ hash: location.hash, y: window.scrollY })); } catch {} }
+  if (toPlayer && (location.hash.startsWith('#/day/') || location.hash.startsWith('#/bets/'))) { try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ hash: location.hash, y: window.scrollY })); } catch {} }
   const replaceLink = e.target.closest('a[data-replace]');
   if (replaceLink) { e.preventDefault(); location.replace(replaceLink.getAttribute('href')); return; }
   const row = e.target.closest('tr[data-href]');
   if (row && !e.target.closest('a')) location.hash = row.dataset.href;
 });
 
-window.addEventListener('hashchange', () => { restoreY = null; render(); window.scrollTo(0, restoreY ?? 0); restoreY = null; });
+window.addEventListener('hashchange', () => { restoreY = null; betsShown = BETS_PAGE; render(); window.scrollTo(0, restoreY ?? 0); restoreY = null; });
 // The search box on How far players fall short filters rows as you type (no re-render, so the keyboard stays up).
 app.addEventListener('input', (e) => { if (e.target.id === 'short-q') filterShort(e.target.value); });
 function restoreShort(q) { const box = app.querySelector('#short-q'); if (box && q) { box.value = q; filterShort(q); } }
@@ -1619,7 +1686,7 @@ document.addEventListener('touchstart', (e) => {
 document.addEventListener('touchend', (e) => {
   const m = /^#\/game\/([^/]+)$/.exec(location.hash);
   const pm = /^#\/game\/([^/]+)\/player\/([^/]+)$/.exec(location.hash);
-  const dm = /^#\/day\/([^/]+)$/.exec(location.hash);
+  const dm = /^#\/(day|bets)\/([^/]+)$/.exec(location.hash);
   if (!touch || (!m && !pm && !dm)) return;
   const t = e.changedTouches[0];
   const dx = t.clientX - touch.x;
@@ -1627,8 +1694,8 @@ document.addEventListener('touchend', (e) => {
   touch = null;
   if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy)) return; // not a clear sideways swipe
   if (dm) { // daily table: next / previous day (13 Dec 2026, Nate's request)
-    const k = neighbourDay(dm[1], dx < 0 ? 1 : -1);
-    if (k) location.replace(`#/day/${k}`);
+    const k = neighbourDay(dm[2], dx < 0 ? 1 : -1);
+    if (k) location.replace(`#/${dm[1]}/${k}`);
     return;
   }
   if (pm) { // player page: next / previous player in the same game (7 Dec 2026, Nate's request)
