@@ -672,3 +672,8 @@ table.odds small.vs .pill { font-size: 9px; padding: 1px 4px; }
 .fst.sb90 { font-size: 14px; }
 .fst.sb90 td { vertical-align: top; }
 .fst.sb90 td:first-child { white-space: normal; }
+.sb90hit { font-weight: 700; padding: 0 3px; border-radius: 3px; color: #fff; }
+.sb90hit.over { background: #1f9d55; }
+.sb90hit.under { background: #c0392b; }
+.fst.sb90 { font-size: 13px; }
+.fst.sb90 td, .fst.sb90 th { padding-left: 4px; padding-right: 4px; }

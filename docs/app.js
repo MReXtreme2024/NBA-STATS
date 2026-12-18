@@ -107,6 +107,23 @@ function viewTabs(view) {
 const WIN_CLASS = { 3: 'c3', 2: 'c2', 1: 'c1' };
 // Expected tonight in hundredths: (his average + what the opponent gives up) ÷ 2, in whole numbers.
 const expectedTonight = (t, o, s) => cut(100 * (t.totals[s] * o.gp + o.allowed[s] * t.gp), 2 * t.gp * o.gp);
+// The team that is higher per game AND gives up less in each stat (whole numbers), else null. Shared by the
+// Team averages box and the SB 90% page.
+function bothWinners(away, home) {
+  const whole = (t, key, s) => cut(t[key][s], t.gp);
+  const better = (key, lowerWins, s) => {
+    const a = whole(away, key, s);
+    const h = whole(home, key, s);
+    return a === h ? null : (lowerWins ? a < h : a > h) ? away : home;
+  };
+  return Object.fromEntries(['pts', 'reb', 'ast'].map((s) => {
+    const t = better('totals', false, s);
+    return [s, t && better('allowed', true, s) === t ? t : null];
+  }));
+}
+const BOTH_STATS = [['pts', 'Points'], ['reb', 'Rebounds'], ['ast', 'Assists']];
+const bothBoxHtml = (win) => `<h4 class="avg-title">Gets the most and gives up the least</h4>
+      <div class="table-wrap"><table class="results team-avgs both-box"><tbody>${BOTH_STATS.map(([s, label]) => `<tr><th scope="row">${label}</th><td class="${win[s] ? 'best c3' : 'noteam'}">${win[s] ? pill(win[s]) : 'No team'}</td></tr>`).join('')}</tbody></table></div>`;
 function teamAveragesBox(away, home) {
   if (!away.gp || !home.gp) return '';
   // Points, rebounds and assists only; Per game and Given up shown as whole numbers, decimals dropped, and
@@ -132,12 +149,7 @@ function teamAveragesBox(away, home) {
   };
   // Gets the most and gives up the least (10 Dec 2026, Nate): the team that is higher per game AND gives up
   // less in that stat, else "No team".
-  const both = `<h4 class="avg-title">Gets the most and gives up the least</h4>
-      <div class="table-wrap"><table class="results team-avgs both-box"><tbody>${stats.map(([s, label]) => {
-        const t = better('totals', false, s);
-        const ok = t && better('allowed', true, s) === t;
-        return `<tr><th scope="row">${label}</th><td class="${ok ? 'best c3' : 'noteam'}">${ok ? pill(t) : 'No team'}</td></tr>`;
-      }).join('')}</tbody></table></div>`;
+  const both = bothBoxHtml(bothWinners(away, home));
   // Expected tonight (14 Nov 2026, Nate's request): meet in the middle, (his average + what the opponent
   // gives up) ÷ 2, worked in whole numbers: cut(100 × (total × oppGP + oppAllowed × GP), 2 × GP × oppGP).
   const tonight = `<h4 class="avg-title">Expected tonight<span class="mins">(average + opponent gives up) ÷ 2</span></h4>
@@ -683,34 +695,36 @@ function sbRecord(g, teamId, pid, stat) {
   return { n: rows.length, over: rows.filter((r) => r[3] > r[4]).length, under: rows.filter((r) => r[3] < r[4]).length };
 }
 function sb90View(g, away, home) {
-  const all = [[away, g.claude.away], [home, g.claude.home]].flatMap(([t, side]) => byMinutes(side).map((p) => ({ p, t })));
-  const rows = [];
-  for (const { p, t } of all) for (const st of SHOWN_STATS) {
-    const r = sbRecord(g, t.id, p.id, st);
-    if (!r || r.n < SB90_MIN) continue;
-    for (const [dir, hits] of [['over', r.over], ['under', r.under]]) if (10 * hits >= 9 * r.n) rows.push({ p, t, st, dir, hits, n: r.n });
-  }
-  const by = readStored(SB90_SORT_KEY, ['stat', 'record'], 'stat');
-  const statRank = (st) => SHOWN_STATS.indexOf(st);
-  const byRecord = (a, b) => b.hits * a.n - a.hits * b.n || b.n - a.n;
-  rows.sort((a, b) => (by === 'record' ? byRecord(a, b) || statRank(a.st) - statRank(b.st) : statRank(a.st) - statRank(b.st) || byRecord(a, b)) || b.p.min - a.p.min);
-  const rowHtml = ({ p, t, st, dir, hits, n }) => {
-    const line = propOf(g, p.id, st);
-    const act = g.final ? g.final.actual[p.id] : undefined;
-    const v = act?.[LADDER_STATS.indexOf(st)];
-    let got = '';
-    if (g.final) got = act === undefined || act === null ? '<small>Didn\'t play</small>' : `Got ${v}${line ? ` ${(dir === 'over' ? v > line.line : v < line.line) ? '✓' : '✗'}` : ''}`;
-    return `<tr><td><a href="#/game/${g.id}/player/${p.id}">${pill(t)} ${esc(p.name)}</a><br><small>${SHORT[st]}</small> <span class="sbdir ${dir}">${dir.toUpperCase()}</span>${p.starter ? '' : ' <small>Bench</small>'}</td><td>${hits}/${n}<br><small>${cut(100 * hits, n)}%</small></td><td>${line ? `${line.line}${line[dir] ? `<br><small>$${line[dir].toFixed(2)}</small>` : ''}` : '—'}</td>${g.final ? `<td>${got}</td>` : ''}</tr>`;
-  };
-  // Two tables (17 Dec 2026, Nate: "Table 1 over, Table 2 under… sort by record"): tap Record to sort by best record
-  // (highest %, then most games); tap again for the PTS / REB / AST order.
-  const table = (dir, title) => {
-    const list = rows.filter((r) => r.dir === dir);
-    const head = `<tr><th>Player</th><th${by === 'record' ? ' aria-sort="descending"' : ''}><button data-sb90sort="${by === 'record' ? 'stat' : 'record'}">Record${by === 'record' ? ' ↓' : ''}</button></th><th>Tonight</th>${g.final ? '<th>Got</th>' : ''}</tr>`;
-    return `<section class="card"><h3 class="card-h">${title}</h3>${list.length ? `<table class="fst sb90"><thead>${head}</thead><tbody>${list.map(rowHtml).join('')}</tbody></table>` : `<p class="card-line">No player in this game has gone ${dir} Sportsbet's line in 90%+ of his games yet.</p>`}</section>`;
-  };
-  return `${table('over', 'Table 1: 90%+ over Sportsbet\'s line')}${table('under', 'Table 2: 90%+ under Sportsbet\'s line')}
-    <p class="card-small">Players projected 15+ min tonight (starters and bench). Record = his games for this team before this one with a saved Sportsbet main line: how many he went over (Table 1) or under (Table 2) it; tap Record to sort by the best record (highest %, then most games), tap again for points, rebounds, assists order. Tonight = Sportsbet's line for this game and its over or under price. Sportsbet's main lines were only saved from late November, so records are short (1 of 1 counts).</p>`;
+  // Team tables (18 Dec 2026, Nate: the "Gets the most and gives up the least" box "on the top of the page and then
+  // I want the tables to be the team that has the stat ie no table for points but a table of rebounds for GSW with
+  // every players records in the stat"): one table per stat that has a team, with every player of that team
+  // projected 15+ min: his record over and under Sportsbet's main line in that stat, tonight's line, Got.
+  if (!away.gp || !home.gp) return '<section class="card"><p class="card-line">Not enough games yet.</p></section>';
+  const win = bothWinners(away, home);
+  const by = readStored(SB90_SORT_KEY, ['min', 'over', 'under'], 'min');
+  const sides = { [away.id]: g.claude.away, [home.id]: g.claude.home };
+  const pctOf = (h, n) => (n ? cut(100 * h, n) : -1);
+  const tables = BOTH_STATS.filter(([st]) => win[st]).map(([st, label]) => {
+    const t = win[st];
+    const rows = byMinutes(sides[t.id]).map((p) => ({ p, r: sbRecord(g, t.id, p.id, st) ?? { n: 0, over: 0, under: 0 } }));
+    if (by !== 'min') rows.sort((x, y) => {
+      const k = by;
+      return pctOf(y.r[k], y.r.n) - pctOf(x.r[k], x.r.n) || y.r.n - x.r.n || y.p.min - x.p.min;
+    });
+    const rec = (h, n, dir) => (n ? `${h}/${n}<br><small${10 * h >= 9 * n ? ` class="sb90hit ${dir}"` : ''}>${cut(100 * h, n)}%</small>` : '—');
+    const body = rows.map(({ p, r }) => {
+      const line = propOf(g, p.id, st);
+      const act = g.final ? g.final.actual[p.id] : undefined;
+      const v = act?.[LADDER_STATS.indexOf(st)];
+      let got = '';
+      if (g.final) got = act === undefined || act === null ? '<small>Didn\'t play</small>' : `${v}${line ? ` <small>${v > line.line ? 'over' : 'under'}</small>` : ''}`;
+      return `<tr><td><a href="#/game/${g.id}/player/${p.id}">${esc(p.name)}</a>${p.starter ? '' : ' <small>Bench</small>'}</td><td>${rec(r.over, r.n, 'over')}</td><td>${rec(r.under, r.n, 'under')}</td><td>${line ? `${line.line}${line.over ? `<br><small>o $${line.over.toFixed(2)}</small><br><small>u $${line.under ? line.under.toFixed(2) : '—'}</small>` : ''}` : '—'}</td>${g.final ? `<td>${got}</td>` : ''}</tr>`;
+    }).join('');
+    const th = (k, name) => `<th class="sbsort"${by === k ? ' aria-sort="descending"' : ''}><button data-sb90sort="${by === k ? 'min' : k}">${name}${by === k ? ' ↓' : ''}</button></th>`;
+    return `<section class="card"><h3 class="card-h">${label} · ${pill(t)}</h3><table class="fst sb90"><thead><tr><th>Player</th>${th('over', 'Over')}${th('under', 'Under')}<th>Tonight</th>${g.final ? '<th>Got</th>' : ''}</tr></thead><tbody>${body}</tbody></table></section>`;
+  }).join('');
+  return `<section class="card">${bothBoxHtml(win)}</section>${tables || '<section class="card"><p class="card-line">No team gets the most and gives up the least in points, rebounds or assists for this game.</p></section>'}
+    <p class="card-small">A table for each stat where one team gets the most and gives up the least, with every player of that team projected 15+ min (starters and bench). Over / Under = his games for this team before this one with a saved Sportsbet main line in that stat, and how many he went over or under it (90%+ highlighted). Tap Over or Under to sort by that record (highest %, then most games); tap again for projected minutes. Tonight = Sportsbet's line with its over (o) and under (u) prices. Sportsbet's main lines were only saved from late November, so records are short.</p>`;
 }
 
 // Quarters (15 Dec 2026, Nate: "for every player go back until the start of the season and write in how many points,
