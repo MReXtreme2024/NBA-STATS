@@ -969,6 +969,7 @@ function dayPage(key) {
 const BETS_SORT_KEY = 'betsSort';
 const BETS_SORTS = [['claude', 'Claude %'], ['proj', 'Projection'], ['high', 'Odds high'], ['low', 'Odds low'], ['min', 'Minutes']];
 const BETS_PAGE = 150;
+const BETS_MIN = { pts: 10, reb: 6, ast: 4 };
 let betsShown = BETS_PAGE;
 function betRows(g) {
   return withGame(g, () => {
@@ -982,7 +983,7 @@ function betRows(g) {
           // points"): Sportsbet's rung at his projection (decimals dropped), else the highest rung below it.
           const want = Math.floor(p[stat] + 1e-9);
           const r = (g.sportsbet?.[p.id]?.[stat] ?? []).filter((x) => x.price > 1 && x.n <= want).sort((a, b) => b.n - a.n)[0];
-          if (!r) continue;
+          if (!r || r.n < BETS_MIN[stat]) continue; // starts at 10+ points, 6+ rebounds, 4+ assists (18 Dec 2026, Nate)
           const chance = chanceOverLine(p[stat], stat, r.n - 0.5);
           if (chance === null) continue;
           const got = g.final ? g.final.actual[p.id]?.[LADDER_STATS.indexOf(stat)] : undefined;
@@ -1024,7 +1025,7 @@ function betsPage(key) {
   return `${head}<p class="working">${ready.length} game${ready.length === 1 ? '' : 's'} · ${rows.length} bets</p>${note}
     <div class="switch three" role="group" aria-label="Order">${BETS_SORTS.map(btn).join('')}</div>
     <section class="card"><table class="odds"><tr><th>Player</th><th>Bet</th><th>Claude</th><th>SB</th>${fin ? '<th>Got</th>' : ''}</tr>${shown.map(row).join('')}</table>${more}</section>
-    <p class="working">One row per player and stat (points, rebounds, assists) for players projected 15+ minutes in every game of the day, all mixed in one table: Sportsbet's rung at Claude's projection (decimals dropped), or the nearest rung below it when Sportsbet doesn't offer that number (proj shows the projection). Claude = Claude's chance he reaches the rung. SB = Sportsbet's price. Claude % = most likely first; Projection = biggest projection first; Odds high / low = biggest / smallest Sportsbet price first; Minutes = most projected minutes first. Swipe for other days. Tap a name for his player page.</p>`;
+    <p class="working">One row per player and stat (points, rebounds, assists) for players projected 15+ minutes in every game of the day, all mixed in one table: Sportsbet's rung at Claude's projection (decimals dropped), or the nearest rung below it when Sportsbet doesn't offer that number (proj shows the projection). Only 10+ points, 6+ rebounds and 4+ assists. Claude = Claude's chance he reaches the rung. SB = Sportsbet's price. Claude % = most likely first; Projection = biggest projection first; Odds high / low = biggest / smallest Sportsbet price first; Minutes = most projected minutes first. Swipe for other days. Tap a name for his player page.</p>`;
 }
 
 const GAME_VIEW_KEY = 'gameView';
