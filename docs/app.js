@@ -970,6 +970,10 @@ const BETS_SORT_KEY = 'betsSort';
 const BETS_SORTS = [['claude', 'Claude %'], ['proj', 'Projection'], ['high', 'Odds high'], ['low', 'Odds low'], ['min', 'Minutes']];
 const BETS_PAGE = 150;
 const BETS_MIN = { pts: 10, reb: 6, ast: 4 };
+// Stat buttons under the order buttons (18 Dec 2026, Nate: "separate buttons for points, rebounds, and assists"):
+// All (default) or one stat only (localStorage betsStat).
+const BETS_STAT_KEY = 'betsStat';
+const BETS_STATS = [['all', 'All'], ['pts', 'Points'], ['reb', 'Rebounds'], ['ast', 'Assists']];
 let betsShown = BETS_PAGE;
 function betRows(g) {
   return withGame(g, () => {
@@ -1010,12 +1014,13 @@ function betsPage(key) {
   const dayName = games.length ? new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(games[0].start)) : key;
   const ready = games.filter((g) => g && !g.split && g.claude && lineupReady(g));
   const by = readStored(BETS_SORT_KEY, BETS_SORTS.map(([k]) => k), 'claude');
-  const rows = sortBets(ready.flatMap(betRows), by);
+  const only = readStored(BETS_STAT_KEY, BETS_STATS.map(([k]) => k), 'all');
+  const rows = sortBets(ready.flatMap(betRows), by).filter((r) => only === 'all' || r.stat === only);
   const nav = dayNav(key, 'bets');
   const waiting = games.length - ready.length;
   const note = waiting ? `<p class="working">${waiting} game${waiting === 1 ? '' : 's'} not in the table yet (projections show once the lineup is in).</p>` : '';
   const head = `${bar(`All bets · ${dayName}`, '#/upcoming')}${nav}`;
-  if (!rows.length) return `${head}<p class="message">No Sportsbet ladders for this day yet (they come in with the lineups).</p>${note}`;
+  if (!rows.length && only === 'all') return `${head}<p class="message">No Sportsbet ladders for this day yet (they come in with the lineups).</p>${note}`;
   const fin = ready.some((g) => g.final);
   const res = (r) => (!fin ? '' : !r.g.final ? '<td class="res"></td>' : r.got === undefined || r.got === null ? '<td class="res">DNP</td>' : `<td class="res">${r.got} ${r.got >= r.n ? '<b class="ok">✓</b>' : '<b class="no">✗</b>'}</td>`);
   const shown = rows.slice(0, betsShown);
@@ -1024,8 +1029,9 @@ function betsPage(key) {
   const more = rows.length > shown.length ? `<button class="more-btn" data-betsmore>Show ${Math.min(BETS_PAGE, rows.length - shown.length)} more (${rows.length - shown.length} left)</button>` : '';
   return `${head}<p class="working">${ready.length} game${ready.length === 1 ? '' : 's'} · ${rows.length} bets</p>${note}
     <div class="switch three" role="group" aria-label="Order">${BETS_SORTS.map(btn).join('')}</div>
+    <div class="switch four" role="group" aria-label="Stat">${BETS_STATS.map(([k, label]) => `<button data-betstat="${k}" aria-pressed="${only === k}">${label}</button>`).join('')}</div>
     <section class="card"><table class="odds"><tr><th>Player</th><th>Bet</th><th>Claude</th><th>SB</th>${fin ? '<th>Got</th>' : ''}</tr>${shown.map(row).join('')}</table>${more}</section>
-    <p class="working">One row per player and stat (points, rebounds, assists) for players projected 15+ minutes in every game of the day, all mixed in one table: Sportsbet's rung at Claude's projection (decimals dropped), or the nearest rung below it when Sportsbet doesn't offer that number (proj shows the projection). Only 10+ points, 6+ rebounds and 4+ assists. Claude = Claude's chance he reaches the rung. SB = Sportsbet's price. Claude % = most likely first; Projection = biggest projection first; Odds high / low = biggest / smallest Sportsbet price first; Minutes = most projected minutes first. Swipe for other days. Tap a name for his player page.</p>`;
+    <p class="working">One row per player and stat (points, rebounds, assists) for players projected 15+ minutes in every game of the day, all mixed in one table: Sportsbet's rung at Claude's projection (decimals dropped), or the nearest rung below it when Sportsbet doesn't offer that number (proj shows the projection). Only 10+ points, 6+ rebounds and 4+ assists. Claude = Claude's chance he reaches the rung. SB = Sportsbet's price. Claude % = most likely first; Projection = biggest projection first; Odds high / low = biggest / smallest Sportsbet price first; Minutes = most projected minutes first. Points / Rebounds / Assists show one stat only; All mixes them. Swipe for other days. Tap a name for his player page.</p>`;
 }
 
 const GAME_VIEW_KEY = 'gameView';
@@ -1657,6 +1663,8 @@ app.addEventListener('click', (e) => {
   if (diffBtn) { store(DIFF_KEY, diffBtn.dataset.diff); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const betSort = e.target.closest('[data-betsort]');
   if (betSort) { store(BETS_SORT_KEY, betSort.dataset.betsort); betsShown = BETS_PAGE; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  const betStat = e.target.closest('[data-betstat]');
+  if (betStat) { store(BETS_STAT_KEY, betStat.dataset.betstat); betsShown = BETS_PAGE; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (e.target.closest('[data-betsmore]')) { betsShown += BETS_PAGE; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const viewBtn = e.target.closest('[data-view]');
   if (viewBtn) { store(VIEW_KEY, viewBtn.dataset.view); render(); return; }
