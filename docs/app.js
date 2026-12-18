@@ -978,13 +978,15 @@ function betRows(g) {
     for (const [t, side] of [[away, g.claude.away], [home, g.claude.home]]) {
       for (const p of byMinutes(side)) {
         for (const stat of RUNG_STATS) {
-          for (const r of g.sportsbet?.[p.id]?.[stat] ?? []) {
-            if (!(r.price > 1)) continue;
-            const chance = chanceOverLine(p[stat], stat, r.n - 0.5);
-            if (chance === null || chance < 0.03) continue;
-            const got = g.final ? g.final.actual[p.id]?.[LADDER_STATS.indexOf(stat)] : undefined;
-            rows.push({ g, t, opp: t === away ? home : away, home: t === home, p, stat, n: r.n, price: r.price, chance, proj: p[stat], got });
-          }
+          // One row per player and stat (18 Dec 2026, Nate: "cooper should only have 1 projected which is 28
+          // points"): Sportsbet's rung at his projection (decimals dropped), else the highest rung below it.
+          const want = Math.floor(p[stat] + 1e-9);
+          const r = (g.sportsbet?.[p.id]?.[stat] ?? []).filter((x) => x.price > 1 && x.n <= want).sort((a, b) => b.n - a.n)[0];
+          if (!r) continue;
+          const chance = chanceOverLine(p[stat], stat, r.n - 0.5);
+          if (chance === null) continue;
+          const got = g.final ? g.final.actual[p.id]?.[LADDER_STATS.indexOf(stat)] : undefined;
+          rows.push({ g, t, opp: t === away ? home : away, home: t === home, p, stat, n: r.n, price: r.price, chance, proj: p[stat], got });
         }
       }
     }
@@ -1001,7 +1003,7 @@ function sortBets(rows, by) {
   }[by];
   return rows.sort((a, b) => cmp(a, b) || b.p.min - a.p.min);
 }
-const betsLink = (key) => `<a class="upcoming-link day-link" href="#/bets/${key}"><span>All bets</span><span class="gp">every Sportsbet rung · sort by Claude %, projection, odds ›</span></a>`;
+const betsLink = (key) => `<a class="upcoming-link day-link" href="#/bets/${key}"><span>All bets</span><span class="gp">each player's projection with Sportsbet's price · sortable ›</span></a>`;
 function betsPage(key) {
   const games = dayGames(key);
   const dayName = games.length ? new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(games[0].start)) : key;
@@ -1019,10 +1021,10 @@ function betsPage(key) {
   const row = (r) => `<tr><td class="nm"><a href="#/game/${r.g.id}/player/${r.p.id}">${esc(r.p.name)}</a><small class="vs">${pill(r.t)} ${r.home ? 'v' : '@'} ${esc(r.opp.code)}${r.p.starter ? '' : ' · Bench'}</small></td><td><b>${r.n}+</b> ${SHORT[r.stat]}<small class="vs">proj ${whole(r.proj)}</small></td><td class="ch">${pct(r.chance)}</td><td>$${r.price.toFixed(2)}</td>${res(r)}</tr>`;
   const btn = ([k, label]) => `<button data-betsort="${k}" aria-pressed="${by === k}">${label}</button>`;
   const more = rows.length > shown.length ? `<button class="more-btn" data-betsmore>Show ${Math.min(BETS_PAGE, rows.length - shown.length)} more (${rows.length - shown.length} left)</button>` : '';
-  return `${head}<p class="working">${ready.length} game${ready.length === 1 ? '' : 's'} · ${rows.length} Sportsbet rungs</p>${note}
+  return `${head}<p class="working">${ready.length} game${ready.length === 1 ? '' : 's'} · ${rows.length} bets</p>${note}
     <div class="switch three" role="group" aria-label="Order">${BETS_SORTS.map(btn).join('')}</div>
     <section class="card"><table class="odds"><tr><th>Player</th><th>Bet</th><th>Claude</th><th>SB</th>${fin ? '<th>Got</th>' : ''}</tr>${shown.map(row).join('')}</table>${more}</section>
-    <p class="working">Every Sportsbet ladder rung (N+ points, rebounds or assists) for players projected 15+ minutes in every game of the day, all mixed in one table. proj = Claude's projection for that stat (decimals dropped). Claude = Claude's chance he reaches the rung (rungs under 3% left off). SB = Sportsbet's price. Claude % = most likely first; Projection = biggest projection first; Odds high / low = biggest / smallest Sportsbet price first; Minutes = most projected minutes first (his rungs by Claude %). Swipe for other days. Tap a name for his player page.</p>`;
+    <p class="working">One row per player and stat (points, rebounds, assists) for players projected 15+ minutes in every game of the day, all mixed in one table: Sportsbet's rung at Claude's projection (decimals dropped), or the nearest rung below it when Sportsbet doesn't offer that number (proj shows the projection). Claude = Claude's chance he reaches the rung. SB = Sportsbet's price. Claude % = most likely first; Projection = biggest projection first; Odds high / low = biggest / smallest Sportsbet price first; Minutes = most projected minutes first. Swipe for other days. Tap a name for his player page.</p>`;
 }
 
 const GAME_VIEW_KEY = 'gameView';
