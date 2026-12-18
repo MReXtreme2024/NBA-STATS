@@ -701,7 +701,7 @@ function sb90View(g, away, home) {
   // projected 15+ min: his record over and under Sportsbet's main line in that stat, tonight's line, Got.
   if (!away.gp || !home.gp) return '<section class="card"><p class="card-line">Not enough games yet.</p></section>';
   const win = bothWinners(away, home);
-  const by = readStored(SB90_SORT_KEY, ['min', 'over', 'under'], 'min');
+  const by = readStored(SB90_SORT_KEY, ['min', 'over'], 'min');
   const sides = { [away.id]: g.claude.away, [home.id]: g.claude.home };
   const pctOf = (h, n) => (n ? cut(100 * h, n) : -1);
   const tables = BOTH_STATS.filter(([st]) => win[st]).map(([st, label]) => {
@@ -717,14 +717,14 @@ function sb90View(g, away, home) {
       const act = g.final ? g.final.actual[p.id] : undefined;
       const v = act?.[LADDER_STATS.indexOf(st)];
       let got = '';
-      if (g.final) got = act === undefined || act === null ? '<small>Didn\'t play</small>' : `${v}${line ? ` <small>${v > line.line ? 'over' : 'under'}</small>` : ''}`;
-      return `<tr><td><a href="#/game/${g.id}/player/${p.id}">${esc(p.name)}</a>${p.starter ? '' : ' <small>Bench</small>'}</td><td>${rec(r.over, r.n, 'over')}</td><td>${rec(r.under, r.n, 'under')}</td><td>${line ? `${line.line}${line.over ? `<br><small>o $${line.over.toFixed(2)}</small><br><small>u $${line.under ? line.under.toFixed(2) : '—'}</small>` : ''}` : '—'}</td>${g.final ? `<td>${got}</td>` : ''}</tr>`;
+      if (g.final) got = act === undefined || act === null ? '<small>Didn\'t play</small>' : `${v}${line ? ` ${v > line.line ? '✓' : '✗'}` : ''}`;
+      return `<tr><td><a href="#/game/${g.id}/player/${p.id}">${esc(p.name)}</a>${p.starter ? '' : ' <small>Bench</small>'}</td><td>${rec(r.over, r.n, 'over')}</td><td>${line ? `${line.line}${line.over ? `<br><small>$${line.over.toFixed(2)}</small>` : ''}` : '—'}</td>${g.final ? `<td>${got}</td>` : ''}</tr>`;
     }).join('');
     const th = (k, name) => `<th class="sbsort"${by === k ? ' aria-sort="descending"' : ''}><button data-sb90sort="${by === k ? 'min' : k}">${name}${by === k ? ' ↓' : ''}</button></th>`;
-    return `<section class="card"><h3 class="card-h">${label} · ${pill(t)}</h3><table class="fst sb90"><thead><tr><th>Player</th>${th('over', 'Over')}${th('under', 'Under')}<th>Tonight</th>${g.final ? '<th>Got</th>' : ''}</tr></thead><tbody>${body}</tbody></table></section>`;
+    return `<section class="card"><h3 class="card-h">${label} · ${pill(t)}</h3><table class="fst sb90"><thead><tr><th>Player</th>${th('over', 'Over')}<th>Tonight</th>${g.final ? '<th>Got</th>' : ''}</tr></thead><tbody>${body}</tbody></table></section>`;
   }).join('');
   return `<section class="card">${bothBoxHtml(win)}</section>${tables || '<section class="card"><p class="card-line">No team gets the most and gives up the least in points, rebounds or assists for this game.</p></section>'}
-    <p class="card-small">A table for each stat where one team gets the most and gives up the least, with every player of that team projected 15+ min (starters and bench). Over / Under = his games for this team before this one with a saved Sportsbet main line in that stat, and how many he went over or under it (90%+ highlighted). Tap Over or Under to sort by that record (highest %, then most games); tap again for projected minutes. Tonight = Sportsbet's line with its over (o) and under (u) prices. Sportsbet's main lines were only saved from late November, so records are short.</p>`;
+    <p class="card-small">A table for each stat where one team gets the most and gives up the least, with every player of that team projected 15+ min (starters and bench). Over = his games for this team before this one with a saved Sportsbet main line in that stat, and how many he went over it (90%+ highlighted). Tap Over to sort by that record (highest %, then most games); tap again for projected minutes. Tonight = Sportsbet's line with its over price; Got ✓ = he went over it. Sportsbet's main lines were only saved from late November, so records are short.</p>`;
 }
 
 // Quarters (15 Dec 2026, Nate: "for every player go back until the start of the season and write in how many points,
