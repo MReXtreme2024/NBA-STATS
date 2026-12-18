@@ -701,7 +701,7 @@ function sb90View(g, away, home) {
   // projected 15+ min: his record over and under Sportsbet's main line in that stat, tonight's line, Got.
   if (!away.gp || !home.gp) return '<section class="card"><p class="card-line">Not enough games yet.</p></section>';
   const win = bothWinners(away, home);
-  const by = readStored(SB90_SORT_KEY, ['min', 'over', 'games', 'odds', 'line'], 'min');
+  const by = readStored(SB90_SORT_KEY, ['min', 'over', 'games', 'odds', 'line', 'proj'], 'min');
   const sides = { [away.id]: g.claude.away, [home.id]: g.claude.home };
   const pctOf = (h, n) => (n ? cut(100 * h, n) : -1);
   // Both teams, all three stats (18 Dec 2026, Nate: "Can you add both teams for all three stats"): a table for
@@ -720,6 +720,9 @@ function sb90View(g, away, home) {
     // line, highest first (players without one last; ties by over price, then record, then minutes).
     const lineOf = (p) => propOf(g, p.id, st)?.line ?? -1;
     if (by === 'line') rows.sort((x, y) => lineOf(y.p) - lineOf(x.p) || price(y.p) - price(x.p) || byRec(x, y) || y.p.min - x.p.min);
+    // Projection sort (18 Dec 2026, Nate: "add a sort button for highest projection"): Claude's projection for
+    // this stat, highest first, ties by minutes.
+    if (by === 'proj') rows.sort((x, y) => (y.p[st] ?? -1) - (x.p[st] ?? -1) || y.p.min - x.p.min);
     if (by === 'games') rows.sort((x, y) => y.r.n - x.r.n || y.r.over - x.r.over || y.p.min - x.p.min);
     const rec = (h, n, dir) => (n ? `${h}/${n}<br><small${10 * h >= 9 * n ? ` class="sb90hit ${dir}"` : ''}>${cut(100 * h, n)}%</small>` : '—');
     const body = rows.map(({ p, r }) => {
@@ -734,9 +737,9 @@ function sb90View(g, away, home) {
     return `<section class="card"><h3 class="card-h">${label} · ${pill(t)}${win[st] === t ? ' ★' : ''}</h3><table class="fst sb90"><thead><tr><th>Player</th>${th('over', 'Over')}${th('line', 'Tonight')}${g.final ? '<th>Got</th>' : ''}</tr></thead><tbody>${body}</tbody></table></section>`;
   }).join('');
   const sortBtn = (k, name) => `<button data-sb90sort="${k}" aria-pressed="${by === k}">${name}</button>`;
-  const sortBar = tables ? `<div class="switch four" role="group" aria-label="Order">${sortBtn('min', 'Minutes')}${sortBtn('over', 'Over %')}${sortBtn('games', 'Most games')}${sortBtn('odds', 'Odds')}</div>` : '';
+  const sortBar = tables ? `<div class="switch three" role="group" aria-label="Order">${sortBtn('min', 'Minutes')}${sortBtn('over', 'Over %')}${sortBtn('games', 'Most games')}${sortBtn('odds', 'Odds')}${sortBtn('proj', 'Projection')}</div>` : '';
   return `<section class="card">${bothBoxHtml(win)}</section>${sortBar}${tables}
-    <p class="card-small">A table for each stat and team (★ = the team that gets the most and gives up the least in that stat), with every player of that team projected 15+ min (starters and bench). Over = his games for this team before this one with a saved Sportsbet main line in that stat, and how many he went over it (90%+ highlighted). Order: Minutes (projected), Over % (highest %, then most games), Most games (most games, then most overs: 3/6 above 5/5) or Odds (Sportsbet's over price, biggest first); tapping the Over heading sorts by Over %, the Tonight heading by Sportsbet's line (highest first). Tonight = Sportsbet's line with its over price; Got ✓ = he went over it. Sportsbet's main lines were only saved from late November, so records are short.</p>`;
+    <p class="card-small">A table for each stat and team (★ = the team that gets the most and gives up the least in that stat), with every player of that team projected 15+ min (starters and bench). Over = his games for this team before this one with a saved Sportsbet main line in that stat, and how many he went over it (90%+ highlighted). Order: Minutes (projected), Over % (highest %, then most games), Most games (most games, then most overs: 3/6 above 5/5), Odds (Sportsbet's over price, biggest first) or Projection (Claude's projection for that stat, highest first); tapping the Over heading sorts by Over %, the Tonight heading by Sportsbet's line (highest first). Tonight = Sportsbet's line with its over price; Got ✓ = he went over it. Sportsbet's main lines were only saved from late November, so records are short.</p>`;
 }
 
 // Quarters (15 Dec 2026, Nate: "for every player go back until the start of the season and write in how many points,
