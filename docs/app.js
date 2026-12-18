@@ -964,10 +964,10 @@ function dayPage(key) {
 // with sb price, odds highest and lowest… mix all games players and stats in one sortable table"): every Sportsbet
 // ladder rung (N+ points, rebounds, assists) for every player projected 15+ minutes in every game of one Melbourne
 // day whose lineup is in, with Claude's chance he reaches it (chanceOverLine(projection, N − 0.5), rungs under 3%
-// left off) and his projection (decimals dropped). Order (localStorage betsSort): Claude % (ties: bigger price),
+// left off) and his projection (decimals dropped). Order (localStorage betsSort): Claude % (ties: bigger price), Minutes (most projected minutes, ties: Claude %; 18 Dec 2026),
 // Projection (ties: Claude %), Odds high (ties: Claude %), Odds low (ties: Claude %). Shows BETS_PAGE rows at a time.
 const BETS_SORT_KEY = 'betsSort';
-const BETS_SORTS = [['claude', 'Claude %'], ['proj', 'Projection'], ['high', 'Odds high'], ['low', 'Odds low']];
+const BETS_SORTS = [['claude', 'Claude %'], ['proj', 'Projection'], ['high', 'Odds high'], ['low', 'Odds low'], ['min', 'Minutes']];
 const BETS_PAGE = 150;
 let betsShown = BETS_PAGE;
 function betRows(g) {
@@ -997,6 +997,7 @@ function sortBets(rows, by) {
     proj: (a, b) => b.proj - a.proj || b.chance - a.chance,
     high: (a, b) => b.price - a.price || b.chance - a.chance,
     low: (a, b) => a.price - b.price || b.chance - a.chance,
+    min: (a, b) => b.p.min - a.p.min || b.chance - a.chance,
   }[by];
   return rows.sort((a, b) => cmp(a, b) || b.p.min - a.p.min);
 }
@@ -1019,9 +1020,9 @@ function betsPage(key) {
   const btn = ([k, label]) => `<button data-betsort="${k}" aria-pressed="${by === k}">${label}</button>`;
   const more = rows.length > shown.length ? `<button class="more-btn" data-betsmore>Show ${Math.min(BETS_PAGE, rows.length - shown.length)} more (${rows.length - shown.length} left)</button>` : '';
   return `${head}<p class="working">${ready.length} game${ready.length === 1 ? '' : 's'} · ${rows.length} Sportsbet rungs</p>${note}
-    <div class="switch four" role="group" aria-label="Order">${BETS_SORTS.map(btn).join('')}</div>
+    <div class="switch three" role="group" aria-label="Order">${BETS_SORTS.map(btn).join('')}</div>
     <section class="card"><table class="odds"><tr><th>Player</th><th>Bet</th><th>Claude</th><th>SB</th>${fin ? '<th>Got</th>' : ''}</tr>${shown.map(row).join('')}</table>${more}</section>
-    <p class="working">Every Sportsbet ladder rung (N+ points, rebounds or assists) for players projected 15+ minutes in every game of the day, all mixed in one table. proj = Claude's projection for that stat (decimals dropped). Claude = Claude's chance he reaches the rung (rungs under 3% left off). SB = Sportsbet's price. Claude % = most likely first; Projection = biggest projection first; Odds high / low = biggest / smallest Sportsbet price first. Swipe for other days. Tap a name for his player page.</p>`;
+    <p class="working">Every Sportsbet ladder rung (N+ points, rebounds or assists) for players projected 15+ minutes in every game of the day, all mixed in one table. proj = Claude's projection for that stat (decimals dropped). Claude = Claude's chance he reaches the rung (rungs under 3% left off). SB = Sportsbet's price. Claude % = most likely first; Projection = biggest projection first; Odds high / low = biggest / smallest Sportsbet price first; Minutes = most projected minutes first (his rungs by Claude %). Swipe for other days. Tap a name for his player page.</p>`;
 }
 
 const GAME_VIEW_KEY = 'gameView';
