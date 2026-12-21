@@ -1347,7 +1347,9 @@ function gamePlayerPage(g, p) {
     const actual = g.final ? g.final.actual[p.id]?.[LADDER_STATS.indexOf(s)] : undefined;
     const res = actual === undefined || actual === null ? '' : actual > pr.line ? ' · <b class="ok">went over ✓</b>' : ' · <b class="no">stayed under ✗</b>';
     const price = (x, b) => (x ? `$${x.toFixed(2)} ${esc(b)}` : '—');
-    return `<p class="bookline"><span><b>${g.oddsSource === 'sportsbet' ? 'Sportsbet' : 'Book'} ${pr.line}</b>${g.oddsSource === 'sportsbet' ? '' : ` (${pr.books} bookmaker${pr.books === 1 ? '' : 's'})`}${c === null ? '' : ` · Claude ${pct(c)} over`}${res}</span><span class="prices">${g.oddsSource === 'sportsbet' ? `Over ${pr.over ? `$${pr.over.toFixed(2)}` : '—'} · under ${pr.under ? `$${pr.under.toFixed(2)}` : '—'}` : `Best over ${price(pr.over, pr.overBook)} · under ${price(pr.under, pr.underBook)}`}</span></p>`;
+    // The line itself sits under the stat's name (21 Dec 2026, Nate: "line one: points, Line 2: Sportsbet 21.5").
+    const bits = [g.oddsSource === 'sportsbet' ? '' : `${pr.books} bookmaker${pr.books === 1 ? '' : 's'}`, c === null ? '' : `Claude ${pct(c)} over`].filter(Boolean).join(' · ');
+    return `<p class="bookline"><span>${bits}${res && !bits ? res.replace(' · ', '') : res}</span><span class="prices">${g.oddsSource === 'sportsbet' ? `Over ${pr.over ? `$${pr.over.toFixed(2)}` : '—'} · under ${pr.under ? `$${pr.under.toFixed(2)}` : '—'}` : `Best over ${price(pr.over, pr.overBook)} · under ${price(pr.under, pr.underBook)}`}</span></p>`;
   };
   const statRow = (s) => {
     const r = likelyRange(p[s], s);
@@ -1356,7 +1358,8 @@ function gamePlayerPage(g, p) {
     const at100 = (x) => Math.min(100, (100 * x) / max);
     const band = r ? `<span class="band" style="left:${at100(r[0])}%;width:${Math.max(1, at100(r[1]) - at100(r[0]))}%"></span>` : '';
     const gotS = g.final ? g.final.actual[p.id]?.[LADDER_STATS.indexOf(s)] : undefined;
-    return `<div class="prow"><p><span>${LONG[s]}</span><span>${safeHtml(p.id, s, p[s], gotS, (n) => reachPct(g, t.id, p.id, s, n))}</span></p>
+    const lineLabel = pr ? `<small class="sbline">${g.oddsSource === 'sportsbet' ? 'Sportsbet' : 'Book'} ${pr.line}</small>` : '';
+    return `<div class="prow"><p><span class="plabel">${LONG[s]}${lineLabel}</span><span>${safeHtml(p.id, s, p[s], gotS, (n) => reachPct(g, t.id, p.id, s, n))}</span></p>
       <div class="track">${band}${pr ? `<span class="bookmark" style="left:${at100(pr.line)}%"></span>` : ''}<span class="mark" style="left:${at100(Math.floor(p[s]))}%"></span></div><p class="ends"><span>0</span><span>${max}</span></p>${bookLine(pr, s)}</div>`;
   };
   const why = [];
