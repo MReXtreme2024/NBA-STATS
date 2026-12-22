@@ -604,7 +604,9 @@ const GROUP_KEY = 'playerGroup';
 // Each entry carries `v`, the figure it is ordered by (highest first, players without one last, ties by minutes).
 function mixedPlayers(g, away, home, how, players = byMinutes) {
   const [st, by] = how.split('-');
-  const value = ({ p, t }) => {
+  const value = ({ p, t, side }) => {
+    if (how === 'min') return p.min;
+    if (how === 'off' || how === 'net') { const r = ratingOf(g, side, p.id); return r ? (how === 'off' ? r.off : r.off + defScore(r)) : -Infinity; }
     if (by === 'proj') return p[st];
     const x = safeParts(p.id, st, p[st]);
     const n = by === 'prjp' ? Number(whole(p[st])) : !x ? null : by.startsWith('safe') ? x.safe : x.high;
@@ -617,7 +619,10 @@ function mixedPlayers(g, away, home, how, players = byMinutes) {
     .sort((a, b) => b.v - a.v || b.p.min - a.p.min));
 }
 const ORDER_NAMES = { proj: 'proj', safe: 'safe', high: 'high', prjp: 'proj %', safep: 'safe %', highp: 'high %' };
-const orderSwitch = (how, rows) => `<div class="switch three psort" role="group" aria-label="Order">${rows.map((w) => ['pts', 'reb', 'ast'].map((st) => `<button data-plsort="${st}-${w}" aria-pressed="${how === `${st}-${w}`}">${SHORT[st]} ${ORDER_NAMES[w]}</button>`).join('')).join('')}</div>`;
+// All starters also sorts by minutes, offence and net (22 Dec 2026, Nate: "sort by highest minutes, and sort by highest +
+// offense, and highest + net here"); game pages keep their own order (first projected points) when one of these is chosen.
+const DAY_ORDERS = [['min', 'Minutes'], ['off', 'Offence'], ['net', 'Net']];
+const orderSwitch = (how, rows, extra = []) => `<div class="switch three psort" role="group" aria-label="Order">${extra.map(([k, name]) => `<button data-plsort="${k}" aria-pressed="${how === k}">${name}</button>`).join('')}${rows.map((w) => ['pts', 'reb', 'ast'].map((st) => `<button data-plsort="${st}-${w}" aria-pressed="${how === `${st}-${w}`}">${SHORT[st]} ${ORDER_NAMES[w]}</button>`).join('')).join('')}</div>`;
 // One player's card, on a game's Players view and on All starters (which also names the opponent).
 function playerCard(g, { p, t, side }, showOpp = false) {
   return withGame(g, () => {
@@ -741,14 +746,14 @@ function dayPage(key) {
   const games = dayGames(key);
   const dayName = games.length ? new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(games[0].start)) : key;
   const ready = games.filter((g) => !g.split && g.claude && lineupReady(g));
-  const how = readStored(PSORT_KEY, PSORT_VALUES, 'pts-proj');
+  const how = readStored(PSORT_KEY, [...DAY_ORDERS.map(([k]) => k), ...PSORT_VALUES], 'pts-proj');
   const waiting = games.length - ready.length;
   const note = waiting ? `<p class="working">${waiting} game${waiting === 1 ? '' : 's'} not in the list ${ready.length ? 'yet ' : ''}(projections show once the lineup is in).</p>` : '';
   const list = ready.flatMap((g) => mixedPlayers(g, teamById(g.awayId), teamById(g.homeId), how, startersOf).map((x) => ({ ...x, g })))
     .sort((a, b) => b.v - a.v || b.p.min - a.p.min);
   const head = `${bar(`All starters · ${dayName}`, '#/upcoming')}${dayNav(key)}`;
   if (!list.length) return `${head}<p class="message">No projections for this day yet.</p>${note}`;
-  return `${head}${orderSwitch(how, ['safe', 'proj', 'high', 'safep', 'prjp', 'highp'])}${note}
+  return `${head}${orderSwitch(how, ['safe', 'proj', 'high', 'safep', 'prjp', 'highp'], DAY_ORDERS)}${note}
     <section class="team-card"><h3 class="team-head"><span>${list.length} starters</span><small>${ready.length} game${ready.length === 1 ? '' : 's'}</small></h3>${list.map((x) => playerCard(x.g, x, true)).join('')}</section>
     ${CARD_LEGEND}`;
 }
