@@ -613,8 +613,16 @@ function changesCard(g, away, home) {
 const GROUP_KEY = 'playerGroup';
 // Every player in the game (both teams) in the Players view's order; used by the view and by swiping.
 // Each entry carries `v`, the figure it is ordered by (highest first, players without one last, ties by minutes).
+const byOrder = (a, b) => b.v - a.v || b.tie - a.tie || b.p.min - a.p.min;
 function mixedPlayers(g, away, home, how, players = byMinutes) {
   const [st, by] = how.split('-');
+  // % ties go to the bigger number (23 Dec 2026, Nate: "if there is a tie it ranks it by the highest safe stat"), then minutes.
+  const tie = ({ p }) => {
+    if (by === 'prjp') return Number(whole(p[st]));
+    if (by !== 'safep' && by !== 'highp') return 0;
+    const x = safeParts(p.id, st, p[st]);
+    return (by === 'safep' ? x?.safe : x?.high) ?? -1;
+  };
   const value = ({ p, t, side }) => {
     if (how === 'min') return p.min;
     if (['avgmin', 'minhi', 'minlo'].includes(how)) { const m = minutesPct(g, t.id, p); return !m ? -Infinity : how === 'avgmin' ? m.avg : how === 'minhi' ? m.pct : -m.pct; }
@@ -628,8 +636,8 @@ function mixedPlayers(g, away, home, how, players = byMinutes) {
   };
   return withGame(g, () => [[away, g.claude.away], [home, g.claude.home]]
     .flatMap(([t, side]) => players(side).map((p) => ({ p, t, side })))
-    .map((x) => ({ ...x, v: value(x) }))
-    .sort((a, b) => b.v - a.v || b.p.min - a.p.min));
+    .map((x) => ({ ...x, v: value(x), tie: tie(x) }))
+    .sort(byOrder));
 }
 const ORDER_NAMES = { proj: 'proj', safe: 'safe', high: 'high', prjp: 'proj %', safep: 'safe %', highp: 'high %', all: '100%' };
 // All starters also sorts by minutes, offence and net (22 Dec 2026, Nate: "sort by highest minutes, and sort by highest +
@@ -766,7 +774,7 @@ function dayPage(key) {
   const waiting = games.length - ready.length;
   const note = waiting ? `<p class="working">${waiting} game${waiting === 1 ? '' : 's'} not in the list ${ready.length ? 'yet ' : ''}(projections show once the lineup is in).</p>` : '';
   const list = ready.flatMap((g) => mixedPlayers(g, teamById(g.awayId), teamById(g.homeId), how, startersOf).map((x) => ({ ...x, g })))
-    .sort((a, b) => b.v - a.v || b.p.min - a.p.min);
+    .sort(byOrder);
   const head = `${bar(`All starters · ${dayName}`, '#/upcoming')}${dayNav(key)}`;
   if (!list.length) return `${head}<p class="message">No projections for this day yet.</p>${note}`;
   return `${head}${orderSwitch(how, ['safe', 'proj', 'high', 'safep', 'prjp', 'highp', 'all'], DAY_ORDERS)}${note}
