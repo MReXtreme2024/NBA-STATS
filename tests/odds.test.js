@@ -16,15 +16,16 @@ test('ladder rungs: best price, its bookmaker and how many bookmakers offer each
 });
 
 test('50/50 point: where the middle bookmaker chance crosses 50%', () => {
-  // 19.5: chances 1/1.6 and 1/1.5 → middle (upper) 0.667; 24.5: 1/3 and 1/4 → 0.333. 50% is halfway: 22.
+  // 19.5: chances 1/1.6 and 1/1.5 → middle (upper) 0.667; 24.5: 1/3 and 1/4 → 0.333. With Sportsbet's margin
+  // taken out (÷ 1.06): 0.629 and 0.314 → 50% at 19.5 + 5 × 0.129 / 0.314 = 21.55.
   const ev = { bookmakers: [
     { title: 'A', markets: [{ key: 'player_points_alternate', outcomes: [over('Joe Bloggs', 19.5, 1.5), over('Joe Bloggs', 24.5, 4)] }] },
     { title: 'B', markets: [{ key: 'player_points_alternate', outcomes: [over('Joe Bloggs', 19.5, 1.6), over('Joe Bloggs', 24.5, 3)] }] },
   ] };
   const m = marketMedians(ev, players);
-  assert.ok(Math.abs(m[1].pts - 22) < 1e-9);
-  // one bookmaker (Sportsbet only, 8 Dec 2026): its own 50/50 point. 19.5: 0.667, 24.5: 0.25 → 19.5 + 5 × 0.167 / 0.417
-  assert.ok(Math.abs(marketMedians({ bookmakers: [ev.bookmakers[0]] }, players)[1].pts - 21.5) < 1e-9);
+  assert.ok(Math.abs(m[1].pts - 21.55) < 1e-9);
+  // one bookmaker (Sportsbet only, 8 Dec 2026): its own 50/50 point. 19.5: 0.629, 24.5: 0.236 → 19.5 + 5 × 0.129 / 0.393
+  assert.ok(Math.abs(marketMedians({ bookmakers: [ev.bookmakers[0]] }, players)[1].pts - 21.14) < 1e-9);
   // every rung above 50%: no crossing, no figure
   const high = { bookmakers: ['A', 'B'].map((title) => ({ title, markets: [{ key: 'player_points_alternate', outcomes: [over('Joe Bloggs', 9.5, 1.1), over('Joe Bloggs', 14.5, 1.5)] }] })) };
   assert.deepEqual(marketMedians(high, players), {});

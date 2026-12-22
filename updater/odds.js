@@ -120,6 +120,9 @@ export function summariseLadders(event, players) {
 // Each player's 50/50 point per stat from the ladders (8 Dec 2026): at every line, the middle bookmaker's
 // chance (1 ÷ price); the point where that chance crosses 50%, found between the two lines either side of it.
 // Since 8 Dec 2026 only Sportsbet is fetched, so it's Sportsbet's chance (a line listed twice: its better price). { playerId: { stat: number } }.
+// 22 Dec 2026: Sportsbet's prices add up to about 106.7% (4,458 over/under pairs), so 1 ÷ price overstates every
+// chance; dividing by MARGIN first gives its fair 50/50 point (about 0.4 points lower than before).
+export const MARGIN = 1.06;
 export function marketMedians(event, players) {
   const at = {};
   for (const b of event.bookmakers ?? []) {
@@ -130,7 +133,7 @@ export function marketMedians(event, players) {
         if (o.name !== 'Over' || !Number.isFinite(o.point) || !Number.isFinite(o.price) || o.price <= 1 || !o.description) continue;
         const p = matchPlayer(o.description, players);
         if (!p) continue;
-        (((at[p.id] ??= {})[stat] ??= {})[o.point] ??= []).push(1 / o.price);
+        (((at[p.id] ??= {})[stat] ??= {})[o.point] ??= []).push(1 / o.price / MARGIN);
       }
     }
   }
