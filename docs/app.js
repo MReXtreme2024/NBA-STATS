@@ -2,6 +2,7 @@ import { MODES, cut, hundredths, playerStat, show, teamAverage, working } from '
 import { chanceOver } from './slips.js';
 import { MODEL } from './claude.js';
 import { LADDERS, LADDER_STATS, MIN_LADDER_MINUTES } from './ladders.js';
+import { PICK_TIERS, SIGNS } from './picks.js';
 
 const app = document.getElementById('app');
 const TZ = 'Australia/Melbourne';
@@ -746,7 +747,7 @@ function dayKey(iso) {
   return dayKeys.get(iso);
 }
 const dayGames = (key) => todaysGames().filter((g) => dayKey(g.start) === key).sort((a, b) => a.start.localeCompare(b.start));
-const dayLink = (key, n) => `<a class="upcoming-link day-link" href="#/day/${key}"><span>All starters</span><span class="gp">${n} game${n === 1 ? '' : 's'} mixed · sortable ›</span></a>`;
+const dayLink = (key, n) => `<a class="upcoming-link day-link" href="#/day/${key}"><span>All starters</span><span class="gp">${n} game${n === 1 ? '' : 's'} mixed · sortable ›</span></a><a class="upcoming-link day-link" href="#/best/${key}"><span>Best players</span><span class="gp">tagged ladders ›</span></a>`;
 // Swiping between daily tables (13 Dec 2026, Nate: "I also want to be able to swipe between daily tables"): every
 // Melbourne day on the Games list, oldest to newest, wrapping round; replaces the history entry like game pages.
 const allDays = () => [...new Set(todaysGames().map((g) => dayKey(g.start)))].sort();
@@ -755,14 +756,14 @@ function neighbourDay(key, step) {
   const i = days.indexOf(key);
   return i === -1 || days.length < 2 ? null : days[(i + step + days.length) % days.length];
 }
-function dayNav(key) {
+function dayNav(key, page = 'day') {
   const days = allDays();
   const i = days.indexOf(key);
   if (i === -1 || days.length < 2) return '';
   return `<nav class="game-nav" aria-label="Other days">
-    <a href="#/day/${neighbourDay(key, -1)}" data-replace aria-label="Previous day">‹</a>
+    <a href="#/${page}/${neighbourDay(key, -1)}" data-replace aria-label="Previous day">‹</a>
     <span>Day ${i + 1} of ${days.length} · swipe for more</span>
-    <a href="#/day/${neighbourDay(key, 1)}" data-replace aria-label="Next day">›</a></nav>`;
+    <a href="#/${page}/${neighbourDay(key, 1)}" data-replace aria-label="Next day">›</a></nav>`;
 }
 // Every starter, including the few projected under 15 minutes (the game page's list leaves those off).
 const startersOf = (side) => side.players.filter((p) => p.starter);
@@ -780,6 +781,74 @@ function dayPage(key) {
   return `${head}${orderSwitch(how, ['safe', 'proj', 'high', 'safep', 'prjp', 'highp', 'all'], DAY_ORDERS)}${note}
     <section class="team-card"><h3 class="team-head"><span>${list.length} starters</span><small>${ready.length} game${ready.length === 1 ? '' : 's'}</small></h3>${list.map((x) => playerCard(x.g, x, true)).join('')}</section>
     ${CARD_LEGEND}`;
+}
+
+// Best players (23 Dec 2026, Nate: "a separate page on the app that list only the best players and ladders based on
+// report. Maybe a tag system"): for each Melbourne day, only the starters with a tagged ladder (Elite, Strong or
+// Rising: docs/picks.js), worked out by updater/signs.js from games before tip-off. One card per player: his tagged
+// ladders, then the report's good signs and warnings for this game. Opens on Elite and Strong; Rising has its own button.
+const BEST_STAT_KEY = 'bestStat';
+const BEST_TAG_KEY = 'bestTag';
+const tierRank = (key) => PICK_TIERS.findIndex((x) => x.key === key);
+function bestCards(g, stat, tag) {
+  const cards = [];
+  for (const side of [g.claude.away, g.claude.home]) {
+    const t = teamById(side.teamId);
+    for (const p of side.players) {
+      const picks = (g.picks ?? []).filter((x) => x.id === p.id && (stat === 'all' || x.stat === stat)
+        && (tag === 'best' ? x.tier !== 'rising' : x.tier === tag))
+        .sort((a, b) => tierRank(a.tier) - tierRank(b.tier) || b.avg / b.mark - a.avg / a.mark);
+      if (picks.length) cards.push({ g, p, t, picks });
+    }
+  }
+  return cards;
+}
+function signTags(picks) {
+  const seen = new Set();
+  return picks.flatMap((x) => x.signs.map((k) => ({ ...SIGNS[k], label: SIGNS[k].text + (SIGNS[k].perStat ? ` · ${SHORT[x.stat]}` : '') })))
+    .filter((x) => !seen.has(x.label) && seen.add(x.label))
+    .sort((a, b) => b.good - a.good)
+    .map((x) => `<span class="sign ${x.good ? 'good' : 'bad'}">${x.good ? '+' : '−'} ${esc(x.label)}</span>`).join('');
+}
+function bestCard({ g, p, t, picks }) {
+  const actual = g.final?.actual[p.id];
+  const opp = teamById(t.id === g.homeId ? g.awayId : g.homeId);
+  const rows = picks.map((x) => {
+    const got = actual?.[RUNG_STATS.indexOf(x.stat)];
+    const result = !g.final ? '' : got === undefined ? '<span class="bgot">Didn\'t play</span>'
+      : `<span class="bgot ${got >= x.mark ? 'hit' : 'miss'}">Got ${got} ${got >= x.mark ? '✓' : '✗'}</span>`;
+    return `<span class="brow"><span class="tier ${x.tier}">${PICK_TIERS[tierRank(x.tier)].name}</span><b>${x.mark}+ ${LONG[x.stat].toLowerCase()}</b>${result}
+      <small>${x.hits} of his last ${x.of} · averages ${Math.floor(x.avg)} · Claude projects ${whole(p[x.stat])}</small></span>`;
+  }).join('');
+  const signs = signTags(picks);
+  return `<a class="pcard bcard" href="#/game/${g.id}/player/${p.id}"><span class="pname">${pill(t)} ${esc(p.name)}<span class="prole">${t.id === g.homeId ? 'v' : '@'} ${esc(opp.code)} · ${Math.floor(p.min)} min${tagOf(p)}</span></span>${rows}${signs ? `<span class="signs">${signs}</span>` : ''}</a>`;
+}
+function bestPage(key) {
+  const games = dayGames(key);
+  const dayName = games.length ? new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(games[0].start)) : key;
+  const ready = games.filter((g) => !g.split && g.claude && lineupReady(g));
+  const stat = readStored(BEST_STAT_KEY, ['all', ...RUNG_STATS], 'all');
+  const tag = readStored(BEST_TAG_KEY, ['best', ...PICK_TIERS.map((x) => x.key)], 'best');
+  const waiting = games.length - ready.length;
+  const note = waiting ? `<p class="working">${waiting} game${waiting === 1 ? '' : 's'} not in the list ${ready.length ? 'yet ' : ''}(tags show once the lineup is in${!ready.length && !games[0].started ? `, from ${checkFrom(games[0])}` : ''}).</p>` : '';
+  const head = `${bar(`Best players · ${dayName}`, '#/upcoming')}${dayNav(key, 'best')}`;
+  const list = ready.flatMap((g) => bestCards(g, stat, tag))
+    .sort((a, b) => tierRank(a.picks[0].tier) - tierRank(b.picks[0].tier) || b.picks[0].avg / b.picks[0].mark - a.picks[0].avg / a.picks[0].mark);
+  const button = (attr, k, name, on) => `<button data-${attr}="${k}" aria-pressed="${on === k}">${name}</button>`;
+  const rec = data.pickRecord ?? {};
+  const key2 = PICK_TIERS.map((x) => {
+    const r = rec[x.key];
+    return `<li><span class="tier ${x.key}">${x.name}</span> He ${x.rule}. Reached <b>${x.rate}%</b> of the time over four seasons${r?.n ? `; this season ${r.hit} of ${r.n} (${cut(100 * r.hit, r.n)}%)` : ''}.</li>`;
+  }).join('');
+  const checked = list.flatMap((c) => (c.g.final?.actual[c.p.id] ? c.picks.map((x) => c.g.final.actual[c.p.id][RUNG_STATS.indexOf(x.stat)] >= x.mark) : []));
+  const score = checked.length ? `${checked.filter(Boolean).length} of ${checked.length} reached` : `${ready.length} game${ready.length === 1 ? '' : 's'}`;
+  return `${head}
+    <div class="switch four" role="group" aria-label="Stat">${button('beststat', 'all', 'All', stat)}${RUNG_STATS.map((s) => button('beststat', s, LONG[s], stat)).join('')}</div>
+    <div class="switch four" role="group" aria-label="Tag">${button('besttag', 'best', 'Best', tag)}${PICK_TIERS.map((x) => button('besttag', x.key, x.name, tag)).join('')}</div>${note}
+    ${ready.length ? `<section class="team-card"><h3 class="team-head"><span>${list.length} player${list.length === 1 ? '' : 's'}</span><small>${score}</small></h3>${list.map(bestCard).join('') || '<p class="none">No players with this tag</p>'}</section>` : ''}
+    <section class="card"><h3 class="card-h">What the tags mean</h3><ul class="tiers">${key2}</ul>
+    <p class="card-small">Best = Elite and Strong together. Starters only. "Averages" is his season average as a starter, from games before this one. Even an Elite ladder misses about 1 time in 7.</p>
+    <p class="card-small"><span class="sign good">+ green</span> = a good sign for this game, <span class="sign bad">− red</span> = a warning. They move the chance a little: Strong ladders reached 75% with no more warnings than good signs, 69% with more warnings.</p></section>`;
 }
 
 const GAME_VIEW_KEY = 'gameView';
@@ -1338,7 +1407,7 @@ function render() {
     return;
   }
   if (parts[0] === 'bets') { location.replace(`#/day/${parts[1] || ''}`); return; } // old All bets links
-  if (parts[0] === 'day') { // all starters: open that day's earlier game files and its teams' game logs first
+  if (parts[0] === 'day' || parts[0] === 'best') { // all starters, best players: open that day's earlier game files and its teams' game logs first
     const key = parts[1] || '';
     const need = [...dayGames(key).filter((g) => g.split && !gameFiles.has(g.id)).map((g) => loadGame(g.id)),
       ...[...new Set(dayGames(key).flatMap((g) => [g.awayId, g.homeId]))].filter((id) => !logFiles.has(id)).map(loadLogs)];
@@ -1348,8 +1417,8 @@ function render() {
       Promise.all(need).then(() => { if (location.hash === hash) render(); });
       return;
     }
-    document.title = 'All starters';
-    app.innerHTML = dayPage(key);
+    document.title = parts[0] === 'best' ? 'Best players' : 'All starters';
+    app.innerHTML = parts[0] === 'best' ? bestPage(key) : dayPage(key);
     for (const g of dayGames(key)) if (g.split) gameFiles.delete(g.id); // a file that failed: try again next time
     return;
   }
@@ -1406,6 +1475,10 @@ app.addEventListener('click', (e) => {
   if (qtBtn) { store(QSORT_KEY, qtBtn.dataset.qtsort); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const psortBtn = e.target.closest('[data-plsort]');
   if (psortBtn) { store(PSORT_KEY, psortBtn.dataset.plsort); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  for (const [attr, k] of [['beststat', BEST_STAT_KEY], ['besttag', BEST_TAG_KEY]]) {
+    const b = e.target.closest(`[data-${attr}]`);
+    if (b) { store(k, b.dataset[attr]); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  }
   const sstatBtn = e.target.closest('[data-sstat]');
   if (sstatBtn) { store(SHORT_STAT_KEY, sstatBtn.dataset.sstat); const q = app.querySelector('#short-q')?.value ?? ''; const y = window.scrollY; render(); restoreShort(q); window.scrollTo(0, y); return; }
   const ssortBtn = e.target.closest('[data-ssort]');
@@ -1421,7 +1494,7 @@ app.addEventListener('click', (e) => {
   const modeBtn = e.target.closest('[data-mode]');
   if (modeBtn) { saveMode(modeBtn.dataset.mode); render(); return; }
   const toPlayer = e.target.closest('a[href*="/player/"]');
-  if (toPlayer && location.hash.startsWith('#/day/')) { try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ hash: location.hash, y: window.scrollY })); } catch {} }
+  if (toPlayer && /^#\/(day|best)\//.test(location.hash)) { try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ hash: location.hash, y: window.scrollY })); } catch {} }
   const replaceLink = e.target.closest('a[data-replace]');
   if (replaceLink) { e.preventDefault(); location.replace(replaceLink.getAttribute('href')); return; }
   const row = e.target.closest('tr[data-href]');
@@ -1446,7 +1519,7 @@ document.addEventListener('touchstart', (e) => {
 document.addEventListener('touchend', (e) => {
   const m = /^#\/game\/([^/]+)$/.exec(location.hash);
   const pm = /^#\/game\/([^/]+)\/player\/([^/]+)$/.exec(location.hash);
-  const dm = /^#\/day\/([^/]+)$/.exec(location.hash);
+  const dm = /^#\/(day|best)\/([^/]+)$/.exec(location.hash);
   if (!touch || (!m && !pm && !dm)) return;
   const t = e.changedTouches[0];
   const dx = t.clientX - touch.x;
@@ -1454,8 +1527,8 @@ document.addEventListener('touchend', (e) => {
   touch = null;
   if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy)) return; // not a clear sideways swipe
   if (dm) { // all starters: next / previous day (13 Dec 2026, Nate's request)
-    const k = neighbourDay(dm[1], dx < 0 ? 1 : -1);
-    if (k) location.replace(`#/day/${k}`);
+    const k = neighbourDay(dm[2], dx < 0 ? 1 : -1);
+    if (k) location.replace(`#/${dm[1]}/${k}`);
     return;
   }
   if (pm) { // player page: next / previous player in the same game (7 Dec 2026, Nate's request)
