@@ -606,6 +606,7 @@ function mixedPlayers(g, away, home, how, players = byMinutes) {
   const [st, by] = how.split('-');
   const value = ({ p, t, side }) => {
     if (how === 'min') return p.min;
+    if (['avgmin', 'minhi', 'minlo'].includes(how)) { const m = minutesPct(g, t.id, p); return !m ? -Infinity : how === 'avgmin' ? m.avg : how === 'minhi' ? m.pct : -m.pct; }
     if (how === 'off' || how === 'net') { const r = ratingOf(g, side, p.id); return r ? (how === 'off' ? r.off : r.off + defScore(r)) : -Infinity; }
     if (by === 'proj') return p[st];
     const x = safeParts(p.id, st, p[st]);
@@ -621,7 +622,9 @@ function mixedPlayers(g, away, home, how, players = byMinutes) {
 const ORDER_NAMES = { proj: 'proj', safe: 'safe', high: 'high', prjp: 'proj %', safep: 'safe %', highp: 'high %' };
 // All starters also sorts by minutes, offence and net (22 Dec 2026, Nate: "sort by highest minutes, and sort by highest +
 // offense, and highest + net here"); game pages keep their own order (first projected points) when one of these is chosen.
-const DAY_ORDERS = [['min', 'Minutes'], ['off', 'Offence'], ['net', 'Net']];
+const DAY_ORDERS = [['min', 'Minutes'], ['off', 'Offence'], ['net', 'Net'],
+  // 22 Dec 2026, Nate: "highest avg minutes, highest minute %, lowest minute percentage" (the "Avg N · X%" under the minutes)
+  ['avgmin', 'Avg min'], ['minhi', 'Min % high'], ['minlo', 'Min % low']];
 const orderSwitch = (how, rows, extra = []) => `<div class="switch three psort" role="group" aria-label="Order">${extra.map(([k, name]) => `<button data-plsort="${k}" aria-pressed="${how === k}">${name}</button>`).join('')}${rows.map((w) => ['pts', 'reb', 'ast'].map((st) => `<button data-plsort="${st}-${w}" aria-pressed="${how === `${st}-${w}`}">${SHORT[st]} ${ORDER_NAMES[w]}</button>`).join('')).join('')}</div>`;
 // One player's card, on a game's Players view and on All starters (which also names the opponent).
 function playerCard(g, { p, t, side }, showOpp = false) {
