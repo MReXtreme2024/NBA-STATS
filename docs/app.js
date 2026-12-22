@@ -329,7 +329,7 @@ function upcomingPage() {
     if (!days.has(day)) days.set(day, []);
     days.get(day).unshift(g); // within a day, earliest tip-off first
   }
-  const earlier = [...days].map(([day, list]) => `<h3 class="day">${esc(day)}</h3>${dayLink(dayKey(list[0].start), dayGames(dayKey(list[0].start)).length)}${betsLink(dayKey(list[0].start))}<ul class="games-list">${list.map((g) => {
+  const earlier = [...days].map(([day, list]) => `<h3 class="day">${esc(day)}</h3>${dayLink(dayKey(list[0].start), dayGames(dayKey(list[0].start)).length)}<ul class="games-list">${list.map((g) => {
     const away = teamById(g.awayId);
     const home = teamById(g.homeId);
     const status = g.final ? `<span class="proj-score">Final ${g.final.score[g.awayId]} – ${g.final.score[g.homeId]}</span>` : '<span class="proj-score">Started</span>';
@@ -338,7 +338,7 @@ function upcomingPage() {
       <span class="when">${status}${startText(g.start)}</span></a></li>`;
   }).join('')}</ul>`).join('');
   const earlierList = earlier ? `<h2 class="group">Earlier games <small>pre-game projections${data.upcoming.earlier.some((g) => g.final) ? ', checked' : ''}</small></h2>${earlier}` : '';
-  const body = !games.length && !earlier ? null : view === 'diffs' ? differences(games) : `${games.length ? `${dayLink(dayKey(games[0].start), dayGames(dayKey(games[0].start)).length)}${betsLink(dayKey(games[0].start))}<ul class="games-list">${rows}</ul>` : ''}${earlierList}`;
+  const body = !games.length && !earlier ? null : view === 'diffs' ? differences(games) : `${games.length ? `${dayLink(dayKey(games[0].start), dayGames(dayKey(games[0].start)).length)}<ul class="games-list">${rows}</ul>` : ''}${earlierList}`;
   const shown = body !== null
     ? body
     : '<p class="message">No upcoming games right now. The list refreshes with each nightly update.</p>';
@@ -501,27 +501,6 @@ const REACH_SORTS = ['safe', 'high', 'prjp', 'safep', 'highp'];
 // Reach % rows back (15 Dec 2026, Nate: "add sort buttons for highest projection percentage, highest safe projection
 // percentage, highest max projection percentage"): by the (N%) beside the projection, the safe or the high number.
 const PSORT_VALUES = ['pts-proj', 'reb-proj', 'ast-proj', ...REACH_SORTS.flatMap((w) => ['pts', 'reb', 'ast'].map((s) => `${s}-${w}`))];
-function sortPlayers(g, list, how, side) {
-  const m = /^(pts|reb|ast)-(over|under)$/.exec(how);
-  if (m) {
-    const v = (p) => { const x = safeParts(p.id, m[1], p[m[1]]); const pc = x && (m[2] === 'over' ? x.overPct : x.underPct); return pc ?? -1; };
-    return [...list].sort((a, b) => v(b) - v(a) || b.min - a.min);
-  }
-  // Offence / Defence (10 Dec 2026, Nate: "one for higher offense and one for higher defense"): his on-court
-  // scores, best first (defence: plus is good), players without one last, ties by minutes. Net = Off + Def
-  // (10 Dec 2026, Nate: "add defense + offense").
-  if (how === 'off' || how === 'def' || how === 'net') {
-    const v = (p) => { const r = ratingOf(g, side, p.id); return r ? (how === 'off' ? r.off : how === 'def' ? defScore(r) : r.off + defScore(r)) : -Infinity; };
-    return [...list].sort((a, b) => v(b) - v(a) || b.min - a.min);
-  }
-  if (how.endsWith('-proj')) {
-    const s = how.slice(0, -5);
-    return [...list].sort((a, b) => b[s] - a[s] || b.min - a.min);
-  }
-  if (!RUNG_STATS.includes(how)) return list;
-  const key = (p) => projRung(g, p.id, how, p[how]);
-  return list.map((p) => ({ p, r: key(p) })).sort((a, b) => (b.r.chance ?? 0) - (a.r.chance ?? 0) || b.r.n - a.r.n || b.p.min - a.p.min).map((x) => x.p);
-}
 // Max miss and safe number (11 Dec 2026, Nate: "have the big projection number and then a red number which is the
 // maximum you have missed by on this player with a gold number being projection - max miss = safe number"):
 // red = how far he finishes under Claude's projection on average when he goes under, this season (app-data
@@ -588,18 +567,6 @@ function safeHtml(pid, stat, mu, actual, reach) {
   return `<span class="sgrp">${minus}${proj}${plus}</span>`;
 }
 
-// Odds of the safe number (11 Dec 2026, Nate: "get rid of the def… the ladder… the Sportsbet odds. What I want it
-// replaced with is the odds of the safe number"): Claude's chance he reaches the gold safe number S (S+), and under it
-// Sportsbet's price for that exact rung (SB — when Sportsbet doesn't offer it; nothing without a Sportsbet ladder).
-function safeOddsHtml(g, pid, stat, mu, actual, cls) {
-  const x = safeParts(pid, stat, mu);
-  if (!x || x.safe < 1) return '';
-  const chance = chanceOverLine(mu, stat, x.safe - 0.5);
-  const rung = g.sportsbet?.[pid]?.[stat]?.find((r) => r.n === x.safe);
-  const sb = !g.sportsbet ? '' : rung?.price ? `SB $${rung.price.toFixed(2)}` : 'SB —';
-  return `<span class="${cls}"><b>${x.safe}+ · ${chance === null ? '—' : pct(chance)}</b>${sb ? `<span>${sb}</span>` : ''}</span>`;
-}
-
 // Projected score card: both teams' scores (whole numbers), the total and the margin, with the betting line.
 function scoreCard(g, away, home) {
   const c = g.claude;
@@ -634,113 +601,52 @@ function changesCard(g, away, home) {
 // don't want to see them. Maybe have a bench button instead"): the Players view shows one group at a time.
 const GROUP_KEY = 'playerGroup';
 // Every player in the game (both teams) in the Players view's order; used by the view and by swiping.
-function mixedPlayers(g, away, home, how) {
-  const all = [[away, g.claude.away], [home, g.claude.home]].flatMap(([t, side]) => byMinutes(side).map((p) => ({ p, t, side })));
-  const m = /^(pts|reb|ast)-(safe|high|prjp|safep|highp)$/.exec(how);
-  if (m) {
-    const v = ({ p, t }) => withGame(g, () => {
-      const st = m[1];
-      const x = safeParts(p.id, st, p[st]);
-      const n = m[2] === 'prjp' ? Number(whole(p[st])) : !x ? null : m[2].startsWith('safe') ? x.safe : x.high;
-      if (n === null || n === undefined) return -1;
-      if (m[2] === 'safe' || m[2] === 'high') return n;
-      return reachPct(g, t.id, p.id, st, n) ?? -1;
-    });
-    return all.map((x) => ({ x, v: v(x) })).sort((a, b) => b.v - a.v || b.x.p.min - a.x.p.min).map((y) => y.x);
-  }
-  const order = withGame(g, () => sortPlayers(g, all.map((x) => x.p), how));
-  return order.map((p) => all.find((x) => x.p === p));
+// Each entry carries `v`, the figure it is ordered by (highest first, players without one last, ties by minutes).
+function mixedPlayers(g, away, home, how, players = byMinutes) {
+  const [st, by] = how.split('-');
+  const value = ({ p, t }) => {
+    if (by === 'proj') return p[st];
+    const x = safeParts(p.id, st, p[st]);
+    const n = by === 'prjp' ? Number(whole(p[st])) : !x ? null : by.startsWith('safe') ? x.safe : x.high;
+    if (n === null || n === undefined) return -1;
+    return by === 'safe' || by === 'high' ? n : reachPct(g, t.id, p.id, st, n) ?? -1;
+  };
+  return withGame(g, () => [[away, g.claude.away], [home, g.claude.home]]
+    .flatMap(([t, side]) => players(side).map((p) => ({ p, t, side })))
+    .map((x) => ({ ...x, v: value(x) }))
+    .sort((a, b) => b.v - a.v || b.p.min - a.p.min));
 }
-// Starters and bench combined (14 Dec 2026, Nate: "Combine starters and bench"): the first button now shows everyone.
-const inGroup = () => () => true;
+const ORDER_NAMES = { proj: 'proj', safe: 'safe', high: 'high', prjp: 'proj %', safep: 'safe %', highp: 'high %' };
+const orderSwitch = (how, rows) => `<div class="switch three psort" role="group" aria-label="Order">${rows.map((w) => ['pts', 'reb', 'ast'].map((st) => `<button data-plsort="${st}-${w}" aria-pressed="${how === `${st}-${w}`}">${SHORT[st]} ${ORDER_NAMES[w]}</button>`).join('')).join('')}</div>`;
+// One player's card, on a game's Players view and on All starters (which also names the opponent).
+function playerCard(g, { p, t, side }, showOpp = false) {
+  return withGame(g, () => {
+    const actual = g.final ? g.final.actual[p.id] : undefined;
+    const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small>${safeHtml(p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], (n) => reachPct(g, t.id, p.id, s, n))}</span>`;
+    const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast</p>` : '<p class="pgot">Didn\'t play</p>';
+    const opp = !showOpp ? '' : `${t.id === g.homeId ? 'v' : '@'} ${esc(teamById(t.id === g.homeId ? g.awayId : g.homeId).code)} · `;
+    return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${pill(t)} ${esc(p.name)}<span class="prole">${opp}${roleTag(p)}${tagOf(p)}${backTag(p)}</span>${ratingLine(ratingOf(g, side, p.id))}</span><span class="pmin"><span><b>${Math.floor(p.min)}</b> MIN</span>${minutesPctHtml(minutesPct(g, t.id, p))}</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${got}</a>`;
+  });
+}
+const CARD_LEGEND = `<p class="legend notes"><span>Big number = projected minutes</span><span>Red = how far he finishes under Claude\'s projection on average when he goes under; gold = the safe number (projection minus red)</span><span>Green = how far he finishes over Claude\'s projection on average when he goes over; the second gold number = projection plus green</span><span>Middle number = Claude\'s projection; (N%) = share of his games this season he reached that number</span><span>Proj = highest projection; safe = highest gold safe number (red row); high = highest gold high number (green row); proj % / safe % / high % = highest (N%) beside the projection, the safe number or the high number</span><span>Off / Def = his offence and defence scores (points per 100 possessions v his team\'s usual with him on court); plus is good for both</span></p>`;
 function playersView(g, away, home) {
   const c = g.claude;
   const how = readStored(PSORT_KEY, PSORT_VALUES, 'pts-proj');
-  const group = readStored(GROUP_KEY, ['starters', 'odds', 'quarters', 'sb90'], 'starters');
+  const group = readStored(GROUP_KEY, ['starters', 'quarters'], 'starters');
   // Both teams in one list (15 Dec 2026, Nate: "I don't want the teams separated… sort the highest percentage of
   // overs and unders and all players in the game"): every player in the game in the chosen order, team tag on each card.
   // Bench players hidden (15 Dec 2026, Nate: "make the bench players disappear. Make sure to give them projections but
-  // I don't want to see them"): only starters are listed; bench players are still projected (team totals, Odds).
-  const cards = mixedPlayers(g, away, home, how).filter(({ p }) => p.starter).map(({ p, t, side }) => {
-    const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small>${safeHtml(p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], (n) => reachPct(g, t.id, p.id, s, n))}</span>`;
-    const actual = g.final ? g.final.actual[p.id] : undefined;
-    const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast</p>` : '<p class="pgot">Didn\'t play</p>';
-    return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${pill(t)} ${esc(p.name)}<span class="prole">${roleTag(p)}${tagOf(p)}${backTag(p)}</span>${ratingLine(ratingOf(g, side, p.id))}</span><span class="pmin"><span><b>${Math.floor(p.min)}</b> MIN</span>${minutesPctHtml(minutesPct(g, t.id, p))}</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${got}</a>`;
-  }).join('');
+  // I don't want to see them"): only starters are listed; bench players are still projected (team totals, Quarters).
+  const cards = mixedPlayers(g, away, home, how).filter(({ p }) => p.starter).map((x) => playerCard(g, x)).join('');
   const both = `<section class="team-card"><h3 class="team-head"><span>${esc(away.code)} @ ${esc(home.code)}</span><small>${esc(away.code)} ${Math.floor(c.away.score)} · ${esc(home.code)} ${Math.floor(c.home.score)}</small></h3>${cards || '<p class="none">No players projected 15+ minutes</p>'}</section>`;
   return `
-    <div class="switch four" role="group" aria-label="Players shown"><button data-group="starters" aria-pressed="${group === 'starters'}">Players</button><button data-group="odds" aria-pressed="${group === 'odds'}">Odds</button><button data-group="quarters" aria-pressed="${group === 'quarters'}">Quarters</button><button data-group="sb90" aria-pressed="${group === 'sb90'}">SB 90%</button></div>
-    ${group === 'quarters' ? quartersView(g, away, home) : ''}
-    ${group === 'sb90' ? sb90View(g, away, home) : ''}
-    ${group !== 'starters' ? '' : `<div class="switch three psort" role="group" aria-label="Order">${['proj', ...REACH_SORTS].map((w) => ['pts', 'reb', 'ast'].map((st) => `<button data-plsort="${st}-${w}" aria-pressed="${how === `${st}-${w}`}">${SHORT[st]} ${({ proj: 'proj', safe: 'safe', high: 'high', prjp: 'proj %', safep: 'safe %', highp: 'high %' })[w]}</button>`).join('')).join('')}</div>`}
-    ${group === 'odds' ? oddsTables(g, away, home) : group === 'quarters' || group === 'sb90' ? '' : both}
-    ${group !== 'starters' ? '' : `<p class="legend notes"><span>Big number = projected minutes</span><span>Red = how far he finishes under Claude\'s projection on average when he goes under; gold = the safe number (projection minus red)</span><span>Green = how far he finishes over Claude\'s projection on average when he goes over; the second gold number = projection plus green</span><span>Middle number = Claude\'s projection; (N%) = share of his games this season he reached that number</span><span>Proj = highest projection; safe = highest gold safe number (red row); high = highest gold high number (green row); proj % / safe % / high % = highest (N%) beside the projection, the safe number or the high number</span><span>Off / Def = his offence and defence scores (points per 100 possessions v his team\'s usual with him on court); plus is good for both</span></p>`}
+    <div class="switch" role="group" aria-label="Players shown"><button data-group="starters" aria-pressed="${group === 'starters'}">Players</button><button data-group="quarters" aria-pressed="${group === 'quarters'}">Quarters</button></div>
+    ${group === 'quarters' ? quartersView(g, away, home) : `${orderSwitch(how, ['proj', ...REACH_SORTS])}${both}`}
+    ${group !== 'starters' ? '' : CARD_LEGEND}
     ${g.lineup?.confirmed && Object.keys(g.props ?? {}).length ? '<p class="working">Points, rebounds and assists mix Claude\'s formula with Sportsbet\'s figure for each player (the point its ladder makes 50/50, where it has one): 75% Sportsbet for points and assists, 60% for rebounds. Tested on 320 games this season: misses about 4% smaller for points and 2–3% for rebounds and assists.</p>' : ''}
     <a class="upcoming-link" href="#/accuracy"><span>How accurate is it?</span><span class="gp">›</span></a>`;
 }
 
-
-// SB 90% (17 Dec 2026, Nate: "any player that has gone over the SB line 90+ % or gone under the SB line 90+ %"):
-// every player in the game projected 15+ min (starters and bench) whose games for this team before tip-off with a
-// saved Sportsbet main line (Projection record's "Over SB line") went over it 90%+ or under it 90%+, for PTS / REB /
-// AST, with at least SB90_MIN games. Whole numbers: 10 × hits ≥ 9 × games.
-const SB90_MIN = 1;
-const SB90_SORT_KEY = 'sb90Sort';
-function sbRecord(g, teamId, pid, stat) {
-  const L = logFiles.get(teamId);
-  const gs = teamGames(teamId, g.start);
-  if (!L || !gs) return null;
-  const before = new Set(gs.map((x) => x.id));
-  const rows = (L.players[pid]?.proj ?? []).filter((r) => before.has(r[0]) && r[1] === stat && r[4] !== null);
-  return { n: rows.length, over: rows.filter((r) => r[3] > r[4]).length, under: rows.filter((r) => r[3] < r[4]).length };
-}
-function sb90View(g, away, home) {
-  // Team tables (18 Dec 2026, Nate: the "Gets the most and gives up the least" box "on the top of the page and then
-  // I want the tables to be the team that has the stat ie no table for points but a table of rebounds for GSW with
-  // every players records in the stat"): one table per stat that has a team, with every player of that team
-  // projected 15+ min: his record over and under Sportsbet's main line in that stat, tonight's line, Got.
-  if (!away.gp || !home.gp) return '<section class="card"><p class="card-line">Not enough games yet.</p></section>';
-  const win = bothWinners(away, home);
-  const by = readStored(SB90_SORT_KEY, ['min', 'over', 'games', 'odds', 'line', 'proj'], 'min');
-  const sides = { [away.id]: g.claude.away, [home.id]: g.claude.home };
-  const pctOf = (h, n) => (n ? cut(100 * h, n) : -1);
-  // Both teams, all three stats (18 Dec 2026, Nate: "Can you add both teams for all three stats"): a table for
-  // each stat and team (away then home); the team that gets the most and gives up the least is marked ★.
-  const tables = BOTH_STATS.flatMap(([st, label]) => [away, home].map((t) => [st, label, t])).map(([st, label, t]) => {
-    const rows = byMinutes(sides[t.id]).map((p) => ({ p, r: sbRecord(g, t.id, p.id, st) ?? { n: 0, over: 0, under: 0 } }));
-    // Odds sort (18 Dec 2026, Nate: "I also want to sort by odds"): biggest Sportsbet over price first, players
-    // without one last, ties by the over record then minutes.
-    const price = (p) => propOf(g, p.id, st)?.over ?? -1;
-    const byRec = (x, y) => pctOf(y.r.over, y.r.n) - pctOf(x.r.over, x.r.n) || y.r.n - x.r.n;
-    if (by === 'over') rows.sort((x, y) => byRec(x, y) || y.p.min - x.p.min);
-    if (by === 'odds') rows.sort((x, y) => price(y.p) - price(x.p) || byRec(x, y) || y.p.min - x.p.min);
-    // Most games (18 Dec 2026, Nate: "sort by highest/highest… So 3/6 is higher than 5/5"): most games with a
-    // Sportsbet line first, then most overs, then minutes.
-    // Line sort (18 Dec 2026, Nate: "Tonight should sort by highest line"): the Tonight heading sorts by Sportsbet's
-    // line, highest first (players without one last; ties by over price, then record, then minutes).
-    const lineOf = (p) => propOf(g, p.id, st)?.line ?? -1;
-    if (by === 'line') rows.sort((x, y) => lineOf(y.p) - lineOf(x.p) || price(y.p) - price(x.p) || byRec(x, y) || y.p.min - x.p.min);
-    // Projection sort (18 Dec 2026, Nate: "add a sort button for highest projection"): Claude's projection for
-    // this stat, highest first, ties by minutes.
-    if (by === 'proj') rows.sort((x, y) => (y.p[st] ?? -1) - (x.p[st] ?? -1) || y.p.min - x.p.min);
-    if (by === 'games') rows.sort((x, y) => y.r.n - x.r.n || y.r.over - x.r.over || y.p.min - x.p.min);
-    const rec = (h, n, dir) => (n ? `${h}/${n}<br><small${10 * h >= 9 * n ? ` class="sb90hit ${dir}"` : ''}>${cut(100 * h, n)}%</small>` : '—');
-    const body = rows.map(({ p, r }) => {
-      const line = propOf(g, p.id, st);
-      const act = g.final ? g.final.actual[p.id] : undefined;
-      const v = act?.[LADDER_STATS.indexOf(st)];
-      let got = '';
-      if (g.final) got = act === undefined || act === null ? '<small>Didn\'t play</small>' : `${v}${line ? ` ${v > line.line ? '✓' : '✗'}` : ''}`;
-      return `<tr><td><a href="#/game/${g.id}/player/${p.id}">${esc(p.name)}</a>${p.starter ? '' : ' <small>Bench</small>'}</td><td>${rec(r.over, r.n, 'over')}</td><td>${line ? `${line.line}${line.over ? `<br><small>$${line.over.toFixed(2)}</small>` : ''}` : '—'}</td>${g.final ? `<td>${got}</td>` : ''}</tr>`;
-    }).join('');
-    const th = (k, name) => `<th class="sbsort"${by === k ? ' aria-sort="descending"' : ''}><button data-sb90sort="${by === k ? 'min' : k}">${name}${by === k ? ' ↓' : ''}</button></th>`;
-    return `<section class="card"><h3 class="card-h">${label} · ${pill(t)}${win[st] === t ? ' ★' : ''}</h3><table class="fst sb90"><thead><tr><th>Player</th>${th('over', 'Over')}${th('line', 'Tonight')}${g.final ? '<th>Got</th>' : ''}</tr></thead><tbody>${body}</tbody></table></section>`;
-  }).join('');
-  const sortBtn = (k, name) => `<button data-sb90sort="${k}" aria-pressed="${by === k}">${name}</button>`;
-  const sortBar = tables ? `<div class="switch three" role="group" aria-label="Order">${sortBtn('min', 'Minutes')}${sortBtn('over', 'Over %')}${sortBtn('games', 'Most games')}${sortBtn('odds', 'Odds')}${sortBtn('proj', 'Projection')}</div>` : '';
-  return `<section class="card">${bothBoxHtml(win)}</section>${sortBar}${tables}
-    <p class="card-small">A table for each stat and team (★ = the team that gets the most and gives up the least in that stat), with every player of that team projected 15+ min (starters and bench). Over = his games for this team before this one with a saved Sportsbet main line in that stat, and how many he went over it (90%+ highlighted). Order: Minutes (projected), Over % (highest %, then most games), Most games (most games, then most overs: 3/6 above 5/5), Odds (Sportsbet's over price, biggest first) or Projection (Claude's projection for that stat, highest first); tapping the Over heading sorts by Over %, the Tonight heading by Sportsbet's line (highest first). Tonight = Sportsbet's line with its over price; Got ✓ = he went over it. Sportsbet's main lines were only saved from late November, so records are short.</p>`;
-}
 
 // Quarters (15 Dec 2026, Nate: "for every player go back until the start of the season and write in how many points,
 // rebounds, and assists they get in every quarter. Lowest amount in red and highest amount in green avg in gold"):
@@ -800,103 +706,18 @@ function quartersView(g, away, home) {
     <p class="legend notes"><span><b class="qlo">Red</b> = his lowest in that quarter this season</span><span><b class="qav">Gold</b> = his average in that quarter (2 decimals, cut)</span><span><b class="qhi">Green</b> = his highest in that quarter</span><span>Total = Q1 to Q4: gold is the four averages added up, red / green his lowest / highest whole game (overtime left out)</span><span>Got = what he actually had in this game (finished games, overtime included)</span><span>Minutes = by projected minutes; PTS / REB / AST total = highest gold Total first</span><span>From his games for this team before this game's tip-off (overtime left out). Big number = games counted.</span></p>`;
 }
 
-// Odds page (11 Dec 2026, Nate: "Instead of the bench button I would like an odds button… Table 1: sorts by highest
-// odds in points, rebounds, and assists for both teams. Table 2: … sorts by the highest odds (teams are mixed
-// together and stats are mixed as well)"). Each row is a player's safe number for one stat with Claude's chance of
-// reaching it and Sportsbet's price for that number; "highest odds" = Sportsbet's biggest price (Nate: "I meant
-// Sportsbet odds"), ties by Claude %; rows Sportsbet doesn't price go last, by Claude %. Table 1 is each team in
-// turn (away then home), Points, Rebounds, Assists within it (Nate: "Team A points then Team A rebounds then Team A
-// assists then the same for Team B"). Every player projected 15+ minutes (starters and bench) with a shortfall record and a safe
-// number of 1 or more.
-function oddsRows(g, away, home) { return withGame(g, () => oddsRowsIn(g, away, home)); }
-function oddsRowsIn(g, away, home) {
-  const rows = [];
-  for (const [t, side] of [[away, g.claude.away], [home, g.claude.home]]) {
-    for (const p of byMinutes(side)) {
-      for (const stat of ['pts', 'reb', 'ast']) {
-        const x = safeParts(p.id, stat, p[stat]);
-        if (!x || x.safe < 1) continue;
-        const chance = chanceOverLine(p[stat], stat, x.safe - 0.5);
-        if (chance === null) continue;
-        const rung = g.sportsbet?.[p.id]?.[stat]?.find((r) => r.n === x.safe);
-        const got = g.final ? g.final.actual[p.id]?.[LADDER_STATS.indexOf(stat)] : undefined;
-        rows.push({ t, p, stat, safe: x.safe, chance, price: rung?.price ?? null, got });
-      }
-    }
-  }
-  return rows.sort((a, b) => (b.price ?? 0) - (a.price ?? 0) || b.chance - a.chance || b.safe - a.safe || b.p.min - a.p.min);
+// All starters (22 Dec 2026, Nate: "get rid of sb 90% and odds… the daily tables and all bets tables. I want it replaced
+// with a button that allows me to sort every game and starting player mixed"): one page per Melbourne day with every
+// starter from every game of that day in one list, the Players view's cards and its order (same remembered choice).
+// One formatter, and each date worked out once: making them again for every player took seconds per tap.
+const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+const dayKeys = new Map();
+function dayKey(iso) {
+  if (!dayKeys.has(iso)) dayKeys.set(iso, dayFmt.format(new Date(iso)));
+  return dayKeys.get(iso);
 }
-// "Claude" and "SB" headings sort both tables (11 Dec 2026, Nate: "The "Claude" and "SB" should be sort buttons"):
-// SB = biggest Sportsbet price first (ties by Claude %); Claude = highest Claude % first (ties by bigger price).
-const ODDS_SORT_KEY = 'oddsSort';
-const MULTI_MIN = 1.3;
-// Multi legs: starters only, safe number at least 10 points / 6 rebounds / 4 assists (13 Dec 2026, Nate: "make sure
-// the multi includes no bench players. No one under 10+ points, 6+ rebounds, 4+ assists"); same rule in build.js.
-const MULTI_SAFE_MIN = { pts: 10, reb: 6, ast: 4 };
-// Tables 1–3 (15 Dec 2026, Nate: "must have 5+ points, 4+ rebounds, or 2+ assists and must have SB as well").
-const TABLE_SAFE_MIN = { pts: 5, reb: 4, ast: 2 };
-const multiLeg = (r) => r.price >= MULTI_MIN && r.p.starter && r.safe >= MULTI_SAFE_MIN[r.stat];
-// Safe (11 Dec 2026, Nate: "The safe button should also sort by highest to lowest"): biggest safe number first,
-// ties by Claude %, then bigger price. SB: biggest Sportsbet price first, ties by Claude % (needed again for the
-// daily table, where several games' rows are joined together).
-function sortOdds(rows, by) {
-  if (by === 'sb') rows.sort((a, b) => (b.price ?? 0) - (a.price ?? 0) || b.chance - a.chance || b.safe - a.safe || b.p.min - a.p.min);
-  if (by === 'safe') rows.sort((a, b) => b.safe - a.safe || b.chance - a.chance || (b.price ?? 0) - (a.price ?? 0) || b.p.min - a.p.min);
-  if (by === 'claude') rows.sort((a, b) => b.chance - a.chance || (b.price ?? 0) - (a.price ?? 0) || b.safe - a.safe || b.p.min - a.p.min);
-  return rows;
-}
-// Locked multi legs (13 Dec 2026, Nate: "the multi locks. Nothing can be added later or taken away"): saved by the
-// update that first had the game's lineup and Sportsbet ladders (g.multiLock), shown instead of the live figures.
-function lockedLegs(g, away, home) {
-  return g.multiLock.legs.map((l) => {
-    const t = l.teamId === home.id ? home : away;
-    const got = g.final ? g.final.actual[l.id]?.[LADDER_STATS.indexOf(l.stat)] : undefined;
-    return { t, p: { id: l.id, name: l.name, starter: l.starter }, stat: l.stat, safe: l.safe, chance: l.chance, price: l.price, got, g, opp: t === away ? home : away, home: t === home };
-  });
-}
-const lockTime = (at) => new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(at));
-function oddsTables(g, away, home) {
-  const by = readStored(ODDS_SORT_KEY, ['sb', 'claude', 'safe'], 'sb');
-  // Rows Sportsbet doesn't price are left off once the game has Sportsbet lines (12 Dec 2026, Nate: "I thought we
-  // removed the no odds").
-  const rows = sortOdds(oddsRows(g, away, home), by).filter((r) => r.price || !g.sportsbet);
-  if (!rows.length) return '<p class="none">No players with a safe number yet (each needs 5+ games of Claude\'s projections).</p>';
-  const sb = Boolean(g.sportsbet);
-  const res = (r) => (!g.final ? '' : r.got === undefined || r.got === null ? '<td class="res">DNP</td>' : `<td class="res">${r.got} ${r.got >= r.safe ? '<b class="ok">✓</b>' : '<b class="no">✗</b>'}</td>`);
-  const head = (withStat) => `<tr><th>Player</th>${withStat ? '<th>Stat</th>' : ''}<th${by === 'safe' ? ' aria-sort="descending"' : ''}><button data-osort="safe">Safe</button></th><th${by === 'claude' ? ' aria-sort="descending"' : ''}><button data-osort="claude">Claude</button></th>${sb ? `<th${by === 'sb' ? ' aria-sort="descending"' : ''}><button data-osort="sb">SB</button></th>` : ''}${g.final ? '<th>Got</th>' : ''}</tr>`;
-  const row = (r, withStat) => `<tr><td class="nm">${pill(r.t)} <a href="#/game/${g.id}/player/${r.p.id}">${esc(r.p.name)}</a>${r.p.starter ? '' : ' <span class="tag">Bench</span>'}</td>${withStat ? `<td>${SHORT[r.stat]}</td>` : ''}<td><span class="safenum">${r.safe}+</span></td><td class="ch">${pct(r.chance)}</td>${sb ? `<td>${r.price ? `$${r.price.toFixed(2)}` : '—'}</td>` : ''}${res(r)}</tr>`;
-  // Three tables (11 Dec 2026, Nate: "Table one: both teams points… Table 2: the same but rebounds… Table 3: the
-  // same but assists"): one per stat, both teams mixed, each sorted by the chosen heading. Only safe numbers of
-  // 10+ points / 6+ rebounds / 4+ assists (MULTI_SAFE_MIN; 14 Dec 2026, Nate), starters and bench.
-  const tables = ['pts', 'reb', 'ast'].map((stat, n) => {
-    const list = rows.filter((r) => r.stat === stat && r.safe >= TABLE_SAFE_MIN[stat] && r.price !== null);
-    return `<section class="card"><h3 class="card-h">Table ${n + 1} · ${LONG[stat]}</h3>${list.length ? `<table class="odds">${head(false)}${list.map((r) => row(r, false)).join('')}</table>` : `<p class="none">No safe number of ${TABLE_SAFE_MIN[stat]}+ ${LONG[stat].toLowerCase()} with a Sportsbet price.</p>`}</section>`;
-  }).join('');
-  // Multi (11 Dec 2026, Nate: "at the bottom of the three tables can you add a multi with all legs paying $1.30 or
-  // more"): every row above whose Sportsbet price is $1.30+ (MULTI_MIN), biggest price first; price = the legs'
-  // prices multiplied, Claude's chance = theirs multiplied (as if independent). On finished games each leg gets
-  // ✓/✗ (didn't play = void, left out) and the multi Won / Lost.
-  const legs = g.multiLock ? lockedLegs(g, away, home) : rows.filter(multiLeg).sort((a, b) => b.price - a.price || b.chance - a.chance);
-  const live = legs.filter((r) => !g.final || (r.got !== undefined && r.got !== null));
-  const price = live.reduce((x, r) => x * r.price, 1);
-  const chance = live.reduce((x, r) => x * r.chance, 1);
-  const result = !g.final || !live.length ? '' : live.every((r) => r.got >= r.safe) ? ' <b class="ok">✓ Won</b>' : ' <b class="no">✗ Lost</b>';
-  const legRow = (r) => `<tr><td class="nm">${pill(r.t)} <a href="#/game/${g.id}/player/${r.p.id}">${esc(r.p.name)}</a></td><td>${SHORT[r.stat]}</td><td><span class="safenum">${r.safe}+</span></td><td class="ch">${pct(r.chance)}</td><td>$${r.price.toFixed(2)}</td>${res(r)}</tr>`;
-  const multi = `<section class="card"><h3 class="card-h">Multi · starters · legs $${MULTI_MIN.toFixed(2)}+ · 10+ pts, 6+ reb, 4+ ast</h3>${!legs.length ? `<p class="none">No starter in this game has a safe number of 10+ points, 6+ rebounds or 4+ assists paying $${MULTI_MIN.toFixed(2)} or more.</p>` : `<table class="odds"><tr><th>Player</th><th>Stat</th><th>Safe</th><th>Claude</th><th>SB</th>${g.final ? '<th>Got</th>' : ''}</tr>${legs.map(legRow).join('')}</table>
-    <p class="multi-sum">${live.length} leg${live.length === 1 ? '' : 's'} · <b>$${price.toFixed(2)}</b> · Claude ${pct(chance)}${result}</p>`}
-    ${g.multiLock ? `<p class="working">🔒 Locked ${esc(lockTime(g.multiLock.lockedAt))} with the morning lineup and Sportsbet's prices; nothing is added or taken away after that.</p>` : ''}<p class="working">Price = the legs' Sportsbet prices multiplied; Sportsbet's own same game multi price is usually lower. Claude's chance multiplies the legs' chances as if they were separate games; legs in one game tend to miss together, so the real chance is lower (Claude's multi chances ran 6–11 points high when tested on 320 games).</p></section>`;
-  return `${multi}${tables}
-    <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number; numbers Sportsbet doesn't offer are left off. Only safe numbers of 10+ points, 6+ rebounds or 4+ assists. Players projected 15+ minutes, starters and bench. Tap Safe, Claude or SB to sort by the safe number, Claude's chance or Sportsbet's price, biggest first.</p>`;
-}
-
-
-// Daily table (12 Dec 2026, Nate: "Every game for every day on one sortable table… I can sort through the highest
-// points, rebounds, and assists for that day. Same sort buttons as the individual games"): the Odds page's three
-// tables (Points, Rebounds, Assists) with every game of one Melbourne day mixed together, sorted by the same
-// Safe / Claude / SB headings (same remembered choice). Games without projections yet (lineup not in) are left out.
-const dayKey = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
 const dayGames = (key) => todaysGames().filter((g) => dayKey(g.start) === key).sort((a, b) => a.start.localeCompare(b.start));
-const dayLink = (key, n) => `<a class="upcoming-link day-link" href="#/day/${key}"><span>Daily table</span><span class="gp">${n} game${n === 1 ? '' : 's'} · points, rebounds, assists ›</span></a>`;
+const dayLink = (key, n) => `<a class="upcoming-link day-link" href="#/day/${key}"><span>All starters</span><span class="gp">${n} game${n === 1 ? '' : 's'} mixed · sortable ›</span></a>`;
 // Swiping between daily tables (13 Dec 2026, Nate: "I also want to be able to swipe between daily tables"): every
 // Melbourne day on the Games list, oldest to newest, wrapping round; replaces the history entry like game pages.
 const allDays = () => [...new Set(todaysGames().map((g) => dayKey(g.start)))].sort();
@@ -905,133 +726,31 @@ function neighbourDay(key, step) {
   const i = days.indexOf(key);
   return i === -1 || days.length < 2 ? null : days[(i + step + days.length) % days.length];
 }
-function dayNav(key, page = 'day') {
+function dayNav(key) {
   const days = allDays();
   const i = days.indexOf(key);
   if (i === -1 || days.length < 2) return '';
   return `<nav class="game-nav" aria-label="Other days">
-    <a href="#/${page}/${neighbourDay(key, -1)}" data-replace aria-label="Previous day">‹</a>
+    <a href="#/day/${neighbourDay(key, -1)}" data-replace aria-label="Previous day">‹</a>
     <span>Day ${i + 1} of ${days.length} · swipe for more</span>
-    <a href="#/${page}/${neighbourDay(key, 1)}" data-replace aria-label="Next day">›</a></nav>`;
+    <a href="#/day/${neighbourDay(key, 1)}" data-replace aria-label="Next day">›</a></nav>`;
 }
+// Every starter, including the few projected under 15 minutes (the game page's list leaves those off).
+const startersOf = (side) => side.players.filter((p) => p.starter);
 function dayPage(key) {
   const games = dayGames(key);
   const dayName = games.length ? new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(games[0].start)) : key;
-  const ready = games.filter((g) => g && !g.split && g.claude && lineupReady(g));
-  const by = readStored(ODDS_SORT_KEY, ['sb', 'claude', 'safe'], 'sb');
-  const rows = sortOdds(ready.flatMap((g) => {
-    const away = teamById(g.awayId);
-    const home = teamById(g.homeId);
-    return oddsRows(g, away, home).map((r) => ({ ...r, g, opp: r.t === away ? home : away, home: r.t === home }));
-  }), by).filter((r) => r.price || !ready.some((g) => g.sportsbet));
-  // Rows Sportsbet doesn't price are left off (12 Dec 2026, Nate: "if there is no SB odds please remove them…
-  // it's just a waste of space"); only when no game of the day has Sportsbet lines yet are all rows shown.
+  const ready = games.filter((g) => !g.split && g.claude && lineupReady(g));
+  const how = readStored(PSORT_KEY, PSORT_VALUES, 'pts-proj');
   const waiting = games.length - ready.length;
-  const note = waiting ? `<p class="working">${waiting} game${waiting === 1 ? '' : 's'} not in the table yet (projections show once the lineup is in).</p>` : '';
-  if (!rows.length) return `${bar(`Daily table · ${dayName}`, '#/upcoming')}${dayNav(key)}<p class="message">No players with a safe number for this day yet.</p>${note}`;
-  const sb = ready.some((g) => g.sportsbet);
-  const fin = ready.some((g) => g.final);
-  const res = (r) => (!fin ? '' : !r.g.final ? '<td class="res"></td>' : r.got === undefined || r.got === null ? '<td class="res">DNP</td>' : `<td class="res">${r.got} ${r.got >= r.safe ? '<b class="ok">✓</b>' : '<b class="no">✗</b>'}</td>`);
-  const th = (k, label) => `<th${by === k ? ' aria-sort="descending"' : ''}><button data-osort="${k}">${label}</button></th>`;
-  const head = `<tr><th>Player</th>${th('safe', 'Safe')}${th('claude', 'Claude')}${sb ? th('sb', 'SB') : ''}${fin ? '<th>Got</th>' : ''}</tr>`;
-  const row = (r) => `<tr><td class="nm"><a href="#/game/${r.g.id}/player/${r.p.id}">${esc(r.p.name)}</a><small class="vs">${pill(r.t)} ${r.home ? 'v' : '@'} ${esc(r.opp.code)}${r.p.starter ? '' : ' · Bench'}</small></td><td><span class="safenum">${r.safe}+</span></td><td class="ch">${pct(r.chance)}</td>${sb ? `<td>$${r.price.toFixed(2)}</td>` : ''}${res(r)}</tr>`;
-  const tables = ['pts', 'reb', 'ast'].map((stat, n) => {
-    const list = rows.filter((r) => r.stat === stat && (!sb || r.price !== null));
-    return `<section class="card"><h3 class="card-h">Table ${n + 1} · ${LONG[stat]}</h3>${list.length ? `<table class="odds">${head}${list.map(row).join('')}</table>` : `<p class="none">No safe number with a Sportsbet price.</p>`}</section>`;
-  }).join('');
-  // Multi (12 Dec 2026, Nate: "Add the multi to the daily table"): as on a game's Odds page, every row of the day
-  // paying $1.30+ (MULTI_MIN), biggest price first; price and Claude's chance = the legs' multiplied. Didn't play =
-  // void (left out); Won once every live leg is in, Lost as soon as one misses, else Waiting.
-  // Back to the 12 Dec rules (15 Dec 2026, Nate: "make the daily table go back to the rules when we had the 181-1
-  // multi"): every row of the day at $1.30+, starters and bench, any safe number; live figures, not the morning lock.
-  const legs = rows.filter((r) => r.price >= MULTI_MIN)
-    .sort((a, b) => b.price - a.price || b.chance - a.chance);
-  const live = legs.filter((r) => !r.g.final || (r.got !== undefined && r.got !== null));
-  const mPrice = live.reduce((x, r) => x * r.price, 1);
-  const mChance = live.reduce((x, r) => x * r.chance, 1);
-  const lost = live.some((r) => r.g.final && r.got < r.safe);
-  const done = live.length && live.every((r) => r.g.final);
-  const mResult = !live.length || !fin ? '' : lost ? ' <b class="no">✗ Lost</b>' : done ? ' <b class="ok">✓ Won</b>' : ' · waiting on later games';
-  const legRow = (r) => `<tr><td class="nm"><a href="#/game/${r.g.id}/player/${r.p.id}">${esc(r.p.name)}</a><small class="vs">${pill(r.t)} ${r.home ? 'v' : '@'} ${esc(r.opp.code)}${r.p.starter ? '' : ' · Bench'}</small></td><td>${SHORT[r.stat]}</td><td><span class="safenum">${r.safe}+</span></td><td class="ch">${pct(r.chance)}</td><td>$${r.price.toFixed(2)}</td>${res(r)}</tr>`;
-  const multi = !sb ? '' : `<section class="card"><h3 class="card-h">Multi · legs $${MULTI_MIN.toFixed(2)}+</h3>${!legs.length ? `<p class="none">No safe number today pays $${MULTI_MIN.toFixed(2)} or more.</p>` : `<table class="odds"><tr><th>Player</th><th>Stat</th><th>Safe</th><th>Claude</th><th>SB</th>${fin ? '<th>Got</th>' : ''}</tr>${legs.map(legRow).join('')}</table>
-    <p class="multi-sum">${live.length} leg${live.length === 1 ? '' : 's'} · <b>$${mPrice.toFixed(2)}</b> · Claude ${mChance < 0.01 ? 'under 1%' : pct(mChance)}${mResult}</p>`}
-<p class="working">Price = the legs' Sportsbet prices multiplied (legs from different games make a normal multi; legs from the same game need a same game multi, which Sportsbet usually prices lower). Claude's chance multiplies the legs' chances; legs in one game tend to miss together, so the real chance is lower.</p></section>`;
-  return `${bar(`Daily table · ${dayName}`, '#/upcoming')}${dayNav(key)}<p class="working">${ready.length} game${ready.length === 1 ? '' : 's'}: ${ready.map((g) => `${esc(teamById(g.awayId).code)} @ ${esc(teamById(g.homeId).code)}`).join(', ')}</p>${note}${multi}${tables}
-    <p class="working">Safe = the gold safe number (projection minus his average miss when under). Claude = Claude's chance he reaches it. SB = Sportsbet's price for that exact number; numbers Sportsbet doesn't offer are left off. Players projected 15+ minutes, starters and bench, from every game of the day. Tap Safe, Claude or SB to sort, biggest first. Tap a name for his player page.</p>`;
-}
-
-// All bets (18 Dec 2026, Nate: "a new page that allows me to sort for highest % with sb price, highest projections
-// with sb price, odds highest and lowest… mix all games players and stats in one sortable table"): every Sportsbet
-// ladder rung (N+ points, rebounds, assists) for every player projected 15+ minutes in every game of one Melbourne
-// day whose lineup is in, with Claude's chance he reaches it (chanceOverLine(projection, N − 0.5), rungs under 3%
-// left off) and his projection (decimals dropped). Order (localStorage betsSort): Claude % (ties: bigger price), Minutes (most projected minutes, ties: Claude %; 18 Dec 2026),
-// Projection (ties: Claude %), Odds high (ties: Claude %), Odds low (ties: Claude %). Shows BETS_PAGE rows at a time.
-const BETS_SORT_KEY = 'betsSort';
-const BETS_SORTS = [['claude', 'Claude %'], ['proj', 'Projection'], ['high', 'Odds high'], ['low', 'Odds low'], ['min', 'Minutes']];
-const BETS_PAGE = 150;
-const BETS_MIN = { pts: 10, reb: 6, ast: 4 };
-// Stat buttons under the order buttons (18 Dec 2026, Nate: "separate buttons for points, rebounds, and assists"):
-// All (default) or one stat only (localStorage betsStat).
-const BETS_STAT_KEY = 'betsStat';
-const BETS_STATS = [['all', 'All'], ['pts', 'Points'], ['reb', 'Rebounds'], ['ast', 'Assists']];
-let betsShown = BETS_PAGE;
-function betRows(g) {
-  return withGame(g, () => {
-    const away = teamById(g.awayId);
-    const home = teamById(g.homeId);
-    const rows = [];
-    for (const [t, side] of [[away, g.claude.away], [home, g.claude.home]]) {
-      for (const p of byMinutes(side)) {
-        for (const stat of RUNG_STATS) {
-          // One row per player and stat (18 Dec 2026, Nate: "cooper should only have 1 projected which is 28
-          // points"): Sportsbet's rung at his projection (decimals dropped), else the highest rung below it.
-          const want = Math.floor(p[stat] + 1e-9);
-          const r = (g.sportsbet?.[p.id]?.[stat] ?? []).filter((x) => x.price > 1 && x.n <= want).sort((a, b) => b.n - a.n)[0];
-          if (!r || r.n < BETS_MIN[stat]) continue; // starts at 10+ points, 6+ rebounds, 4+ assists (18 Dec 2026, Nate)
-          const chance = chanceOverLine(p[stat], stat, r.n - 0.5);
-          if (chance === null) continue;
-          const got = g.final ? g.final.actual[p.id]?.[LADDER_STATS.indexOf(stat)] : undefined;
-          rows.push({ g, t, opp: t === away ? home : away, home: t === home, p, stat, n: r.n, price: r.price, chance, proj: p[stat], got });
-        }
-      }
-    }
-    return rows;
-  });
-}
-function sortBets(rows, by) {
-  const cmp = {
-    claude: (a, b) => b.chance - a.chance || b.price - a.price,
-    proj: (a, b) => b.proj - a.proj || b.chance - a.chance,
-    high: (a, b) => b.price - a.price || b.chance - a.chance,
-    low: (a, b) => a.price - b.price || b.chance - a.chance,
-    min: (a, b) => b.p.min - a.p.min || b.chance - a.chance,
-  }[by];
-  return rows.sort((a, b) => cmp(a, b) || b.p.min - a.p.min);
-}
-const betsLink = (key) => `<a class="upcoming-link day-link" href="#/bets/${key}"><span>All bets</span><span class="gp">each player's projection with Sportsbet's price · sortable ›</span></a>`;
-function betsPage(key) {
-  const games = dayGames(key);
-  const dayName = games.length ? new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(games[0].start)) : key;
-  const ready = games.filter((g) => g && !g.split && g.claude && lineupReady(g));
-  const by = readStored(BETS_SORT_KEY, BETS_SORTS.map(([k]) => k), 'claude');
-  const only = readStored(BETS_STAT_KEY, BETS_STATS.map(([k]) => k), 'all');
-  const rows = sortBets(ready.flatMap(betRows), by).filter((r) => only === 'all' || r.stat === only);
-  const nav = dayNav(key, 'bets');
-  const waiting = games.length - ready.length;
-  const note = waiting ? `<p class="working">${waiting} game${waiting === 1 ? '' : 's'} not in the table yet (projections show once the lineup is in).</p>` : '';
-  const head = `${bar(`All bets · ${dayName}`, '#/upcoming')}${nav}`;
-  if (!rows.length && only === 'all') return `${head}<p class="message">No Sportsbet ladders for this day yet (they come in with the lineups).</p>${note}`;
-  const fin = ready.some((g) => g.final);
-  const res = (r) => (!fin ? '' : !r.g.final ? '<td class="res"></td>' : r.got === undefined || r.got === null ? '<td class="res">DNP</td>' : `<td class="res">${r.got} ${r.got >= r.n ? '<b class="ok">✓</b>' : '<b class="no">✗</b>'}</td>`);
-  const shown = rows.slice(0, betsShown);
-  const row = (r) => `<tr><td class="nm"><a href="#/game/${r.g.id}/player/${r.p.id}">${esc(r.p.name)}</a><small class="vs">${pill(r.t)} ${r.home ? 'v' : '@'} ${esc(r.opp.code)}${r.p.starter ? '' : ' · Bench'}</small></td><td><b>${r.n}+</b> ${SHORT[r.stat]}<small class="vs">proj ${whole(r.proj)}</small></td><td class="ch">${pct(r.chance)}</td><td>$${r.price.toFixed(2)}</td>${res(r)}</tr>`;
-  const btn = ([k, label]) => `<button data-betsort="${k}" aria-pressed="${by === k}">${label}</button>`;
-  const more = rows.length > shown.length ? `<button class="more-btn" data-betsmore>Show ${Math.min(BETS_PAGE, rows.length - shown.length)} more (${rows.length - shown.length} left)</button>` : '';
-  return `${head}<p class="working">${ready.length} game${ready.length === 1 ? '' : 's'} · ${rows.length} bets</p>${note}
-    <div class="switch three" role="group" aria-label="Order">${BETS_SORTS.map(btn).join('')}</div>
-    <div class="switch four" role="group" aria-label="Stat">${BETS_STATS.map(([k, label]) => `<button data-betstat="${k}" aria-pressed="${only === k}">${label}</button>`).join('')}</div>
-    <section class="card"><table class="odds"><tr><th>Player</th><th>Bet</th><th>Claude</th><th>SB</th>${fin ? '<th>Got</th>' : ''}</tr>${shown.map(row).join('')}</table>${more}</section>
-    <p class="working">One row per player and stat (points, rebounds, assists) for players projected 15+ minutes in every game of the day, all mixed in one table: Sportsbet's rung at Claude's projection (decimals dropped), or the nearest rung below it when Sportsbet doesn't offer that number (proj shows the projection). Only 10+ points, 6+ rebounds and 4+ assists. Claude = Claude's chance he reaches the rung. SB = Sportsbet's price. Claude % = most likely first; Projection = biggest projection first; Odds high / low = biggest / smallest Sportsbet price first; Minutes = most projected minutes first. Points / Rebounds / Assists show one stat only; All mixes them. Swipe for other days. Tap a name for his player page.</p>`;
+  const note = waiting ? `<p class="working">${waiting} game${waiting === 1 ? '' : 's'} not in the list ${ready.length ? 'yet ' : ''}(projections show once the lineup is in).</p>` : '';
+  const list = ready.flatMap((g) => mixedPlayers(g, teamById(g.awayId), teamById(g.homeId), how, startersOf).map((x) => ({ ...x, g })))
+    .sort((a, b) => b.v - a.v || b.p.min - a.p.min);
+  const head = `${bar(`All starters · ${dayName}`, '#/upcoming')}${dayNav(key)}`;
+  if (!list.length) return `${head}<p class="message">No projections for this day yet.</p>${note}`;
+  return `${head}${orderSwitch(how, ['safe', 'proj', 'high', 'safep', 'prjp', 'highp'])}${note}
+    <section class="team-card"><h3 class="team-head"><span>${list.length} starters</span><small>${ready.length} game${ready.length === 1 ? '' : 's'}</small></h3>${list.map((x) => playerCard(x.g, x, true)).join('')}</section>
+    ${CARD_LEGEND}`;
 }
 
 const GAME_VIEW_KEY = 'gameView';
@@ -1069,8 +788,7 @@ async function loadLogs(id) {
     logFiles.set(id, null);
   }
 }
-const dayIn = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(iso));
-const dayGap = (a, b) => Math.round((Date.parse(dayIn(b)) - Date.parse(dayIn(a))) / 86400000);
+const dayGap = (a, b) => Math.round((Date.parse(dayKey(b)) - Date.parse(dayKey(a))) / 86400000);
 // averages to one decimal, decimals dropped (whole-number maths)
 const avg1 = (total, n) => (n ? (cut(10 * total, n) / 10).toFixed(1) : '—');
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
@@ -1556,7 +1274,7 @@ function playerPage(t, p) {
     <div class="stats">${cards}</div>`;
 }
 
-// Back from a player opened on a Daily table returns to that table (15 Dec 2026, Nate: "when I click back it takes
+// Back from a player opened on All starters returns to that list (15 Dec 2026, Nate: "when I click back it takes
 // me to the actual game what I want is when I click back it takes me back to the daily table"). The table and its
 // scroll position are remembered for this visit only (sessionStorage); swiping between players keeps it.
 const BACK_KEY = 'playerBack';
@@ -1588,17 +1306,20 @@ function render() {
     app.innerHTML = html;
     return;
   }
-  if (parts[0] === 'day' || parts[0] === 'bets') { // the daily table / all bets: open every earlier game file of that day first
-    const need = dayGames(parts[1] || '').filter((g) => g.split && !gameFiles.has(g.id));
+  if (parts[0] === 'bets') { location.replace(`#/day/${parts[1] || ''}`); return; } // old All bets links
+  if (parts[0] === 'day') { // all starters: open that day's earlier game files and its teams' game logs first
+    const key = parts[1] || '';
+    const need = [...dayGames(key).filter((g) => g.split && !gameFiles.has(g.id)).map((g) => loadGame(g.id)),
+      ...[...new Set(dayGames(key).flatMap((g) => [g.awayId, g.homeId]))].filter((id) => !logFiles.has(id)).map(loadLogs)];
     if (need.length) {
       app.innerHTML = `${bar('Loading…', '#/upcoming')}<p class="message">Loading the day's games…</p>`;
       const hash = location.hash;
-      Promise.all(need.map((g) => loadGame(g.id))).then(() => { if (location.hash === hash) render(); });
+      Promise.all(need).then(() => { if (location.hash === hash) render(); });
       return;
     }
-    document.title = parts[0] === 'bets' ? 'All bets' : 'Daily table';
-    app.innerHTML = parts[0] === 'bets' ? betsPage(parts[1] || '') : dayPage(parts[1] || '');
-    for (const g of dayGames(parts[1] || '')) if (g.split) gameFiles.delete(g.id); // a file that failed: try again next time
+    document.title = 'All starters';
+    app.innerHTML = dayPage(key);
+    for (const g of dayGames(key)) if (g.split) gameFiles.delete(g.id); // a file that failed: try again next time
     return;
   }
   const needLogs = game ? [game.awayId, game.homeId].filter((id) => !logFiles.has(id)) : [];
@@ -1649,11 +1370,7 @@ app.addEventListener('click', (e) => {
   const gviewBtn = e.target.closest('[data-gview]');
   if (gviewBtn) { store(GAME_VIEW_KEY, gviewBtn.dataset.gview); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const groupBtn = e.target.closest('[data-group]');
-  const oddsBtn = e.target.closest('[data-osort]');
-  if (oddsBtn) { store(ODDS_SORT_KEY, oddsBtn.dataset.osort); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (groupBtn) { store(GROUP_KEY, groupBtn.dataset.group); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
-  const sb90Btn = e.target.closest('[data-sb90sort]');
-  if (sb90Btn) { store(SB90_SORT_KEY, sb90Btn.dataset.sb90sort); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const qtBtn = e.target.closest('[data-qtsort]');
   if (qtBtn) { store(QSORT_KEY, qtBtn.dataset.qtsort); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const psortBtn = e.target.closest('[data-plsort]');
@@ -1666,11 +1383,6 @@ app.addEventListener('click', (e) => {
   if (stenBtn) { store(SHORT_TEN_KEY, stenBtn.dataset.sten); const q = app.querySelector('#short-q')?.value ?? ''; const y = window.scrollY; render(); restoreShort(q); window.scrollTo(0, y); return; }
   const diffBtn = e.target.closest('[data-diff]');
   if (diffBtn) { store(DIFF_KEY, diffBtn.dataset.diff); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
-  const betSort = e.target.closest('[data-betsort]');
-  if (betSort) { store(BETS_SORT_KEY, betSort.dataset.betsort); betsShown = BETS_PAGE; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
-  const betStat = e.target.closest('[data-betstat]');
-  if (betStat) { store(BETS_STAT_KEY, betStat.dataset.betstat); betsShown = BETS_PAGE; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
-  if (e.target.closest('[data-betsmore]')) { betsShown += BETS_PAGE; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const viewBtn = e.target.closest('[data-view]');
   if (viewBtn) { store(VIEW_KEY, viewBtn.dataset.view); render(); return; }
   const formulaBtn = e.target.closest('[data-formula]');
@@ -1678,14 +1390,14 @@ app.addEventListener('click', (e) => {
   const modeBtn = e.target.closest('[data-mode]');
   if (modeBtn) { saveMode(modeBtn.dataset.mode); render(); return; }
   const toPlayer = e.target.closest('a[href*="/player/"]');
-  if (toPlayer && (location.hash.startsWith('#/day/') || location.hash.startsWith('#/bets/'))) { try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ hash: location.hash, y: window.scrollY })); } catch {} }
+  if (toPlayer && location.hash.startsWith('#/day/')) { try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ hash: location.hash, y: window.scrollY })); } catch {} }
   const replaceLink = e.target.closest('a[data-replace]');
   if (replaceLink) { e.preventDefault(); location.replace(replaceLink.getAttribute('href')); return; }
   const row = e.target.closest('tr[data-href]');
   if (row && !e.target.closest('a')) location.hash = row.dataset.href;
 });
 
-window.addEventListener('hashchange', () => { restoreY = null; betsShown = BETS_PAGE; render(); window.scrollTo(0, restoreY ?? 0); restoreY = null; });
+window.addEventListener('hashchange', () => { restoreY = null; render(); window.scrollTo(0, restoreY ?? 0); restoreY = null; });
 // The search box on How far players fall short filters rows as you type (no re-render, so the keyboard stays up).
 app.addEventListener('input', (e) => { if (e.target.id === 'short-q') filterShort(e.target.value); });
 function restoreShort(q) { const box = app.querySelector('#short-q'); if (box && q) { box.value = q; filterShort(q); } }
@@ -1703,16 +1415,16 @@ document.addEventListener('touchstart', (e) => {
 document.addEventListener('touchend', (e) => {
   const m = /^#\/game\/([^/]+)$/.exec(location.hash);
   const pm = /^#\/game\/([^/]+)\/player\/([^/]+)$/.exec(location.hash);
-  const dm = /^#\/(day|bets)\/([^/]+)$/.exec(location.hash);
+  const dm = /^#\/day\/([^/]+)$/.exec(location.hash);
   if (!touch || (!m && !pm && !dm)) return;
   const t = e.changedTouches[0];
   const dx = t.clientX - touch.x;
   const dy = t.clientY - touch.y;
   touch = null;
   if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy)) return; // not a clear sideways swipe
-  if (dm) { // daily table: next / previous day (13 Dec 2026, Nate's request)
-    const k = neighbourDay(dm[2], dx < 0 ? 1 : -1);
-    if (k) location.replace(`#/${dm[1]}/${k}`);
+  if (dm) { // all starters: next / previous day (13 Dec 2026, Nate's request)
+    const k = neighbourDay(dm[1], dx < 0 ? 1 : -1);
+    if (k) location.replace(`#/day/${k}`);
     return;
   }
   if (pm) { // player page: next / previous player in the same game (7 Dec 2026, Nate's request)
