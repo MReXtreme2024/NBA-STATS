@@ -497,7 +497,8 @@ const PSORT_KEY = 'playerSort';
 // highest safe percentage (green)"): by the (N%) beside the safe number, the projection or the high number.
 // Replaced (15 Dec 2026, Nate: "delete these and make them sort buttons for highest safe projection (red) and highest
 // safe projection (green)"): by the gold safe number (red row) or the gold high number (green row) itself, biggest first.
-const REACH_SORTS = ['safe', 'high', 'prjp', 'safep', 'highp'];
+const REACH_SORTS = ['safe', 'high', 'prjp', 'safep', 'highp', 'all'];
+// 'all' = the blue 100% number (22 Dec 2026, Nate: "sort in both games and all starters by 100%"), biggest first.
 // Reach % rows back (15 Dec 2026, Nate: "add sort buttons for highest projection percentage, highest safe projection
 // percentage, highest max projection percentage"): by the (N%) beside the projection, the safe or the high number.
 const PSORT_VALUES = ['pts-proj', 'reb-proj', 'ast-proj', ...REACH_SORTS.flatMap((w) => ['pts', 'reb', 'ast'].map((s) => `${s}-${w}`))];
@@ -619,6 +620,7 @@ function mixedPlayers(g, away, home, how, players = byMinutes) {
     if (['avgmin', 'minhi', 'minlo'].includes(how)) { const m = minutesPct(g, t.id, p); return !m ? -Infinity : how === 'avgmin' ? m.avg : how === 'minhi' ? m.pct : -m.pct; }
     if (how === 'off' || how === 'net') { const r = ratingOf(g, side, p.id); return r ? (how === 'off' ? r.off : r.off + defScore(r)) : -Infinity; }
     if (by === 'proj') return p[st];
+    if (by === 'all') return everyGame(g, t.id, p.id, st)?.[0] ?? -1;
     const x = safeParts(p.id, st, p[st]);
     const n = by === 'prjp' ? Number(whole(p[st])) : !x ? null : by.startsWith('safe') ? x.safe : x.high;
     if (n === null || n === undefined) return -1;
@@ -629,7 +631,7 @@ function mixedPlayers(g, away, home, how, players = byMinutes) {
     .map((x) => ({ ...x, v: value(x) }))
     .sort((a, b) => b.v - a.v || b.p.min - a.p.min));
 }
-const ORDER_NAMES = { proj: 'proj', safe: 'safe', high: 'high', prjp: 'proj %', safep: 'safe %', highp: 'high %' };
+const ORDER_NAMES = { proj: 'proj', safe: 'safe', high: 'high', prjp: 'proj %', safep: 'safe %', highp: 'high %', all: '100%' };
 // All starters also sorts by minutes, offence and net (22 Dec 2026, Nate: "sort by highest minutes, and sort by highest +
 // offense, and highest + net here"); game pages keep their own order (first projected points) when one of these is chosen.
 const DAY_ORDERS = [['min', 'Minutes'], ['off', 'Offence'], ['net', 'Net'],
@@ -640,13 +642,14 @@ const orderSwitch = (how, rows, extra = []) => `<div class="switch three psort" 
 function playerCard(g, { p, t, side }, showOpp = false) {
   return withGame(g, () => {
     const actual = g.final ? g.final.actual[p.id] : undefined;
-    const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small>${safeHtml(p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], (n) => reachPct(g, t.id, p.id, s, n))}</span>`;
+    const every = (s) => { const e = everyGame(g, t.id, p.id, s); return e ? `<span class="every" title="He reached this in all ${e[1]} of his games this season"><span class="evnum">${e[0]}</span> <span class="reach">${e[1]}/${e[1]}</span></span>` : ''; };
+    const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small>${every(s)}${safeHtml(p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], (n) => reachPct(g, t.id, p.id, s, n))}</span>`;
     const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast</p>` : '<p class="pgot">Didn\'t play</p>';
     const opp = !showOpp ? '' : `${t.id === g.homeId ? 'v' : '@'} ${esc(teamById(t.id === g.homeId ? g.awayId : g.homeId).code)} · `;
     return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${pill(t)} ${esc(p.name)}<span class="prole">${opp}${roleTag(p)}${tagOf(p)}${backTag(p)}</span>${ratingLine(ratingOf(g, side, p.id))}</span><span class="pmin"><span><b>${Math.floor(p.min)}</b> MIN</span>${minutesPctHtml(minutesPct(g, t.id, p))}</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${got}</a>`;
   });
 }
-const CARD_LEGEND = `<p class="legend notes"><span>Big number = projected minutes</span><span>Red = how far he finishes under Claude\'s projection on average when he goes under; gold = the safe number (projection minus red)</span><span>Green = how far he finishes over Claude\'s projection on average when he goes over; the second gold number = projection plus green</span><span>Middle number = Claude\'s projection; (N%) = share of his games this season he reached that number</span><span>Proj = highest projection; safe = highest gold safe number (red row); high = highest gold high number (green row); proj % / safe % / high % = highest (N%) beside the projection, the safe number or the high number</span><span>Off / Def = his offence and defence scores (points per 100 possessions v his team\'s usual with him on court); plus is good for both</span></p>`;
+const CARD_LEGEND = `<p class="legend notes"><span>Big number = projected minutes</span><span>Blue = the 100% number: he reached it in every game for his team this season before this one (25/25 = all 25 games). It isn\'t a promise; fewer games means less to go on</span><span>Red = how far he finishes under Claude\'s projection on average when he goes under; gold = the safe number (projection minus red)</span><span>Green = how far he finishes over Claude\'s projection on average when he goes over; the second gold number = projection plus green</span><span>Middle number = Claude\'s projection; (N%) = share of his games this season he reached that number</span><span>Proj = highest projection; safe = highest gold safe number (red row); high = highest gold high number (green row); proj % / safe % / high % = highest (N%) beside the projection, the safe number or the high number; 100% = highest blue number</span><span>Off / Def = his offence and defence scores (points per 100 possessions v his team\'s usual with him on court); plus is good for both</span></p>`;
 function playersView(g, away, home) {
   const c = g.claude;
   const how = readStored(PSORT_KEY, PSORT_VALUES, 'pts-proj');
@@ -766,7 +769,7 @@ function dayPage(key) {
     .sort((a, b) => b.v - a.v || b.p.min - a.p.min);
   const head = `${bar(`All starters · ${dayName}`, '#/upcoming')}${dayNav(key)}`;
   if (!list.length) return `${head}<p class="message">No projections for this day yet.</p>${note}`;
-  return `${head}${orderSwitch(how, ['safe', 'proj', 'high', 'safep', 'prjp', 'highp'], DAY_ORDERS)}${note}
+  return `${head}${orderSwitch(how, ['safe', 'proj', 'high', 'safep', 'prjp', 'highp', 'all'], DAY_ORDERS)}${note}
     <section class="team-card"><h3 class="team-head"><span>${list.length} starters</span><small>${ready.length} game${ready.length === 1 ? '' : 's'}</small></h3>${list.map((x) => playerCard(x.g, x, true)).join('')}</section>
     ${CARD_LEGEND}`;
 }
