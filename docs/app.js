@@ -531,6 +531,16 @@ function reachPct(g, teamId, pid, stat, n) {
   const rows = (L.players[pid]?.log ?? []).filter((r) => ok.has(r[0]));
   return rows.length ? cut(100 * rows.filter((r) => r[k] >= n).length, rows.length) : null;
 }
+// The 100% number (22 Dec 2026, Nate: "add a 100% number that he will go over"): the fewest he has had in any of his
+// games for this team before tip-off, so he reached it in every one ([number, games]). His record, not a promise.
+function everyGame(g, teamId, pid, stat) {
+  const gs = g && teamGames(teamId, g.start);
+  const L = logFiles.get(teamId);
+  if (!gs || !L) return null;
+  const ok = new Set(gs.map((x) => x.i));
+  const v = (L.players[pid]?.log ?? []).filter((r) => ok.has(r[0])).map((r) => r[3 + ['pts', 'reb', 'ast'].indexOf(stat)]);
+  return v.length ? [Math.min(...v), v.length] : null;
+}
 // Minutes formula (17 Dec 2026, Nate: "100 / 30 (your projected minutes) x Avg minutes"): 100 ÷ projected minutes
 // (whole number, as shown) × his average minutes for this team before tip-off (team log), as hundredths of a %
 // in whole numbers: cut(10000 × total minutes, projected × games). Also returns the average (hundredths).
@@ -1087,7 +1097,9 @@ function gamePlayerPage(g, p) {
     const band = r ? `<span class="band" style="left:${at100(r[0])}%;width:${Math.max(1, at100(r[1]) - at100(r[0]))}%"></span>` : '';
     const gotS = g.final ? g.final.actual[p.id]?.[LADDER_STATS.indexOf(s)] : undefined;
     const lineLabel = pr ? `<small class="sbline">${g.oddsSource === 'sportsbet' ? 'Sportsbet' : 'Book'} ${pr.line}</small>${bookLine(pr, s)}` : '';
-    return `<div class="prow"><p><span class="plabel">${LONG[s]}${lineLabel}</span><span>${safeHtml(p.id, s, p[s], gotS, (n) => reachPct(g, t.id, p.id, s, n))}</span></p>
+    const ev = everyGame(g, t.id, p.id, s);
+    const every = ev ? `<span class="srow every"><span class="evlabel">${ev[1] === 1 ? 'his 1 game' : `all ${ev[1]} games`}</span><span class="evnum">${ev[0]}</span> <span class="reach">(100%)</span></span>` : '';
+    return `<div class="prow"><p><span class="plabel">${LONG[s]}${lineLabel}</span><span class="pnums">${every}${safeHtml(p.id, s, p[s], gotS, (n) => reachPct(g, t.id, p.id, s, n))}</span></p>
       <div class="track">${band}${pr ? `<span class="bookmark" style="left:${at100(pr.line)}%"></span>` : ''}<span class="mark" style="left:${at100(Math.floor(p[s]))}%"></span></div><p class="ends"><span>0</span><span>${max}</span></p></div>`;
   };
   const why = [];
@@ -1105,7 +1117,7 @@ function gamePlayerPage(g, p) {
   return `${bar(p.name, playerBack() ?? `#/game/${g.id}`, `${t.code} · ${roleTag(p)} · ${at} ${opp.code}, ${startText(g.start)}`)}${playerNav(g, p)}
     <section class="min-hero" style="${colours(t)}"><span><span class="mh-label">Projected minutes</span>${isBack(p) ? `<span class="tag back">Back from injury · missed ${n}</span>` : ''}</span><span class="pmin"><b>${mins}</b> MIN</span></section>
     <section class="card"><h3 class="card-h">Tonight's projection</h3>${['pts', 'reb', 'ast'].map(statRow).join('')}${got}
-      <p class="card-small">Projections are shown without decimals. Red = how far he finishes under Claude's projection, on average, when he goes under (this season, rounded up); gold = the safe number, tonight's projection minus that (✓/✗ on finished games: whether he reached it). Green = how far he finishes over the projection, on average, when he goes over (rounded up); the second gold number = tonight's projection plus that. The middle number is tonight's projection; (N%) beside each number = the share of his games for this team this season he reached it. Likely (the shaded band) = 1 either side of the projection (the shaded band).${Object.keys(g.props?.[p.id] ?? {}).length ? (g.oddsSource === 'sportsbet' ? ' Grey line = Sportsbet\'s line, taken when the lineup was confirmed' : ' Grey line = the bookmakers\' line (the middle of the Australian bookmakers\' main lines, taken when the lineup was confirmed)') + '; "Claude N% over" = how often a player with this projection goes over it.' : ''}</p></section>
+      <p class="card-small">Projections are shown without decimals. Blue (100%) = the number he has reached in every game for this team this season (his lowest). It isn't a guarantee: tested on this season's starters with 15+ games behind them, they reached it again 96% (points), 98% (rebounds) and 99% (assists) of the time, less often with fewer games. Red = how far he finishes under Claude's projection, on average, when he goes under (this season, rounded up); gold = the safe number, tonight's projection minus that (✓/✗ on finished games: whether he reached it). Green = how far he finishes over the projection, on average, when he goes over (rounded up); the second gold number = tonight's projection plus that. The middle number is tonight's projection; (N%) beside each number = the share of his games for this team this season he reached it. Likely (the shaded band) = 1 either side of the projection (the shaded band).${Object.keys(g.props?.[p.id] ?? {}).length ? (g.oddsSource === 'sportsbet' ? ' Grey line = Sportsbet\'s line, taken when the lineup was confirmed' : ' Grey line = the bookmakers\' line (the middle of the Australian bookmakers\' main lines, taken when the lineup was confirmed)') + '; "Claude N% over" = how often a player with this projection goes over it.' : ''}</p></section>
     ${sportsbetCard(g, p)}
     <section class="card"><h3 class="card-h">Why ${mins} minutes?</h3><ol class="why">${why.map((x) => `<li>${x}</li>`).join('')}</ol></section>
     ${ratingsCard({ rating: ratingOf(g, side, p.id) })}
