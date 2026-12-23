@@ -3,19 +3,19 @@
   "start": "2026-12-24T02:00Z",
   "homeId": "21",
   "awayId": "11",
-  "savedAt": "2026-12-23T19:33:30.123Z",
+  "savedAt": "2026-12-23T22:21:15.204Z",
   "teams": {
     "11": {
-      "score": 111.25,
+      "score": 111.24,
       "players": {
         "2530530": {
           "name": "T.J. McConnell",
-          "min": 12.5,
+          "min": 14.8,
           "claude": {
-            "pts": 6.36,
-            "reb": 1.7,
-            "ast": 3.33,
-            "tpm": 0.13
+            "pts": 7.65,
+            "reb": 1.93,
+            "ast": 4.17,
+            "tpm": 0.17
           },
           "nate": {
             "pts": 3,
@@ -25,12 +25,12 @@
         },
         "2580365": {
           "name": "Larry Nance Jr.",
-          "min": 8.5,
+          "min": 10.1,
           "claude": {
-            "pts": 2.79,
-            "reb": 1.77,
-            "ast": 0.48,
-            "tpm": 0.48
+            "pts": 3.35,
+            "reb": 2.01,
+            "ast": 0.61,
+            "tpm": 0.61
           },
           "nate": {
             "pts": 4,
@@ -40,12 +40,12 @@
         },
         "3133603": {
           "name": "Kelly Oubre Jr.",
-          "min": 21.8,
+          "min": 25.8,
           "claude": {
-            "pts": 10.3,
-            "reb": 3.08,
-            "ast": 0.82,
-            "tpm": 1.3
+            "pts": 12.38,
+            "reb": 3.48,
+            "ast": 1.03,
+            "tpm": 1.65
           },
           "nate": {
             "pts": 12,
@@ -55,12 +55,12 @@
         },
         "3149673": {
           "name": "Pascal Siakam",
-          "min": 25.7,
+          "min": 31.8,
           "claude": {
-            "pts": 17.3,
-            "reb": 4.54,
-            "ast": 2.51,
-            "tpm": 1.46
+            "pts": 22.02,
+            "reb": 5.27,
+            "ast": 3.22,
+            "tpm": 1.84
           },
           "nate": {
             "pts": 21,
@@ -70,11 +70,11 @@
         },
         "4017837": {
           "name": "Ivica Zubac",
-          "min": 21.6,
+          "min": 27.1,
           "claude": {
-            "pts": 9.54,
-            "reb": 8.5,
-            "ast": 1.41,
+            "pts": 13.2,
+            "reb": 10.22,
+            "ast": 2.04,
             "tpm": 0
           },
           "nate": {
@@ -83,14 +83,29 @@
             "ast": 1
           }
         },
+        "4065731": {
+          "name": "Jay Huff",
+          "min": 8.7,
+          "claude": {
+            "pts": 3.88,
+            "reb": 1.63,
+            "ast": 0.46,
+            "tpm": 0.6
+          },
+          "nate": {
+            "pts": 4,
+            "reb": 2,
+            "ast": 0
+          }
+        },
         "4278355": {
           "name": "Obi Toppin",
-          "min": 15.1,
+          "min": 17.8,
           "claude": {
-            "pts": 8.48,
-            "reb": 3.28,
-            "ast": 1.25,
-            "tpm": 1.21
+            "pts": 10.2,
+            "reb": 3.72,
+            "ast": 1.57,
+            "tpm": 1.54
           },
           "nate": {
             "pts": 10,
@@ -100,12 +115,12 @@
         },
         "4395712": {
           "name": "Andrew Nembhard",
-          "min": 26.2,
+          "min": 32.6,
           "claude": {
-            "pts": 10.94,
-            "reb": 2.15,
-            "ast": 5.51,
-            "tpm": 1.53
+            "pts": 14.07,
+            "reb": 2.53,
+            "ast": 7.41,
+            "tpm": 1.94
           },
           "nate": {
             "pts": 11,
@@ -115,12 +130,12 @@
         },
         "4396909": {
           "name": "Aaron Nesmith",
-          "min": 24.7,
+          "min": 30.7,
           "claude": {
-            "pts": 10.78,
-            "reb": 3.18,
-            "ast": 1.77,
-            "tpm": 1.65
+            "pts": 14.04,
+            "reb": 4.07,
+            "ast": 2.27,
+            "tpm": 2.16
           },
           "nate": {
             "pts": 11,
@@ -128,29 +143,14 @@
             "ast": 2
           }
         },
-        "4396993": {
-          "name": "Tyrese Haliburton",
-          "min": 18,
-          "claude": {
-            "pts": 11.79,
-            "reb": 2.53,
-            "ast": 4.11,
-            "tpm": 1.64
-          },
-          "nate": {
-            "pts": 5,
-            "reb": 0,
-            "ast": 2
-          }
-        },
         "4398207": {
           "name": "Jalen Slawson",
-          "min": 11.9,
+          "min": 15.1,
           "claude": {
-            "pts": 3.51,
-            "reb": 2.7,
-            "ast": 1.15,
-            "tpm": 0.47
+            "pts": 4.53,
+            "reb": 3.28,
+            "ast": 1.55,
+            "tpm": 0.64
           },
           "nate": {
             "pts": 4,
@@ -158,64 +158,49 @@
             "ast": 1
           }
         },
-        "4433076": {
-          "name": "Ben Sheppard",
-          "min": 9.7,
-          "claude": {
-            "pts": 3.05,
-            "reb": 1.36,
-            "ast": 0.69,
-            "tpm": 0.59
-          },
-          "nate": {
-            "pts": 0,
-            "reb": 0,
-            "ast": 0
-          }
-        },
-        "4592829": {
-          "name": "Quenton Jackson",
-          "min": 14.4,
-          "claude": {
-            "pts": 6.26,
-            "reb": 2.11,
-            "ast": 1.75,
-            "tpm": 0.68
-          },
-          "nate": {
-            "pts": 6,
-            "reb": 2,
-            "ast": 1
-          }
-        },
         "5105854": {
           "name": "Braden Smith",
-          "min": 8.4,
+          "min": 9,
           "claude": {
-            "pts": 2.52,
-            "reb": 1.01,
-            "ast": 1.43,
-            "tpm": 0.31
+            "pts": 2.76,
+            "reb": 1.04,
+            "ast": 1.64,
+            "tpm": 0.36
           },
           "nate": {
             "pts": 2,
             "reb": 0,
             "ast": 1
           }
+        },
+        "5157066": {
+          "name": "Johnny Furphy",
+          "min": 8.2,
+          "claude": {
+            "pts": 2.19,
+            "reb": 1.95,
+            "ast": 0.51,
+            "tpm": 0.31
+          },
+          "nate": {
+            "pts": 0,
+            "reb": 0,
+            "ast": 0
+          }
         }
       }
     },
     "21": {
-      "score": 113.67,
+      "score": 112.85,
       "players": {
         "3136193": {
           "name": "Devin Booker",
-          "min": 40.5,
+          "min": 36.2,
           "claude": {
-            "pts": 31.53,
-            "reb": 3.57,
-            "ast": 5.87,
-            "tpm": 2.71
+            "pts": 29.05,
+            "reb": 3.41,
+            "ast": 4.96,
+            "tpm": 2.3
           },
           "nate": {
             "pts": 26,
@@ -225,12 +210,12 @@
         },
         "3907497": {
           "name": "Dejounte Murray",
-          "min": 26.5,
+          "min": 28.2,
           "claude": {
-            "pts": 14.74,
-            "reb": 4.45,
-            "ast": 4.62,
-            "tpm": 1.19
+            "pts": 15.81,
+            "reb": 4.7,
+            "ast": 4.39,
+            "tpm": 1.18
           },
           "nate": {
             "pts": 2,
@@ -240,12 +225,12 @@
         },
         "3913174": {
           "name": "Luke Kennard",
-          "min": 18,
+          "min": 15.5,
           "claude": {
-            "pts": 7.68,
-            "reb": 1.79,
-            "ast": 1.57,
-            "tpm": 1.64
+            "pts": 6.59,
+            "reb": 1.59,
+            "ast": 1.28,
+            "tpm": 1.4
           },
           "nate": {
             "pts": 5,
@@ -255,12 +240,12 @@
         },
         "4066383": {
           "name": "Miles Bridges",
-          "min": 35.3,
+          "min": 31.6,
           "claude": {
-            "pts": 18.95,
-            "reb": 7.3,
-            "ast": 3.25,
-            "tpm": 2.34
+            "pts": 16.51,
+            "reb": 6.5,
+            "ast": 2.63,
+            "tpm": 2
           },
           "nate": {
             "pts": 15,
@@ -270,12 +255,12 @@
         },
         "4278402": {
           "name": "Jordan Goodwin",
-          "min": 24.4,
+          "min": 21,
           "claude": {
-            "pts": 9.35,
-            "reb": 4.98,
-            "ast": 2.78,
-            "tpm": 2.06
+            "pts": 8.02,
+            "reb": 4.4,
+            "ast": 2.28,
+            "tpm": 1.77
           },
           "nate": {
             "pts": 6,
@@ -283,14 +268,29 @@
             "ast": 2
           }
         },
+        "4278585": {
+          "name": "Collin Gillespie",
+          "min": 23.1,
+          "claude": {
+            "pts": 9.85,
+            "reb": 3,
+            "ast": 3.27,
+            "tpm": 2.35
+          },
+          "nate": {
+            "pts": 9,
+            "reb": 2,
+            "ast": 3
+          }
+        },
         "4280245": {
           "name": "Jamaree Bouyea",
-          "min": 13.2,
+          "min": 11.4,
           "claude": {
-            "pts": 5.49,
-            "reb": 1.43,
-            "ast": 2.01,
-            "tpm": 0.44
+            "pts": 4.71,
+            "reb": 1.27,
+            "ast": 1.65,
+            "tpm": 0.38
           },
           "nate": {
             "pts": 1,
@@ -300,11 +300,11 @@
         },
         "4601023": {
           "name": "Oso Ighodaro",
-          "min": 23.9,
+          "min": 20,
           "claude": {
-            "pts": 6.31,
-            "reb": 5.1,
-            "ast": 2.85,
+            "pts": 5.25,
+            "reb": 4.38,
+            "ast": 2.26,
             "tpm": 0
           },
           "nate": {
@@ -315,12 +315,12 @@
         },
         "4888725": {
           "name": "Ryan Dunn",
-          "min": 20,
+          "min": 18.3,
           "claude": {
-            "pts": 5.45,
-            "reb": 4.43,
-            "ast": 1.36,
-            "tpm": 0.86
+            "pts": 4.98,
+            "reb": 4.35,
+            "ast": 1.19,
+            "tpm": 0.78
           },
           "nate": {
             "pts": 4,
@@ -328,29 +328,14 @@
             "ast": 1
           }
         },
-        "5105977": {
-          "name": "Rasheer Fleming",
-          "min": 8.8,
-          "claude": {
-            "pts": 2.87,
-            "reb": 1.66,
-            "ast": 0.17,
-            "tpm": 0.52
-          },
-          "nate": {
-            "pts": 0,
-            "reb": 0,
-            "ast": 0
-          }
-        },
         "5203685": {
           "name": "Khaman Maluach",
-          "min": 24.9,
+          "min": 23.1,
           "claude": {
-            "pts": 9.55,
-            "reb": 7.76,
-            "ast": 0.83,
-            "tpm": 0.15
+            "pts": 8.56,
+            "reb": 7.45,
+            "ast": 0.73,
+            "tpm": 0.14
           },
           "nate": {
             "pts": 7,
