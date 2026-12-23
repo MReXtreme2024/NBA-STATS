@@ -3,19 +3,34 @@
   "start": "2026-12-24T01:00Z",
   "homeId": "29",
   "awayId": "28",
-  "savedAt": "2026-12-23T06:30:37.234Z",
+  "savedAt": "2026-12-23T19:33:30.122Z",
   "teams": {
     "28": {
-      "score": 104.79,
+      "score": 105.24,
       "players": {
+        "3134908": {
+          "name": "Jakob Poeltl",
+          "min": 23.6,
+          "claude": {
+            "pts": 10.07,
+            "reb": 6.52,
+            "ast": 1.55,
+            "tpm": 0
+          },
+          "nate": {
+            "pts": 9,
+            "reb": 6,
+            "ast": 1
+          }
+        },
         "4395625": {
           "name": "RJ Barrett",
-          "min": 32.7,
+          "min": 29.6,
           "claude": {
-            "pts": 19.81,
-            "reb": 6.25,
-            "ast": 3.56,
-            "tpm": 1.33
+            "pts": 18.06,
+            "reb": 5.24,
+            "ast": 3.36,
+            "tpm": 1.28
           },
           "nate": {
             "pts": 13,
@@ -25,12 +40,12 @@
         },
         "4395724": {
           "name": "Immanuel Quickley",
-          "min": 32.7,
+          "min": 29.6,
           "claude": {
-            "pts": 18.3,
-            "reb": 4.06,
-            "ast": 6.29,
-            "tpm": 2.32
+            "pts": 16.68,
+            "reb": 3.4,
+            "ast": 5.94,
+            "tpm": 2.23
           },
           "nate": {
             "pts": 16,
@@ -38,29 +53,14 @@
             "ast": 6
           }
         },
-        "4397784": {
-          "name": "Malachi Smith",
-          "min": 8.3,
-          "claude": {
-            "pts": 2.94,
-            "reb": 1.17,
-            "ast": 0.88,
-            "tpm": 0.37
-          },
-          "nate": {
-            "pts": 0,
-            "reb": 0,
-            "ast": 0
-          }
-        },
         "4431893": {
           "name": "Jamison Battle",
-          "min": 22.8,
+          "min": 20.4,
           "claude": {
-            "pts": 10.52,
-            "reb": 3.82,
-            "ast": 0.61,
-            "tpm": 1.97
+            "pts": 9.49,
+            "reb": 3.17,
+            "ast": 0.57,
+            "tpm": 1.87
           },
           "nate": {
             "pts": 9,
@@ -70,12 +70,12 @@
         },
         "4432241": {
           "name": "Jamal Shead",
-          "min": 25.8,
+          "min": 23.3,
           "claude": {
-            "pts": 8.48,
-            "reb": 2.11,
-            "ast": 5.77,
-            "tpm": 0.91
+            "pts": 7.73,
+            "reb": 1.77,
+            "ast": 5.45,
+            "tpm": 0.88
           },
           "nate": {
             "pts": 7,
@@ -85,12 +85,12 @@
         },
         "4684272": {
           "name": "Ja'Kobe Walter",
-          "min": 32.2,
+          "min": 28.8,
           "claude": {
-            "pts": 11.88,
-            "reb": 4.3,
-            "ast": 1.9,
-            "tpm": 2
+            "pts": 10.72,
+            "reb": 3.57,
+            "ast": 1.78,
+            "tpm": 1.9
           },
           "nate": {
             "pts": 11,
@@ -100,12 +100,12 @@
         },
         "4702656": {
           "name": "Alijah Martin",
-          "min": 15.4,
+          "min": 13.8,
           "claude": {
-            "pts": 5.79,
-            "reb": 2.57,
-            "ast": 0.89,
-            "tpm": 0.65
+            "pts": 5.22,
+            "reb": 2.13,
+            "ast": 0.83,
+            "tpm": 0.62
           },
           "nate": {
             "pts": 4,
@@ -115,12 +115,12 @@
         },
         "5093267": {
           "name": "Collin Murray-Boyles",
-          "min": 28.1,
+          "min": 25.5,
           "claude": {
-            "pts": 12.71,
-            "reb": 6.77,
-            "ast": 2.14,
-            "tpm": 0.49
+            "pts": 11.59,
+            "reb": 5.68,
+            "ast": 2.02,
+            "tpm": 0.47
           },
           "nate": {
             "pts": 8,
@@ -130,12 +130,12 @@
         },
         "5149115": {
           "name": "Allen Graves",
-          "min": 24.5,
+          "min": 22.2,
           "claude": {
-            "pts": 8.11,
-            "reb": 5.21,
-            "ast": 0.95,
-            "tpm": 0.93
+            "pts": 7.39,
+            "reb": 4.37,
+            "ast": 0.89,
+            "tpm": 0.9
           },
           "nate": {
             "pts": 6,
@@ -146,16 +146,16 @@
       }
     },
     "29": {
-      "score": 112.29,
+      "score": 111.84,
       "players": {
         "2991070": {
           "name": "Jerami Grant",
           "min": 16.5,
           "claude": {
-            "pts": 8.48,
-            "reb": 1.47,
-            "ast": 1.2,
-            "tpm": 1.23
+            "pts": 8.4,
+            "reb": 1.46,
+            "ast": 1.19,
+            "tpm": 1.22
           },
           "nate": {
             "pts": 7,
@@ -165,12 +165,12 @@
         },
         "4065733": {
           "name": "Ty Jerome",
-          "min": 20.7,
+          "min": 20.8,
           "claude": {
             "pts": 15.68,
-            "reb": 2.39,
+            "reb": 2.4,
             "ast": 3.61,
-            "tpm": 1.78
+            "tpm": 1.79
           },
           "nate": {
             "pts": 13,
@@ -182,10 +182,10 @@
           "name": "Scotty Pippen Jr.",
           "min": 11.4,
           "claude": {
-            "pts": 5.24,
+            "pts": 5.19,
             "reb": 1.31,
-            "ast": 1.82,
-            "tpm": 0.52
+            "ast": 1.8,
+            "tpm": 0.51
           },
           "nate": {
             "pts": 2,
@@ -195,11 +195,11 @@
         },
         "4432810": {
           "name": "Isaiah Stewart",
-          "min": 16.3,
+          "min": 16.2,
           "claude": {
-            "pts": 8.15,
-            "reb": 3.56,
-            "ast": 0.55,
+            "pts": 8.07,
+            "reb": 3.54,
+            "ast": 0.54,
             "tpm": 0.59
           },
           "nate": {
@@ -210,12 +210,12 @@
         },
         "4433083": {
           "name": "Cam Spencer",
-          "min": 24.5,
+          "min": 24.6,
           "claude": {
             "pts": 12.31,
-            "reb": 2.96,
+            "reb": 2.97,
             "ast": 5.21,
-            "tpm": 1.93
+            "tpm": 1.94
           },
           "nate": {
             "pts": 13,
@@ -225,10 +225,10 @@
         },
         "4594326": {
           "name": "Kris Murray",
-          "min": 20.8,
+          "min": 20.9,
           "claude": {
             "pts": 4.65,
-            "reb": 3.26,
+            "reb": 3.28,
             "ast": 1.39,
             "tpm": 0.51
           },
@@ -243,7 +243,7 @@
           "min": 16.1,
           "claude": {
             "pts": 7.11,
-            "reb": 5.74,
+            "reb": 5.77,
             "ast": 0.68,
             "tpm": 0.06
           },
@@ -257,9 +257,9 @@
           "name": "Jahmai Mashack",
           "min": 9.7,
           "claude": {
-            "pts": 1.76,
-            "reb": 1.24,
-            "ast": 0.93,
+            "pts": 1.74,
+            "reb": 1.23,
+            "ast": 0.92,
             "tpm": 0.19
           },
           "nate": {
@@ -272,9 +272,9 @@
           "name": "Taylor Hendricks",
           "min": 12.6,
           "claude": {
-            "pts": 5.28,
-            "reb": 2.38,
-            "ast": 0.53,
+            "pts": 5.24,
+            "reb": 2.36,
+            "ast": 0.52,
             "tpm": 0.63
           },
           "nate": {
@@ -287,9 +287,9 @@
           "name": "Javon Small",
           "min": 11.2,
           "claude": {
-            "pts": 5.27,
+            "pts": 5.22,
             "reb": 1.69,
-            "ast": 2.27,
+            "ast": 2.25,
             "tpm": 0.77
           },
           "nate": {
@@ -300,12 +300,12 @@
         },
         "4903027": {
           "name": "Cedric Coward",
-          "min": 24.3,
+          "min": 24.4,
           "claude": {
-            "pts": 13.74,
-            "reb": 6.16,
+            "pts": 13.75,
+            "reb": 6.19,
             "ast": 2.59,
-            "tpm": 1.91
+            "tpm": 1.92
           },
           "nate": {
             "pts": 17,
@@ -315,12 +315,12 @@
         },
         "5041935": {
           "name": "Cameron Boozer",
-          "min": 16.1,
+          "min": 16,
           "claude": {
-            "pts": 8.27,
-            "reb": 4.46,
-            "ast": 2.43,
-            "tpm": 0.86
+            "pts": 8.2,
+            "reb": 4.44,
+            "ast": 2.41,
+            "tpm": 0.85
           },
           "nate": {
             "pts": 8,
@@ -330,12 +330,12 @@
         },
         "5105550": {
           "name": "GG Jackson",
-          "min": 10.1,
+          "min": 10,
           "claude": {
-            "pts": 5.05,
-            "reb": 1.96,
-            "ast": 0.64,
-            "tpm": 0.61
+            "pts": 5,
+            "reb": 1.95,
+            "ast": 0.63,
+            "tpm": 0.6
           },
           "nate": {
             "pts": 2,
@@ -345,12 +345,12 @@
         },
         "5112087": {
           "name": "Jaylen Wells",
-          "min": 16.6,
+          "min": 16.7,
           "claude": {
             "pts": 6.63,
-            "reb": 2.12,
+            "reb": 2.13,
             "ast": 0.77,
-            "tpm": 1.12
+            "tpm": 1.13
           },
           "nate": {
             "pts": 10,
