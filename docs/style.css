@@ -688,3 +688,7 @@ p.multi-sum { margin: 10px 0 4px; font-size: 15px; }
   .sign.good { background: #14391f; color: #86efac; }
   .sign.bad { background: #4a1a1a; color: #fca5a5; }
 }
+/* Same-situation line on player cards (24 Dec 2026) */
+.spot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; margin-top: 8px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.spot b { color: var(--text); font-size: 15px; }
+.spot small { font-size: 12px; }

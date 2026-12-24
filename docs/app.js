@@ -3,6 +3,7 @@ import { chanceOver } from './slips.js';
 import { MODEL } from './claude.js';
 import { LADDERS, LADDER_STATS, MIN_LADDER_MINUTES } from './ladders.js';
 import { PICK_TIERS, SIGNS } from './picks.js';
+import { matchingGames, playerSpot, restGroup, spotText, teamSpot } from './spot.js';
 
 const app = document.getElementById('app');
 const TZ = 'Australia/Melbourne';
@@ -655,10 +656,10 @@ function playerCard(g, { p, t, side }, showOpp = false) {
     const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small>${every(s)}${safeHtml(p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], (n) => reachPct(g, t.id, p.id, s, n))}</span>`;
     const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast</p>` : '<p class="pgot">Didn\'t play</p>';
     const opp = !showOpp ? '' : `${t.id === g.homeId ? 'v' : '@'} ${esc(teamById(t.id === g.homeId ? g.awayId : g.homeId).code)} · `;
-    return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${pill(t)} ${esc(p.name)}<span class="prole">${opp}${roleTag(p)}${tagOf(p)}${backTag(p)}</span>${ratingLine(ratingOf(g, side, p.id))}</span><span class="pmin"><span><b>${Math.floor(p.min)}</b> MIN</span>${minutesPctHtml(minutesPct(g, t.id, p))}</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${got}</a>`;
+    return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${pill(t)} ${esc(p.name)}<span class="prole">${opp}${roleTag(p)}${tagOf(p)}${backTag(p)}</span>${ratingLine(ratingOf(g, side, p.id))}</span><span class="pmin"><span><b>${Math.floor(p.min)}</b> MIN</span>${minutesPctHtml(minutesPct(g, t.id, p))}</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${spotLine(g, t.id, p.id)}${got}</a>`;
   });
 }
-const CARD_LEGEND = `<p class="legend notes"><span>Big number = projected minutes</span><span>Blue = the 100% number: he reached it in every game for his team this season before this one (25/25 = all 25 games). It isn\'t a promise; fewer games means less to go on</span><span>Red = how far he finishes under Claude\'s projection on average when he goes under; gold = the safe number (projection minus red)</span><span>Green = how far he finishes over Claude\'s projection on average when he goes over; the second gold number = projection plus green</span><span>Middle number = Claude\'s projection; (N%) = share of his games this season he reached that number</span><span>Proj = highest projection; safe = highest gold safe number (red row); high = highest gold high number (green row); proj % / safe % / high % = highest (N%) beside the projection, the safe number or the high number; 100% = highest blue number</span><span>Off / Def = his offence and defence scores (points per 100 possessions v his team\'s usual with him on court); plus is good for both</span></p>`;
+const CARD_LEGEND = `<p class="legend notes"><span>Big number = projected minutes</span><span>Blue = the 100% number: he reached it in every game for his team this season before this one (25/25 = all 25 games). It isn\'t a promise; fewer games means less to go on</span><span>Red = how far he finishes under Claude\'s projection on average when he goes under; gold = the safe number (projection minus red)</span><span>Green = how far he finishes over Claude\'s projection on average when he goes over; the second gold number = projection plus green</span><span>Middle number = Claude\'s projection; (N%) = share of his games this season he reached that number</span><span>Proj = highest projection; safe = highest gold safe number (red row); high = highest gold high number (green row); proj % / safe % / high % = highest (N%) beside the projection, the safe number or the high number; 100% = highest blue number</span><span>Home / Away line = his average in only the games like this one: same home or away, same rest for his team (back-to-back, 1, 2 or 3+ days), with how many games that is</span><span>Off / Def = his offence and defence scores (points per 100 possessions v his team\'s usual with him on court); plus is good for both</span></p>`;
 function playersView(g, away, home) {
   const c = g.claude;
   const how = readStored(PSORT_KEY, PSORT_VALUES, 'pts-proj');
@@ -909,6 +910,53 @@ const wlPct = (gs) => {
 };
 
 // Team stats card on game pages: record, home/away, last 10, rest, and season ratings with league ranks.
+// Same situation (24 Dec 2026, Nate's request): the team's earlier games with tonight's home/away and rest.
+function spotOf(g, teamId) {
+  const games = teamGames(teamId, g.start);
+  if (!games) return null;
+  const spot = { home: teamId === g.homeId, rest: games.length ? restGroup(dayGap(games.at(-1).start, g.start) - 1) : null };
+  return { ...spot, games, matches: matchingGames(games, spot) };
+}
+const gamesText = (n) => `${n} game${n === 1 ? '' : 's'}`;
+// One line on a player's card.
+function spotLine(g, teamId, pid) {
+  const spot = spotOf(g, teamId);
+  if (!spot) return '';
+  const s = playerSpot(logFiles.get(teamId).players[pid]?.log, spot.matches);
+  return `<span class="spot"><span>${spotText(spot)} <small>${s.n ? gamesText(s.n) : ''}</small></span>${s.n ? `<span><b>${s.avg[0]}</b> pts <b>${s.avg[1]}</b> reb <b>${s.avg[2]}</b> ast</span>` : '<span>no games like this yet</span>'}</span>`;
+}
+const SPOT_NOTE = 'Only games this season, before this one, with the same home or away and the same rest are used. Rest = the team\'s days off before the game (back-to-back = it played the day before). Averages, decimals dropped. This is separate from Claude\'s projection. With only a few games behind it, one big or quiet night moves it a lot.';
+// Game player page: his average in games like tonight's, beside all his games, and the games used.
+function playerSpotCard(g, teamId, pid) {
+  const spot = spotOf(g, teamId);
+  if (!spot) return '';
+  const log = logFiles.get(teamId).players[pid]?.log;
+  const s = playerSpot(log, spot.matches);
+  const all = playerSpot(log, spot.games);
+  const line = (label, x) => `<tr><th>${label} <small>${gamesText(x.n)}</small></th>${(x.avg ?? ['—', '—', '—']).map((v) => `<td>${v}</td>`).join('')}</tr>`;
+  const byI = new Map(spot.games.map((x) => [x.i, x]));
+  const short = (iso) => new Intl.DateTimeFormat('en-AU', { timeZone: TZ, day: 'numeric', month: 'short' }).format(new Date(iso));
+  const used = [...s.rows].reverse().map((r) => { const x = byI.get(r[0]); return `<tr><th>${short(x.start)} <small>${x.home ? 'v' : '@'} ${esc(teamById(x.oppId)?.code ?? '')}</small></th><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td></tr>`; }).join('');
+  const head = '<thead><tr><th></th><th>PTS</th><th>REB</th><th>AST</th></tr></thead>';
+  return `<section class="card"><h3 class="card-h">Same situation</h3><table class="fst">${head}<tbody>${line(spotText(spot), s)}${line('All games', all)}</tbody></table>
+    ${used ? `<h4 class="sb-h">Games used</h4><table class="fst">${head}<tbody>${used}</tbody></table>` : '<p class="card-line">He has no games like this one yet this season.</p>'}
+    <p class="card-small">${SPOT_NOTE}</p></section>`;
+}
+// Game page: both teams, each in its own situation.
+function teamSpotCard(g, away, home) {
+  const sides = [away, home].map((t) => {
+    const spot = spotOf(g, t.id);
+    if (!spot) return null;
+    const { players } = logFiles.get(t.id);
+    return { t, spot, s: teamSpot(players, spot.matches), all: teamSpot(players, spot.games) };
+  });
+  if (sides.includes(null)) return '';
+  const cells = (f) => sides.map((x) => `<td>${f(x)}</td>`).join('');
+  const stat = (label, k) => `<tr><th>${label}</th>${cells((x) => `<b>${x.s.avg?.[k] ?? '—'}</b> <small>all ${x.all.avg?.[k] ?? '—'}</small>`)}</tr>`;
+  return `<section class="card tstats"><h3 class="card-h">Teams in the same situation</h3><table class="tst"><thead><tr><th></th><th>${pill(away)}</th><th>${pill(home)}</th></tr></thead>
+    <tbody><tr><th>Tonight</th>${cells((x) => spotText(x.spot).replace(' · ', '<br>'))}</tr><tr><th>Games like it</th>${cells((x) => x.s.n)}</tr>${stat('Points', 0)}${stat('Rebounds', 1)}${stat('Assists', 2)}</tbody></table>
+    <p class="card-small">${SPOT_NOTE} "All" = the team's average over all its games so far.</p></section>`;
+}
 function teamStatsCard(g, away, home) {
   const A = teamGames(away.id, g.start);
   const H = teamGames(home.id, g.start);
@@ -996,7 +1044,7 @@ function ladderMatchup(g, away, home) {
   const c = g.claude;
   if (!c) return '<p class="message">Claude\'s projections aren\'t ready for this game yet. They appear after the next nightly update.</p>';
   if (!lineupReady(g)) {
-    return `${teamAveragesBox(away, home)}${teamStatsCard(g, away, home)}<p class="message">Projections for this game appear once RotoWire has both lineups (confirmed or expected). Every game's lineups are read at ${checkFrom(g)} (an hour before the day's first game); a game with no lineup on RotoWire then is tried again every 5 minutes. Close and reopen the app after that time to see them.</p>`;
+    return `${teamSpotCard(g, away, home)}${teamAveragesBox(away, home)}${teamStatsCard(g, away, home)}<p class="message">Projections for this game appear once RotoWire has both lineups (confirmed or expected). Every game's lineups are read at ${checkFrom(g)} (an hour before the day's first game); a game with no lineup on RotoWire then is tried again every 5 minutes. Close and reopen the app after that time to see them.</p>`;
   }
   const lineupNote = g.lineup?.confirmed ? `<p class="out-line">${lineupText(g, away, home)}</p>` : '';
   const startedNote = !g.started ? '' : g.final
@@ -1006,7 +1054,7 @@ function ladderMatchup(g, away, home) {
   // and team cards follow it.
   // Best props, Biggest +, Minutes and Top in 6 min buttons removed (15 Dec 2026, Nate): the Players view only.
   return `${playersView(g, away, home)}
-    ${startedNote}${lineupNote}${teamAveragesBox(away, home)}${teamStatsCard(g, away, home)}${scoreCard(g, away, home)}${changesCard(g, away, home)}`;
+    ${startedNote}${lineupNote}${teamSpotCard(g, away, home)}${teamAveragesBox(away, home)}${teamStatsCard(g, away, home)}${scoreCard(g, away, home)}${changesCard(g, away, home)}`;
 }
 
 // Players in the Players view's order (both teams mixed, 15 Dec 2026), for swiping between them.
@@ -1198,6 +1246,7 @@ function gamePlayerPage(g, p) {
     <section class="min-hero" style="${colours(t)}"><span><span class="mh-label">Projected minutes</span>${isBack(p) ? `<span class="tag back">Back from injury · missed ${n}</span>` : ''}</span><span class="pmin"><b>${mins}</b> MIN</span></section>
     <section class="card"><h3 class="card-h">Tonight's projection</h3>${['pts', 'reb', 'ast'].map(statRow).join('')}${got}
       <p class="card-small">Projections are shown without decimals. Blue (100%) = the number he has reached in every game for this team this season (his lowest). It isn't a guarantee: tested on this season's starters with 15+ games behind them, they reached it again 96% (points), 98% (rebounds) and 99% (assists) of the time, less often with fewer games. Red = how far he finishes under Claude's projection, on average, when he goes under (this season, rounded up); gold = the safe number, tonight's projection minus that (✓/✗ on finished games: whether he reached it). Green = how far he finishes over the projection, on average, when he goes over (rounded up); the second gold number = tonight's projection plus that. The middle number is tonight's projection; (N%) beside each number = the share of his games for this team this season he reached it. Likely (the shaded band) = 1 either side of the projection (the shaded band).${Object.keys(g.props?.[p.id] ?? {}).length ? (g.oddsSource === 'sportsbet' ? ' Grey line = Sportsbet\'s line, taken when the lineup was confirmed' : ' Grey line = the bookmakers\' line (the middle of the Australian bookmakers\' main lines, taken when the lineup was confirmed)') + '; "Claude N% over" = how often a player with this projection goes over it.' : ''}</p></section>
+    ${playerSpotCard(g, t.id, p.id)}
     ${sportsbetCard(g, p)}
     <section class="card"><h3 class="card-h">Why ${mins} minutes?</h3><ol class="why">${why.map((x) => `<li>${x}</li>`).join('')}</ol></section>
     ${ratingsCard({ rating: ratingOf(g, side, p.id) })}
