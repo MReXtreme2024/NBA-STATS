@@ -311,8 +311,9 @@ async function loadGame(id) {
 const pill = (t) => `<span class="pill" style="${colours(t)}">${esc(t.code)}</span>`;
 
 // 6. Upcoming games: today's (US date) games not yet started, from the nightly update.
-function upcomingPage() {
-  const view = readStored(VIEW_KEY, ['games', 'diffs'], 'games');
+// The day-by-day games list, shared by Upcoming games and Team leaders: rows open #/<page>/<game id>, and
+// links(day, games) gives the buttons shown above each day.
+function gamesList(page, links) {
   const games = data.upcoming?.games ?? [];
   const rows = games.map((g) => {
     const away = teamById(g.awayId);
@@ -321,7 +322,7 @@ function upcomingPage() {
     const score = !g.claude ? '' : lineupReady(g)
       ? `<span class="proj-score">${one(g.claude.away.score)} – ${one(g.claude.home.score)}</span>`
       : `<span class="proj-score waiting">Lineup from ${checkFrom(g)}</span>`;
-    return `<li><a class="game-row" href="#/game/${g.id}">
+    return `<li><a class="game-row" href="#/${page}/${g.id}">
       <span class="teams-line">${pill(away)}<span class="at">@</span>${pill(home)}</span>
       <span class="when">${score}${startText(g.start)}${note}</span></a></li>`;
   }).join('');
@@ -333,16 +334,22 @@ function upcomingPage() {
     if (!days.has(day)) days.set(day, []);
     days.get(day).unshift(g); // within a day, earliest tip-off first
   }
-  const earlier = [...days].map(([day, list]) => `<h3 class="day">${esc(day)}</h3>${dayLink(dayKey(list[0].start), dayGames(dayKey(list[0].start)).length)}<ul class="games-list">${list.map((g) => {
+  const earlier = [...days].map(([day, list]) => `<h3 class="day">${esc(day)}</h3>${links(dayKey(list[0].start), dayGames(dayKey(list[0].start)).length)}<ul class="games-list">${list.map((g) => {
     const away = teamById(g.awayId);
     const home = teamById(g.homeId);
     const status = g.final ? `<span class="proj-score">Final ${g.final.score[g.awayId]} – ${g.final.score[g.homeId]}</span>` : '<span class="proj-score">Started</span>';
-    return `<li><a class="game-row" href="#/game/${g.id}">
+    return `<li><a class="game-row" href="#/${page}/${g.id}">
       <span class="teams-line">${pill(away)}<span class="at">@</span>${pill(home)}</span>
       <span class="when">${status}${startText(g.start)}</span></a></li>`;
   }).join('')}</ul>`).join('');
   const earlierList = earlier ? `<h2 class="group">Earlier games <small>pre-game projections${data.upcoming.earlier.some((g) => g.final) ? ', checked' : ''}</small></h2>${earlier}` : '';
-  const body = !games.length && !earlier ? null : view === 'diffs' ? differences(games) : `${games.length ? `${dayLink(dayKey(games[0].start), dayGames(dayKey(games[0].start)).length)}<ul class="games-list">${rows}</ul>` : ''}${earlierList}`;
+  if (!games.length && !earlier) return null;
+  return `${games.length ? `${links(dayKey(games[0].start), dayGames(dayKey(games[0].start)).length)}<ul class="games-list">${rows}</ul>` : ''}${earlierList}`;
+}
+function upcomingPage() {
+  const view = readStored(VIEW_KEY, ['games', 'diffs'], 'games');
+  const list = gamesList('game', dayLink);
+  const body = list !== null && view === 'diffs' ? differences(data.upcoming?.games ?? []) : list;
   const shown = body !== null
     ? body
     : '<p class="message">No upcoming games right now. The list refreshes with each nightly update.</p>';
@@ -771,21 +778,33 @@ function dayKey(iso) {
 }
 const dayGames = (key) => todaysGames().filter((g) => dayKey(g.start) === key).sort((a, b) => a.start.localeCompare(b.start));
 const dayLink = (key, n) => `<a class="upcoming-link day-link" href="#/day/${key}"><span>All starters</span><span class="gp">${n} game${n === 1 ? '' : 's'} mixed · sortable ›</span></a><a class="upcoming-link day-link" href="#/best/${key}"><span>Best players</span><span class="gp">tagged ladders ›</span></a>`;
-// Team leaders (26 Dec 2026, Nate: "a separate page between upcoming games and Atlanta with the upcoming games and
-// just the players with the tags"): each upcoming game with only the starters who hold a leader tag.
+// Team leaders (26 Dec 2026, Nate: "a separate page… just the players with the tags", then "like it like this
+// [the Upcoming games list] for all games and the tags don't drop off"): every game of the season by day; a game
+// opens with only the starters who hold a leader tag, and each day has one page with all its games' tagged players.
+const tagsLink = (key, n) => `<a class="upcoming-link day-link" href="#/tags/${key}"><span>All tagged players</span><span class="gp">${n} game${n === 1 ? '' : 's'} ›</span></a>`;
 function leadersPage() {
-  const games = data.upcoming?.games ?? [];
-  const sections = games.map((g) => {
-    const away = teamById(g.awayId);
-    const home = teamById(g.homeId);
-    const head = `<h3 class="team-head"><a href="#/game/${g.id}">${esc(away.code)} @ ${esc(home.code)} ›</a><small>${startText(g.start)}</small></h3>`;
-    if (!g.claude || !lineupReady(g)) return `<section class="team-card">${head}<p class="none">Tags show once the lineup is in${g.claude ? `, from ${checkFrom(g)}` : ''}.</p></section>`;
-    const cards = [[away, g.claude.away], [home, g.claude.home]].flatMap(([t, side]) => startersOf(side)
-      .filter((p) => leaderTags(g, t.id, side, p.id)).sort((a, b) => b.min - a.min).map((p) => playerCard(g, { p, t, side })));
-    return `<section class="team-card">${head}${cards.join('') || '<p class="none">Nobody has a tag in this game</p>'}</section>`;
-  }).join('');
-  return `${bar('Team leaders', '#/', 'Upcoming games · tagged players only')}${sections
-    || '<p class="message">No upcoming games right now. The list refreshes with each nightly update.</p>'}${sections ? CARD_LEGEND : ''}`;
+  return `${bar('Team leaders', '#/', 'Tap a game for its tagged players')}${gamesList('leaders', tagsLink)
+    ?? '<p class="message">No games yet. The list refreshes with each nightly update.</p>'}`;
+}
+// One game's tagged starters, away team first, then by projected minutes.
+function leadersSection(g) {
+  const away = teamById(g.awayId);
+  const home = teamById(g.homeId);
+  const head = `<h3 class="team-head"><a href="#/game/${g.id}">${esc(away.code)} @ ${esc(home.code)} ›</a><small>${g.final ? `Final ${g.final.score[g.awayId]} – ${g.final.score[g.homeId]}` : g.started ? 'Started' : startText(g.start)}</small></h3>`;
+  const none = (text) => `<section class="team-card">${head}<p class="none">${text}</p></section>`;
+  if (g.split) return none('Couldn\'t load this game');
+  if (!g.claude || !lineupReady(g)) return none(`Tags show once the lineup is in${g.claude ? `, from ${checkFrom(g)}` : ''}.`);
+  const cards = [[away, g.claude.away], [home, g.claude.home]].flatMap(([t, side]) => startersOf(side)
+    .filter((p) => leaderTags(g, t.id, side, p.id)).sort((a, b) => b.min - a.min).map((p) => playerCard(g, { p, t, side })));
+  return cards.length ? `<section class="team-card">${head}${cards.join('')}</section>` : none('Nobody has a tag in this game');
+}
+function leadersGamePage(g) {
+  return `${bar(`Team leaders · ${teamById(g.awayId).code} @ ${teamById(g.homeId).code}`, '#/leaders', startText(g.start))}${gameNav(g, 'leaders')}${leadersSection(g)}${CARD_LEGEND}`;
+}
+function leadersDayPage(key) {
+  const games = dayGames(key);
+  const dayName = games.length ? new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(games[0].start)) : key;
+  return `${bar(`Team leaders · ${dayName}`, '#/leaders')}${dayNav(key, 'tags')}${games.map(leadersSection).join('') || '<p class="message">No games on this day.</p>'}${games.length ? CARD_LEGEND : ''}`;
 }
 // Swiping between daily tables (13 Dec 2026, Nate: "I also want to be able to swipe between daily tables"): every
 // Melbourne day on the Games list, oldest to newest, wrapping round; replaces the history entry like game pages.
@@ -1380,16 +1399,16 @@ function neighbourGame(id, step) {
 }
 
 // "‹  3 of 9  ›" under the title of a matchup page.
-function gameNav(g) {
+function gameNav(g, page = 'game') {
   const games = todaysGames();
   if (games.length < 2) return '';
   const i = games.findIndex((x) => x.id === g.id);
   const prev = neighbourGame(g.id, -1);
   const next = neighbourGame(g.id, 1);
   return `<nav class="game-nav" aria-label="Other upcoming games">
-    <a href="#/game/${prev.id}" data-replace aria-label="Previous game">‹</a>
+    <a href="#/${page}/${prev.id}" data-replace aria-label="Previous game">‹</a>
     <span>Game ${i + 1} of ${games.length} · swipe for more</span>
-    <a href="#/game/${next.id}" data-replace aria-label="Next game">›</a></nav>`;
+    <a href="#/${page}/${next.id}" data-replace aria-label="Next game">›</a></nav>`;
 }
 
 function matchupPage(g) {
@@ -1479,40 +1498,40 @@ function render() {
   let html;
   let title = 'NBA Team Stats';
   const team = parts[0] === 'team' ? data.teams.find((t) => t.id === parts[1]) : null;
-  const game = parts[0] === 'game' ? todaysGames().find((g) => g.id === parts[1]) : null;
+  const list = parts[0] === 'leaders' ? '#/leaders' : '#/upcoming'; // the games list this page belongs to
+  const game = parts[0] === 'game' || (parts[0] === 'leaders' && parts[1]) ? todaysGames().find((g) => g.id === parts[1]) : null;
   if (game?.split && !gameFiles.has(game.id)) { // an earlier game's details aren't loaded yet: fetch, then show it
-    app.innerHTML = `${bar('Loading…', '#/upcoming')}<p class="message">Loading the game…</p>`;
+    app.innerHTML = `${bar('Loading…', list)}<p class="message">Loading the game…</p>`;
     const hash = location.hash;
     loadGame(game.id).then(() => { if (location.hash === hash) render(); });
     return;
   }
   if (game?.split) {
-    html = `${bar('Not available', '#/upcoming')}<p class="message">Couldn't load this game. Check your connection and try again.</p>`;
+    html = `${bar('Not available', list)}<p class="message">Couldn't load this game. Check your connection and try again.</p>`;
     gameFiles.delete(game.id); // try again next time
     document.title = 'NBA Team Stats';
     app.innerHTML = html;
     return;
   }
   if (parts[0] === 'bets') { location.replace(`#/day/${parts[1] || ''}`); return; } // old All bets links
-  if (parts[0] === 'day' || parts[0] === 'best') { // all starters, best players: open that day's earlier game files and its teams' game logs first
+  if (['day', 'best', 'tags'].includes(parts[0])) { // all starters, best players: open that day's earlier game files and its teams' game logs first
     const key = parts[1] || '';
     const need = [...dayGames(key).filter((g) => g.split && !gameFiles.has(g.id)).map((g) => loadGame(g.id)),
       ...[...new Set(dayGames(key).flatMap((g) => [g.awayId, g.homeId]))].filter((id) => !logFiles.has(id)).map(loadLogs)];
     if (need.length) {
-      app.innerHTML = `${bar('Loading…', '#/upcoming')}<p class="message">Loading the day's games…</p>`;
+      app.innerHTML = `${bar('Loading…', parts[0] === 'tags' ? '#/leaders' : '#/upcoming')}<p class="message">Loading the day's games…</p>`;
       const hash = location.hash;
       Promise.all(need).then(() => { if (location.hash === hash) render(); });
       return;
     }
-    document.title = parts[0] === 'best' ? 'Best players' : 'All starters';
-    app.innerHTML = parts[0] === 'best' ? bestPage(key) : dayPage(key);
+    document.title = { best: 'Best players', tags: 'Team leaders' }[parts[0]] ?? 'All starters';
+    app.innerHTML = { best: bestPage, tags: leadersDayPage }[parts[0]]?.(key) ?? dayPage(key);
     for (const g of dayGames(key)) if (g.split) gameFiles.delete(g.id); // a file that failed: try again next time
     return;
   }
-  const logGames = game ? [game] : parts[0] === 'leaders' ? data.upcoming?.games ?? [] : [];
-  const needLogs = [...new Set(logGames.flatMap((g) => [g.awayId, g.homeId]))].filter((id) => !logFiles.has(id));
+  const needLogs = game ? [game.awayId, game.homeId].filter((id) => !logFiles.has(id)) : [];
   if (needLogs.length) { // the two teams' game logs (More stats), opened with the game page
-    if (!app.innerHTML.includes('Loading')) app.innerHTML = `${bar('Loading…', game ? '#/upcoming' : '#/')}<p class="message">Loading the game${game ? '' : 's'}…</p>`;
+    if (!app.innerHTML.includes('Loading')) app.innerHTML = `${bar('Loading…', list)}<p class="message">Loading the game…</p>`;
     const hash = location.hash;
     Promise.all(needLogs.map(loadLogs)).then(() => { if (location.hash === hash) render(); });
     return;
@@ -1523,8 +1542,8 @@ function render() {
     html = resultsPage(); title = 'How did the projections go?';
   } else if (parts[0] === 'upcoming') {
     html = upcomingPage(); title = 'Upcoming games';
-  } else if (parts[0] === 'leaders') {
-    html = leadersPage(); title = 'Team leaders';
+  } else if (parts[0] === 'leaders' && (game || !parts[1])) {
+    html = game ? leadersGamePage(game) : leadersPage(); title = 'Team leaders';
   } else if (parts[0] === 'short') {
     html = shortPage(); title = 'How far players fall short';
   } else if (parts[0] === 'accuracy') {
@@ -1584,7 +1603,7 @@ app.addEventListener('click', (e) => {
   const modeBtn = e.target.closest('[data-mode]');
   if (modeBtn) { saveMode(modeBtn.dataset.mode); render(); return; }
   const toPlayer = e.target.closest('a[href*="/player/"]');
-  if (toPlayer && /^#\/(day\/|best\/|leaders)/.test(location.hash)) { try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ hash: location.hash, y: window.scrollY })); } catch {} }
+  if (toPlayer && /^#\/(day|best|tags|leaders)\//.test(location.hash)) { try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ hash: location.hash, y: window.scrollY })); } catch {} }
   const replaceLink = e.target.closest('a[data-replace]');
   if (replaceLink) { e.preventDefault(); location.replace(replaceLink.getAttribute('href')); return; }
   const row = e.target.closest('tr[data-href]');
@@ -1597,7 +1616,7 @@ app.addEventListener('input', (e) => { if (e.target.id === 'short-q') filterShor
 function restoreShort(q) { const box = app.querySelector('#short-q'); if (box && q) { box.value = q; filterShort(q); } }
 // Matchup pages: swipe left for the next upcoming game, right for the previous one.
 // Moving between games replaces the page in history, so Back still returns to the games list.
-const openGame = (g) => { if (g) location.replace(`#/game/${g.id}`); };
+const openGame = (g, page = 'game') => { if (g) location.replace(`#/${page}/${g.id}`); };
 let touch = null;
 document.addEventListener('touchstart', (e) => {
   const t = e.touches[0];
@@ -1607,9 +1626,9 @@ document.addEventListener('touchstart', (e) => {
     ? { x: t.clientX, y: t.clientY } : null;
 }, { passive: true });
 document.addEventListener('touchend', (e) => {
-  const m = /^#\/game\/([^/]+)$/.exec(location.hash);
+  const m = /^#\/(game|leaders)\/([^/]+)$/.exec(location.hash);
   const pm = /^#\/game\/([^/]+)\/player\/([^/]+)$/.exec(location.hash);
-  const dm = /^#\/(day|best)\/([^/]+)$/.exec(location.hash);
+  const dm = /^#\/(day|best|tags)\/([^/]+)$/.exec(location.hash);
   if (!touch || (!m && !pm && !dm)) return;
   const t = e.changedTouches[0];
   const dx = t.clientX - touch.x;
@@ -1627,7 +1646,7 @@ document.addEventListener('touchend', (e) => {
     if (p) location.replace(`#/game/${g.id}/player/${p.id}`);
     return;
   }
-  openGame(neighbourGame(m[1], dx < 0 ? 1 : -1));
+  openGame(neighbourGame(m[2], dx < 0 ? 1 : -1), m[1]);
 }, { passive: true });
 
 // If a newer version of the site has been published than the one this phone is running (its saved copy of
