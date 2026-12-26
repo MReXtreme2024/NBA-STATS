@@ -4,6 +4,7 @@ import { MODEL } from './claude.js';
 import { LADDERS, LADDER_STATS, MIN_LADDER_MINUTES } from './ladders.js';
 import { PICK_TIERS, SIGNS } from './picks.js';
 import { matchingGames, playerSpot, restGroup, spotText, teamSpot } from './spot.js';
+import { teamLeaders } from './leaders.js';
 
 const app = document.getElementById('app');
 const TZ = 'Australia/Melbourne';
@@ -649,6 +650,25 @@ const DAY_ORDERS = [['min', 'Minutes'], ['off', 'Offence'], ['net', 'Net'],
   ['avgmin', 'Avg min'], ['minhi', 'Min % high'], ['minlo', 'Min % low']];
 const orderSwitch = (how, rows, extra = []) => `<div class="switch three psort" role="group" aria-label="Order">${extra.map(([k, name]) => `<button data-plsort="${k}" aria-pressed="${how === k}">${name}</button>`).join('')}${rows.map((w) => ['pts', 'reb', 'ast'].map((st) => `<button data-plsort="${st}-${w}" aria-pressed="${how === `${st}-${w}`}">${SHORT[st]} ${ORDER_NAMES[w]}</button>`).join('')).join('')}</div>`;
 // One player's card, on a game's Players view and on All starters (which also names the opponent).
+// Team leader tags (26 Dec 2026, Nate's request): worked out once per team and game, then kept.
+const leaderCache = new WeakMap();
+function leadersOf(g, teamId, side) {
+  if (leaderCache.has(side)) return leaderCache.get(side);
+  const gs = teamGames(teamId, g.start);
+  if (!gs) return teamLeaders(side.players, {}, 0);
+  const ok = new Set(gs.map((x) => x.i));
+  const all = logFiles.get(teamId).players;
+  const logs = Object.fromEntries(side.players.map((p) => [p.id, (all[p.id]?.log ?? []).filter((r) => ok.has(r[0]))]));
+  const l = teamLeaders(side.players, logs, gs.length);
+  leaderCache.set(side, l);
+  return l;
+}
+function leaderTags(g, teamId, side, pid) {
+  const l = leadersOf(g, teamId, side);
+  const tag = (kind, label) => { const got = ['pts', 'reb', 'ast'].filter((s) => l[kind][s].includes(pid)); return got.length ? `<span class="lead ${kind}">${label} ${got.map((s) => SHORT[s]).join(' · ')}</span>` : ''; };
+  const html = tag('proj', 'Team\'s top projected') + tag('avg', 'Team\'s top average');
+  return html ? `<span class="leads">${html}</span>` : '';
+}
 function playerCard(g, { p, t, side }, showOpp = false) {
   return withGame(g, () => {
     const actual = g.final ? g.final.actual[p.id] : undefined;
@@ -656,10 +676,10 @@ function playerCard(g, { p, t, side }, showOpp = false) {
     const stat = (s) => `<span class="pstat"><small>${SHORT[s]}</small>${every(s)}${safeHtml(p.id, s, p[s], actual?.[LADDER_STATS.indexOf(s)], (n) => reachPct(g, t.id, p.id, s, n))}</span>`;
     const got = !g.final ? '' : actual ? `<p class="pgot">Got ${actual[0]} pts · ${actual[1]} reb · ${actual[2]} ast</p>` : '<p class="pgot">Didn\'t play</p>';
     const opp = !showOpp ? '' : `${t.id === g.homeId ? 'v' : '@'} ${esc(teamById(t.id === g.homeId ? g.awayId : g.homeId).code)} · `;
-    return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${pill(t)} ${esc(p.name)}<span class="prole">${opp}${roleTag(p)}${tagOf(p)}${backTag(p)}</span>${ratingLine(ratingOf(g, side, p.id))}</span><span class="pmin"><span><b>${Math.floor(p.min)}</b> MIN</span>${minutesPctHtml(minutesPct(g, t.id, p))}</span></span><span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${spotLine(g, t.id, p.id)}${got}</a>`;
+    return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${pill(t)} ${esc(p.name)}<span class="prole">${opp}${roleTag(p)}${tagOf(p)}${backTag(p)}</span>${ratingLine(ratingOf(g, side, p.id))}</span><span class="pmin"><span><b>${Math.floor(p.min)}</b> MIN</span>${minutesPctHtml(minutesPct(g, t.id, p))}</span></span>${leaderTags(g, t.id, side, p.id)}<span class="pstats">${stat('pts')}${stat('reb')}${stat('ast')}</span>${spotLine(g, t.id, p.id)}${got}</a>`;
   });
 }
-const CARD_LEGEND = `<p class="legend notes"><span>Big number = projected minutes</span><span>Blue = the 100% number: he reached it in every game for his team this season before this one (25/25 = all 25 games). It isn\'t a promise; fewer games means less to go on</span><span>Red = how far he finishes under Claude\'s projection on average when he goes under; gold = the safe number (projection minus red)</span><span>Green = how far he finishes over Claude\'s projection on average when he goes over; the second gold number = projection plus green</span><span>Middle number = Claude\'s projection; (N%) = share of his games this season he reached that number</span><span>Proj = highest projection; safe = highest gold safe number (red row); high = highest gold high number (green row); proj % / safe % / high % = highest (N%) beside the projection, the safe number or the high number; 100% = highest blue number</span><span>Home / Away line = his average in only the games like this one: same home or away, same rest for his team (back-to-back, 1, 2 or 3+ days), with how many games that is</span><span>Off / Def = his offence and defence scores (points per 100 possessions v his team\'s usual with him on court); plus is good for both</span></p>`;
+const CARD_LEGEND = `<p class="legend notes"><span>Purple tag = the player Claude projects to lead his team in that stat in this game. Teal tag = the player with his team\'s highest season average in it, out of those projected to play (5+ games for the team). Both count bench players too</span><span>Big number = projected minutes</span><span>Blue = the 100% number: he reached it in every game for his team this season before this one (25/25 = all 25 games). It isn\'t a promise; fewer games means less to go on</span><span>Red = how far he finishes under Claude\'s projection on average when he goes under; gold = the safe number (projection minus red)</span><span>Green = how far he finishes over Claude\'s projection on average when he goes over; the second gold number = projection plus green</span><span>Middle number = Claude\'s projection; (N%) = share of his games this season he reached that number</span><span>Proj = highest projection; safe = highest gold safe number (red row); high = highest gold high number (green row); proj % / safe % / high % = highest (N%) beside the projection, the safe number or the high number; 100% = highest blue number</span><span>Home / Away line = his average in only the games like this one: same home or away, same rest for his team (back-to-back, 1, 2 or 3+ days), with how many games that is</span><span>Off / Def = his offence and defence scores (points per 100 possessions v his team\'s usual with him on court); plus is good for both</span></p>`;
 function playersView(g, away, home) {
   const c = g.claude;
   const how = readStored(PSORT_KEY, PSORT_VALUES, 'pts-proj');
