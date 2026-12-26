@@ -192,7 +192,8 @@ function teamsPage() {
     </a></li>`).join('');
   const count = data.upcoming?.games.length ?? 0;
   const upcoming = `<a class="upcoming-link" href="#/upcoming"><span>Upcoming games</span><span class="gp">${count} ${count === 1 ? 'game' : 'games'} ›</span></a>`;
-  return `${bar('NBA 2026-27', null, checkedText(data.checked))}${upcoming}<ul class="teams">${rows}</ul>`;
+  const leaders = `<a class="upcoming-link" href="#/leaders"><span>Team leaders</span><span class="gp">tagged players ›</span></a>`;
+  return `${bar('NBA 2026-27', null, checkedText(data.checked))}${upcoming}${leaders}<ul class="teams">${rows}</ul>`;
 }
 
 // 2. Team page, in Nate's wording
@@ -770,6 +771,22 @@ function dayKey(iso) {
 }
 const dayGames = (key) => todaysGames().filter((g) => dayKey(g.start) === key).sort((a, b) => a.start.localeCompare(b.start));
 const dayLink = (key, n) => `<a class="upcoming-link day-link" href="#/day/${key}"><span>All starters</span><span class="gp">${n} game${n === 1 ? '' : 's'} mixed · sortable ›</span></a><a class="upcoming-link day-link" href="#/best/${key}"><span>Best players</span><span class="gp">tagged ladders ›</span></a>`;
+// Team leaders (26 Dec 2026, Nate: "a separate page between upcoming games and Atlanta with the upcoming games and
+// just the players with the tags"): each upcoming game with only the starters who hold a leader tag.
+function leadersPage() {
+  const games = data.upcoming?.games ?? [];
+  const sections = games.map((g) => {
+    const away = teamById(g.awayId);
+    const home = teamById(g.homeId);
+    const head = `<h3 class="team-head"><a href="#/game/${g.id}">${esc(away.code)} @ ${esc(home.code)} ›</a><small>${startText(g.start)}</small></h3>`;
+    if (!g.claude || !lineupReady(g)) return `<section class="team-card">${head}<p class="none">Tags show once the lineup is in${g.claude ? `, from ${checkFrom(g)}` : ''}.</p></section>`;
+    const cards = [[away, g.claude.away], [home, g.claude.home]].flatMap(([t, side]) => startersOf(side)
+      .filter((p) => leaderTags(g, t.id, side, p.id)).sort((a, b) => b.min - a.min).map((p) => playerCard(g, { p, t, side })));
+    return `<section class="team-card">${head}${cards.join('') || '<p class="none">Nobody has a tag in this game</p>'}</section>`;
+  }).join('');
+  return `${bar('Team leaders', '#/', 'Upcoming games · tagged players only')}${sections
+    || '<p class="message">No upcoming games right now. The list refreshes with each nightly update.</p>'}${sections ? CARD_LEGEND : ''}`;
+}
 // Swiping between daily tables (13 Dec 2026, Nate: "I also want to be able to swipe between daily tables"): every
 // Melbourne day on the Games list, oldest to newest, wrapping round; replaces the history entry like game pages.
 const allDays = () => [...new Set(todaysGames().map((g) => dayKey(g.start)))].sort();
@@ -1492,9 +1509,10 @@ function render() {
     for (const g of dayGames(key)) if (g.split) gameFiles.delete(g.id); // a file that failed: try again next time
     return;
   }
-  const needLogs = game ? [game.awayId, game.homeId].filter((id) => !logFiles.has(id)) : [];
+  const logGames = game ? [game] : parts[0] === 'leaders' ? data.upcoming?.games ?? [] : [];
+  const needLogs = [...new Set(logGames.flatMap((g) => [g.awayId, g.homeId]))].filter((id) => !logFiles.has(id));
   if (needLogs.length) { // the two teams' game logs (More stats), opened with the game page
-    if (!app.innerHTML.includes('Loading')) app.innerHTML = `${bar('Loading…', '#/upcoming')}<p class="message">Loading the game…</p>`;
+    if (!app.innerHTML.includes('Loading')) app.innerHTML = `${bar('Loading…', game ? '#/upcoming' : '#/')}<p class="message">Loading the game${game ? '' : 's'}…</p>`;
     const hash = location.hash;
     Promise.all(needLogs.map(loadLogs)).then(() => { if (location.hash === hash) render(); });
     return;
@@ -1505,6 +1523,8 @@ function render() {
     html = resultsPage(); title = 'How did the projections go?';
   } else if (parts[0] === 'upcoming') {
     html = upcomingPage(); title = 'Upcoming games';
+  } else if (parts[0] === 'leaders') {
+    html = leadersPage(); title = 'Team leaders';
   } else if (parts[0] === 'short') {
     html = shortPage(); title = 'How far players fall short';
   } else if (parts[0] === 'accuracy') {
@@ -1564,7 +1584,7 @@ app.addEventListener('click', (e) => {
   const modeBtn = e.target.closest('[data-mode]');
   if (modeBtn) { saveMode(modeBtn.dataset.mode); render(); return; }
   const toPlayer = e.target.closest('a[href*="/player/"]');
-  if (toPlayer && /^#\/(day|best)\//.test(location.hash)) { try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ hash: location.hash, y: window.scrollY })); } catch {} }
+  if (toPlayer && /^#\/(day\/|best\/|leaders)/.test(location.hash)) { try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ hash: location.hash, y: window.scrollY })); } catch {} }
   const replaceLink = e.target.closest('a[data-replace]');
   if (replaceLink) { e.preventDefault(); location.replace(replaceLink.getAttribute('href')); return; }
   const row = e.target.closest('tr[data-href]');
