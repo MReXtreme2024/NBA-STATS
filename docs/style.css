@@ -694,7 +694,7 @@ p.multi-sum { margin: 10px 0 4px; font-size: 15px; }
 .spot small { font-size: 12px; }
 /* Team leader tags on player cards (26 Dec 2026) */
 .leads { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-.lead { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; color: #fff; }
+.lead { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 10px; color: #fff; }
 .lead.total { background: #6d28d9; }
 .lead.avg { background: #0f766e; }
 .team-head a { color: inherit; text-decoration: none; }
