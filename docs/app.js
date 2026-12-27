@@ -943,7 +943,9 @@ function signalMulti(key, games, nate = false) {
   const card = (small, body) => `<section class="team-card"><h3 class="team-head"><span>${nate ? 'Nate\'s multi' : '$2+ multi'}</span><small>${small}</small></h3>${body}</section>`;
   if (!m) {
     const why = games.every((g) => g.started) ? `No multi for this day: it needs Sportsbet's odds and ${nate ? 'a player in the 20+ or 25+ points ladder, plus enough others for $2 to $3' : 'up to 4 signal legs that reach $2'}.`
-      : 'Picked once the day\'s lineups and Sportsbet\'s odds are in, then locked.';
+      : 2 * games.filter((g) => lineupReady(g) && Object.keys(g.sportsbet ?? {}).length).length >= games.length
+        ? `No multi so far today: ${nate ? 'nobody Sportsbet prices is in the 20+ or 25+ points ladder, or the others can\'t make it $2 to $3' : 'the signals can\'t reach $2 in 4 legs'}.`
+        : 'Picked once the day\'s lineups and Sportsbet\'s odds are in, then locked.';
     return card('', `<p class="signote">${why}</p>`);
   }
   const live = m.legs.filter((l) => l.result !== 'void');
