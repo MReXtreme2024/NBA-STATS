@@ -919,11 +919,20 @@ function bestPage(key) {
 const SIG_STAT_KEY = 'signalStat';
 const SIG_MARK_KEY = 'signalMark';
 const ruleText = (r) => `Claude projects ${r.proj}+${r.share ? ` and he got there in ${Math.round(20 * r.share)} or more of his last 20 (or the same share if he has played fewer)` : ''}`;
+// Sportsbet's price for each step from the signal's mark up to Claude's projection (27 Dec 2026, Nate: "for this
+// player 5+ 10+ and 15+ as the projection is 5+ but Claude's is 15+"); — = Sportsbet doesn't offer that number.
+function signalOdds(g, p, x) {
+  const lad = g.sportsbet?.[p.id]?.[x.stat];
+  if (!lad) return '';
+  const steps = LADDERS[x.stat].filter((n) => n >= x.mark && n <= Math.max(x.mark, p[x.stat]));
+  const price = (n) => { const o = lad.find((v) => v.n === n); return o ? `$${o.price.toFixed(2)}` : '—'; };
+  return `<span class="sigodds${steps.length > 3 ? ' two' : ''}">${steps.map((n) => `<span>${n}+ <b>${price(n)}</b></span>`).join('')}</span>`;
+}
 function signalRow({ g, p, t, x }) {
   const got = g.final?.actual[p.id]?.[RUNG_STATS.indexOf(x.stat)];
   const result = !g.final ? '' : got === undefined ? '<span class="bgot">Didn\'t play</span>'
     : `<span class="bgot ${got >= x.mark ? 'hit' : 'miss'}">Got ${got} ${got >= x.mark ? '✓' : '✗'}</span>`;
-  return `<a class="pcard bcard" href="#/game/${g.id}/player/${p.id}"><span class="pname">${pill(t)} ${esc(p.name)}<span class="prole">${t.id === g.homeId ? 'v' : '@'} ${esc(teamById(t.id === g.homeId ? g.awayId : g.homeId).code)} · ${Math.floor(p.min)} min${tagOf(p)}</span></span>
+  return `<a class="pcard bcard" href="#/game/${g.id}/player/${p.id}"><span class="sigtop"><span class="pname">${pill(t)} ${esc(p.name)}<span class="prole">${t.id === g.homeId ? 'v' : '@'} ${esc(teamById(t.id === g.homeId ? g.awayId : g.homeId).code)} · ${Math.floor(p.min)} min${tagOf(p)}</span></span>${signalOdds(g, p, x)}</span>
     <span class="brow"><b>Projected ${whole(p[x.stat])}</b><span>${x.mark}+ in ${x.hits} of his last ${x.of}</span>${result}</span></a>`;
 }
 function signalsPage(key) {
@@ -969,6 +978,7 @@ function signalsPage(key) {
     <section class="card"><h3 class="card-h">How it works</h3>
     <p class="card-small"><b>Highest</b> shows each player once, under the biggest number he has a signal for. Tap a number to see everyone who has that signal.</p>
     <p class="card-small">A player is only listed for a number if Sportsbet has odds for that exact number. The season percentages count everyone with the signal, with or without odds.</p>
+    <p class="card-small">The prices on the right are Sportsbet's, for each step from the signal up to Claude's projection (— = not offered). Only the signal's own number has the 90% record: the higher steps miss much more often.</p>
     <p class="card-small">Starters only, with 8 or more games this season and 15 or more minutes a game, using only games before this one. 90% still means about 1 in 10 misses, so in a list of 20 expect about 2 to fall short.</p></section>`;
 }
 
