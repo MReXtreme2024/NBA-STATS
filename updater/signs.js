@@ -3,6 +3,7 @@
 // The rules and cut-offs are the ones the report tested; change them only with a new test.
 
 import { PICK_MARKS, SIGNS } from '../docs/picks.js';
+import { signalsFor } from '../docs/signals.js';
 
 const STATS = ['pts', 'reb', 'ast'];
 const int = (x) => Number.parseInt(x, 10) || 0;
@@ -168,23 +169,39 @@ export function gamePicks(st, g) {
   return picks;
 }
 
-// Attach `picks` to every listed game whose lineup is in, and return the season record of each tag.
+// The starters with a 90% signal (docs/signals.js), from games before this one.
+export function gameSignals(st, g) {
+  return [g.claude?.away, g.claude?.home].filter(Boolean).flatMap((side) => side.players.filter((p) => p.starter)
+    .flatMap((p) => signalsFor(p, st.players.get(p.id) ?? []).map((x) => ({ id: p.id, ...x }))));
+}
+
+// Attach `picks` and `signals` to every listed game whose lineup is in, and return the season record of each tag
+// (`signals`: one record per mark, e.g. pts20).
 export function recordPicks(data, games) {
   const st = newState();
   const done = [...games].sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
   const listed = [...data.upcoming.earlier, ...data.upcoming.games].sort((a, b) => a.start.localeCompare(b.start));
   const record = Object.fromEntries(['elite', 'strong', 'rising'].map((k) => [k, { n: 0, hit: 0 }]));
+  record.signals = {};
   let i = 0;
   for (const g of listed) {
     while (i < done.length && done[i].start < g.start) addGame(st, done[i++]);
     if (!g.claude?.home || !(g.started || g.lineup?.confirmed)) continue;
     g.picks = gamePicks(st, g);
+    g.signals = gameSignals(st, g);
     if (!g.final) continue;
     for (const x of g.picks) {
       const got = g.final.actual[x.id]?.[STATS.indexOf(x.stat)];
       if (got === undefined) continue; // didn't play
       record[x.tier].n++;
       if (got >= x.mark) record[x.tier].hit++;
+    }
+    for (const x of g.signals) {
+      const got = g.final.actual[x.id]?.[STATS.indexOf(x.stat)];
+      if (got === undefined) continue;
+      const r = record.signals[x.stat + x.mark] ??= { n: 0, hit: 0 };
+      r.n++;
+      if (got >= x.mark) r.hit++;
     }
   }
   return record;

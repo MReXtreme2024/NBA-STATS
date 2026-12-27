@@ -3,6 +3,7 @@ import { chanceOver } from './slips.js';
 import { MODEL } from './claude.js';
 import { LADDERS, LADDER_STATS, MIN_LADDER_MINUTES } from './ladders.js';
 import { PICK_TIERS, SIGNS } from './picks.js';
+import { SIGNALS } from './signals.js';
 import { matchingGames, playerSpot, restGroup, spotText, teamSpot } from './spot.js';
 import { leaderPool, teamLeaders } from './leaders.js';
 
@@ -780,7 +781,7 @@ function dayKey(iso) {
   return dayKeys.get(iso);
 }
 const dayGames = (key) => todaysGames().filter((g) => dayKey(g.start) === key).sort((a, b) => a.start.localeCompare(b.start));
-const dayLink = (key, n) => `<a class="upcoming-link day-link" href="#/day/${key}"><span>All starters</span><span class="gp">${n} game${n === 1 ? '' : 's'} mixed · sortable ›</span></a><a class="upcoming-link day-link" href="#/best/${key}"><span>Best players</span><span class="gp">tagged ladders ›</span></a>`;
+const dayLink = (key, n) => `<a class="upcoming-link day-link" href="#/day/${key}"><span>All starters</span><span class="gp">${n} game${n === 1 ? '' : 's'} mixed · sortable ›</span></a><a class="upcoming-link day-link" href="#/best/${key}"><span>Best players</span><span class="gp">tagged ladders ›</span></a><a class="upcoming-link day-link" href="#/signals/${key}"><span>90% signals</span><span class="gp">5+ to 30+ points, rebounds, assists ›</span></a>`;
 // Team leaders (26 Dec 2026, Nate: "a separate page… just the players with the tags", then "like it like this
 // [the Upcoming games list] for all games and the tags don't drop off"): every game of the season by day; a game
 // opens with only the starters who hold a leader tag, and each day has one page with all its games' tagged players.
@@ -910,6 +911,55 @@ function bestPage(key) {
     <section class="card"><h3 class="card-h">What the tags mean</h3><ul class="tiers">${key2}</ul>
     <p class="card-small">Best = Elite and Strong together. Starters only. "Averages" is his season average as a starter, from games before this one. Even an Elite ladder misses about 1 time in 7.</p>
     <p class="card-small"><span class="sign good">+ green</span> = a good sign for this game, <span class="sign bad">− red</span> = a warning. They move the chance a little: Strong ladders reached 75% with no more warnings than good signs, 69% with more warnings.</p></section>`;
+}
+
+// 90% signals (27 Dec 2026, Nate: "a separate page for these signals"): for each Melbourne day, the starters who
+// meet a mark's rule (docs/signals.js), worked out by updater/signs.js. One section per mark, highest first. "Highest"
+// lists each player once per stat, under his highest mark; a mark's own button lists everyone who meets it.
+const SIG_STAT_KEY = 'signalStat';
+const SIG_MARK_KEY = 'signalMark';
+const ruleText = (r) => `Claude projects ${r.proj}+${r.share ? ` and he got there in ${Math.round(20 * r.share)} or more of his last 20 (or the same share if he has played fewer)` : ''}`;
+function signalRow({ g, p, t, x }) {
+  const got = g.final?.actual[p.id]?.[RUNG_STATS.indexOf(x.stat)];
+  const result = !g.final ? '' : got === undefined ? '<span class="bgot">Didn\'t play</span>'
+    : `<span class="bgot ${got >= x.mark ? 'hit' : 'miss'}">Got ${got} ${got >= x.mark ? '✓' : '✗'}</span>`;
+  return `<a class="pcard bcard" href="#/game/${g.id}/player/${p.id}"><span class="pname">${pill(t)} ${esc(p.name)}<span class="prole">${t.id === g.homeId ? 'v' : '@'} ${esc(teamById(t.id === g.homeId ? g.awayId : g.homeId).code)} · ${Math.floor(p.min)} min${tagOf(p)}</span></span>
+    <span class="brow"><b>Projected ${whole(p[x.stat])}</b><span>${x.mark}+ in ${x.hits} of his last ${x.of}</span>${result}</span></a>`;
+}
+function signalsPage(key) {
+  const games = dayGames(key);
+  const dayName = games.length ? new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(games[0].start)) : key;
+  const ready = games.filter((g) => !g.split && g.claude && lineupReady(g));
+  const stat = readStored(SIG_STAT_KEY, RUNG_STATS, 'pts');
+  const rules = SIGNALS.filter((r) => r.stat === stat);
+  const mark = readStored(SIG_MARK_KEY, ['top', ...rules.map((r) => String(r.mark))], 'top');
+  const waiting = games.length - ready.length;
+  const note = waiting ? `<p class="working">${waiting} game${waiting === 1 ? '' : 's'} not in the list ${ready.length ? 'yet ' : ''}(signals show once the lineup is in${!ready.length && !games[0].started ? `, from ${checkFrom(games[0])}` : ''}).</p>` : '';
+  const all = ready.flatMap((g) => [g.claude.away, g.claude.home].flatMap((side) => side.players.flatMap((p) => (g.signals ?? [])
+    .filter((x) => x.id === p.id && x.stat === stat).map((x) => ({ g, p, t: teamById(side.teamId), x })))));
+  const shown = mark === 'top' ? all.filter((r) => !all.some((o) => o.p.id === r.p.id && o.x.mark > r.x.mark)) : all.filter((r) => r.x.mark === Number(mark));
+  const button = (attr, k, name, on) => `<button data-${attr}="${k}" aria-pressed="${on === k}">${name}</button>`;
+  const section = (r) => {
+    const head = `${r.mark}+ ${LONG[stat].toLowerCase()}`;
+    if (r.none) return `<section class="team-card"><h3 class="team-head"><span>${head}</span><small>no 90% signal</small></h3><p class="signote">Nothing tested reaches 90%. The best found: ${r.none.charAt(0).toLowerCase()}${r.none.slice(1)}.</p></section>`;
+    const list = shown.filter((o) => o.x.mark === r.mark).sort((a, b) => b.p[stat] - a.p[stat] || b.p.min - a.p.min);
+    const done = list.map((o) => o.g.final?.actual[o.p.id]?.[RUNG_STATS.indexOf(stat)]).filter((v) => v !== undefined);
+    const rec = data.pickRecord?.signals?.[stat + r.mark];
+    const score = done.length ? `${done.filter((v) => v >= r.mark).length} of ${done.length} reached` : `${list.length} player${list.length === 1 ? '' : 's'}`;
+    return `<section class="team-card"><h3 class="team-head"><span>${head}</span><small>${score}</small></h3>
+      <p class="signote"><b>${r.rate}%</b> over four seasons (${r.games.toLocaleString('en-AU')} games)${rec ? ` · this season <b>${cut(100 * rec.hit, rec.n)}%</b> (${rec.hit} of ${rec.n})` : ''}<br>${ruleText(r)}.${r.thin ? ` <b>Less proven:</b> few games, and about ${r.thin}% on seasons it wasn't picked from.` : ''}</p>
+      ${ready.length ? list.map(signalRow).join('') || `<p class="signote">${mark === 'top' ? 'Nobody has this as his highest' : 'Nobody has this signal'}</p>` : ''}</section>`;
+  };
+  // marks with players first (highest mark first), then the empty ones and those without a 90% rule
+  const order = (r) => (r.none ? 2 : shown.some((o) => o.x.mark === r.mark) ? 0 : 1);
+  const sections = rules.filter((r) => mark === 'top' || r.mark === Number(mark)).sort((a, b) => order(a) - order(b) || b.mark - a.mark);
+  return `${bar(`90% signals · ${dayName}`, '#/upcoming')}${dayNav(key, 'signals')}
+    <div class="switch three" role="group" aria-label="Stat">${RUNG_STATS.map((s) => button('sigstat', s, LONG[s], stat)).join('')}</div>
+    <div class="switch four" role="group" aria-label="Mark">${button('sigmark', 'top', 'Highest', mark)}${[...rules].reverse().map((r) => button('sigmark', String(r.mark), `${r.mark}+`, mark)).join('')}</div>${note}
+    ${sections.map(section).join('')}
+    <section class="card"><h3 class="card-h">How it works</h3>
+    <p class="card-small"><b>Highest</b> shows each player once, under the biggest number he has a signal for. Tap a number to see everyone who has that signal.</p>
+    <p class="card-small">Starters only, with 8 or more games this season and 15 or more minutes a game, using only games before this one. 90% still means about 1 in 10 misses, so in a list of 20 expect about 2 to fall short.</p></section>`;
 }
 
 const GAME_VIEW_KEY = 'gameView';
@@ -1517,7 +1567,7 @@ function render() {
     return;
   }
   if (parts[0] === 'bets') { location.replace(`#/day/${parts[1] || ''}`); return; } // old All bets links
-  if (['day', 'best', 'tags'].includes(parts[0])) { // all starters, best players: open that day's earlier game files and its teams' game logs first
+  if (['day', 'best', 'signals', 'tags'].includes(parts[0])) { // all starters, best players: open that day's earlier game files and its teams' game logs first
     const key = parts[1] || '';
     const need = [...dayGames(key).filter((g) => g.split && !gameFiles.has(g.id)).map((g) => loadGame(g.id)),
       ...[...new Set(dayGames(key).flatMap((g) => [g.awayId, g.homeId]))].filter((id) => !logFiles.has(id)).map(loadLogs)];
@@ -1527,8 +1577,8 @@ function render() {
       Promise.all(need).then(() => { if (location.hash === hash) render(); });
       return;
     }
-    document.title = { best: 'Best players', tags: 'Team leaders' }[parts[0]] ?? 'All starters';
-    app.innerHTML = { best: bestPage, tags: leadersDayPage }[parts[0]]?.(key) ?? dayPage(key);
+    document.title = { best: 'Best players', signals: '90% signals', tags: 'Team leaders' }[parts[0]] ?? 'All starters';
+    app.innerHTML = { best: bestPage, signals: signalsPage, tags: leadersDayPage }[parts[0]]?.(key) ?? dayPage(key);
     for (const g of dayGames(key)) if (g.split) gameFiles.delete(g.id); // a file that failed: try again next time
     return;
   }
@@ -1587,7 +1637,7 @@ app.addEventListener('click', (e) => {
   if (qtBtn) { store(QSORT_KEY, qtBtn.dataset.qtsort); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const psortBtn = e.target.closest('[data-plsort]');
   if (psortBtn) { store(PSORT_KEY, psortBtn.dataset.plsort); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
-  for (const [attr, k] of [['beststat', BEST_STAT_KEY], ['besttag', BEST_TAG_KEY]]) {
+  for (const [attr, k] of [['beststat', BEST_STAT_KEY], ['besttag', BEST_TAG_KEY], ['sigstat', SIG_STAT_KEY], ['sigmark', SIG_MARK_KEY]]) {
     const b = e.target.closest(`[data-${attr}]`);
     if (b) { store(k, b.dataset[attr]); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   }
@@ -1606,7 +1656,7 @@ app.addEventListener('click', (e) => {
   const modeBtn = e.target.closest('[data-mode]');
   if (modeBtn) { saveMode(modeBtn.dataset.mode); render(); return; }
   const toPlayer = e.target.closest('a[href*="/player/"]');
-  if (toPlayer && /^#\/(day|best|tags|leaders)\//.test(location.hash)) { try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ hash: location.hash, y: window.scrollY })); } catch {} }
+  if (toPlayer && /^#\/(day|best|signals|tags|leaders)\//.test(location.hash)) { try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ hash: location.hash, y: window.scrollY })); } catch {} }
   const replaceLink = e.target.closest('a[data-replace]');
   if (replaceLink) { e.preventDefault(); location.replace(replaceLink.getAttribute('href')); return; }
   const row = e.target.closest('tr[data-href]');
@@ -1631,7 +1681,7 @@ document.addEventListener('touchstart', (e) => {
 document.addEventListener('touchend', (e) => {
   const m = /^#\/(game|leaders)\/([^/]+)$/.exec(location.hash);
   const pm = /^#\/game\/([^/]+)\/player\/([^/]+)$/.exec(location.hash);
-  const dm = /^#\/(day|best|tags)\/([^/]+)$/.exec(location.hash);
+  const dm = /^#\/(day|best|signals|tags)\/([^/]+)$/.exec(location.hash);
   if (!touch || (!m && !pm && !dm)) return;
   const t = e.changedTouches[0];
   const dx = t.clientX - touch.x;

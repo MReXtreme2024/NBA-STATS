@@ -46,4 +46,6 @@ test('a game is tagged without its own result; no lineup, no tags', () => {
   assert.deepEqual(g.picks.filter((x) => x.id === '0a').map((x) => [x.stat, x.mark, x.tier, x.avg]), [['pts', 15, 'elite', 24], ['pts', 20, 'strong', 24]]);
   assert.deepEqual(record.elite, { n: 1, hit: 0 });
   assert.equal(next.picks, undefined);
+  assert.equal(next.signals, undefined);
+  assert.deepEqual(g.signals, []); // no projection in this fixture
 });
