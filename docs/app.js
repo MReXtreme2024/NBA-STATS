@@ -935,8 +935,17 @@ function signalsPage(key) {
   const mark = readStored(SIG_MARK_KEY, ['top', ...rules.map((r) => String(r.mark))], 'top');
   const waiting = games.length - ready.length;
   const note = waiting ? `<p class="working">${waiting} game${waiting === 1 ? '' : 's'} not in the list ${ready.length ? 'yet ' : ''}(signals show once the lineup is in${!ready.length && !games[0].started ? `, from ${checkFrom(games[0])}` : ''}).</p>` : '';
+  // Only numbers Sportsbet prices (27 Dec 2026, Nate: "if a player doesn't have that Sb odds then I want you not list
+  // that player"). Finished games from before its prices were saved have none at all, so those still list everyone.
+  const hasSb = (g) => Object.keys(g.sportsbet ?? {}).length > 0;
+  const priced = (g, x) => (hasSb(g) ? g.sportsbet[x.id]?.[x.stat]?.some((o) => o.n === x.mark) : Boolean(g.final));
+  const noSb = ready.filter((g) => !hasSb(g));
+  const old = noSb.filter((g) => g.final).length;
+  const late = noSb.length - old;
+  const sbNote = (late ? `<p class="working">${late} game${late === 1 ? ' is' : 's are'} waiting for Sportsbet's odds, so nobody from ${late === 1 ? 'it' : 'them'} is listed yet.</p>` : '')
+    + (old ? `<p class="working">Sportsbet's odds weren't saved for ${old} of these games, so everyone with a signal is shown for ${old === 1 ? 'it' : 'them'}.</p>` : '');
   const all = ready.flatMap((g) => [g.claude.away, g.claude.home].flatMap((side) => side.players.flatMap((p) => (g.signals ?? [])
-    .filter((x) => x.id === p.id && x.stat === stat).map((x) => ({ g, p, t: teamById(side.teamId), x })))));
+    .filter((x) => x.id === p.id && x.stat === stat && priced(g, x)).map((x) => ({ g, p, t: teamById(side.teamId), x })))));
   const shown = mark === 'top' ? all.filter((r) => !all.some((o) => o.p.id === r.p.id && o.x.mark > r.x.mark)) : all.filter((r) => r.x.mark === Number(mark));
   const button = (attr, k, name, on) => `<button data-${attr}="${k}" aria-pressed="${on === k}">${name}</button>`;
   const section = (r) => {
@@ -955,10 +964,11 @@ function signalsPage(key) {
   const sections = rules.filter((r) => mark === 'top' || r.mark === Number(mark)).sort((a, b) => order(a) - order(b) || b.mark - a.mark);
   return `${bar(`90% signals · ${dayName}`, '#/upcoming')}${dayNav(key, 'signals')}
     <div class="switch three" role="group" aria-label="Stat">${RUNG_STATS.map((s) => button('sigstat', s, LONG[s], stat)).join('')}</div>
-    <div class="switch four" role="group" aria-label="Mark">${button('sigmark', 'top', 'Highest', mark)}${[...rules].reverse().map((r) => button('sigmark', String(r.mark), `${r.mark}+`, mark)).join('')}</div>${note}
+    <div class="switch four" role="group" aria-label="Mark">${button('sigmark', 'top', 'Highest', mark)}${[...rules].reverse().map((r) => button('sigmark', String(r.mark), `${r.mark}+`, mark)).join('')}</div>${note}${sbNote}
     ${sections.map(section).join('')}
     <section class="card"><h3 class="card-h">How it works</h3>
     <p class="card-small"><b>Highest</b> shows each player once, under the biggest number he has a signal for. Tap a number to see everyone who has that signal.</p>
+    <p class="card-small">A player is only listed for a number if Sportsbet has odds for that exact number. The season percentages count everyone with the signal, with or without odds.</p>
     <p class="card-small">Starters only, with 8 or more games this season and 15 or more minutes a game, using only games before this one. 90% still means about 1 in 10 misses, so in a list of 20 expect about 2 to fall short.</p></section>`;
 }
 
