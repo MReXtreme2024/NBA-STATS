@@ -60,11 +60,46 @@ function best(legs, by) {
 }
 export const pickMulti = (legs) => best(legs, 'game') ?? best(legs, 'id');
 
+// Nate's own method (28 Dec 2026): players in the 20+ points ladder move up to 25+ and
+// those in the 25+ ladder move down to 20+, then a rebound leg (6+ moves
+// to 8, 8+ and 10+ stay) or an assist leg (4+ moves to 6, 6+ stays). Each leg is the highest projected player (whole
+// number), and players level on that number all go in. Of the rebound and assist legs, the likelier to land is used.
+export const NATE_STEPS = { pts: { 20: 25, 25: 20 }, reb: { 6: 8, 8: 8, 10: 10 }, ast: { 4: 6, 6: 6 } };
+export function nateLegs(g, calibration) {
+  const legs = [];
+  for (const side of [g.claude?.away, g.claude?.home].filter(Boolean)) {
+    for (const p of side.players) {
+      for (const stat of STATS) {
+        const rungs = g.sportsbet?.[p.id]?.[stat] ?? [];
+        const marks = (g.signals ?? []).filter((s) => s.id === p.id && s.stat === stat && rungs.some((r) => r.n === s.mark)).map((s) => s.mark);
+        const mark = Math.max(...marks); // the ladder the 90% page lists him in
+        const n = NATE_STEPS[stat][mark];
+        const price = rungs.find((r) => r.n === n)?.price;
+        const cal = (g.cal ?? calibration)?.[stat];
+        if (!(price > 1) || !cal?.shape?.length) continue;
+        legs.push({ game: g.id, id: p.id, teamId: side.teamId, name: p.name, stat, n, up: n > mark, down: n < mark, price, chance: chanceOver(p[stat], n - 0.5, cal), proj: Math.floor(p[stat] + 1e-9) });
+      }
+    }
+  }
+  return legs;
+}
+export function pickNate(legs) {
+  const top = (stat) => {
+    const all = legs.filter((l) => l.stat === stat);
+    const most = Math.max(...all.map((l) => l.proj));
+    return all.filter((l) => l.proj === most);
+  };
+  const chance = (list) => list.reduce((t, l) => t * l.chance, 1);
+  const points = top('pts');
+  const [second] = [top('reb'), top('ast')].filter((l) => l.length).sort((a, b) => chance(b) - chance(a));
+  return points.length && second ? [...points, ...second] : null;
+}
+
 // Lock each day's multi (dir/<YYYY-MM-DD>.json) and return { days: { day: { at, backfilled, legs, result } }, record }.
 // A day locks in the first run where at least half its games have a lineup and Sportsbet's odds and haven't started
 // (normally straight after the morning lineup check). Finished days with no lock are worked out from what was saved
 // before each tip-off and marked backfilled.
-export function recordSignalMultis(dir, data, now, timeZone) {
+export function recordSignalMultis(dir, data, now, timeZone, legsOf = multiLegs, pick = pickMulti) {
   fs.mkdirSync(dir, { recursive: true });
   const fmt = new Intl.DateTimeFormat('en-CA', { timeZone });
   const byDay = new Map();
@@ -83,7 +118,7 @@ export function recordSignalMultis(dir, data, now, timeZone) {
       const open = priced.filter((g) => new Date(g.start) > now && g.lineup?.confirmed);
       const over = games.every((g) => g.final);
       if (!over && (!open.length || 2 * open.length < games.length)) continue;
-      const legs = pickMulti((over ? priced : open).flatMap((g) => multiLegs(g, data.calibration)));
+      const legs = pick((over ? priced : open).flatMap((g) => legsOf(g, data.calibration)));
       if (!legs) continue;
       m = { at: now.toISOString(), ...(over ? { backfilled: true } : {}), legs };
       fs.writeFileSync(file, JSON.stringify(m) + '\n');

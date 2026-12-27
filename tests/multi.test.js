@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { multiLegs, pickMulti, recordSignalMultis } from '../updater/multi.js';
+import { multiLegs, nateLegs, pickMulti, pickNate, recordSignalMultis } from '../updater/multi.js';
 
 const cal = JSON.parse(fs.readFileSync(new URL('../docs/data/app-data.json', import.meta.url))).calibration;
 const game = (id, pts, extra = {}) => ({
@@ -42,4 +42,15 @@ test('recordSignalMultis: locks before tip-off, never changes, then settles', ()
   assert.equal(won.days['2026-12-28'].at, locked.at);
   assert.deepEqual(won.record, { live: { n: 1, won: 1 }, backfilled: { n: 0, won: 0 } });
   assert.equal(run([game('1', 37, final('1', 29)), game('2', 37)], '2026-12-28T05:00Z').days['2026-12-28'].result, 'lost');
+});
+
+test("Nate's multi: 20+ moves to 25+, 25+ to 20+, highest projected, level players all in, likelier of rebounds and assists", () => {
+  const g = game('1', 31, { signals: [{ id: 'p1', stat: 'pts', mark: 20 }], sportsbet: { p1: { pts: [{ n: 20, price: 1.05 }, { n: 25, price: 1.2 }] } } });
+  assert.deepEqual(nateLegs(g, cal).map((l) => [l.stat, l.n, l.up, l.proj]), [['pts', 25, true, 31]]);
+  assert.deepEqual(nateLegs({ ...g, signals: [{ id: 'p1', stat: 'pts', mark: 20 }, { id: 'p1', stat: 'pts', mark: 25 }] }, cal).map((l) => [l.n, l.down]), [[20, true]]);
+  assert.deepEqual(nateLegs({ ...g, signals: [{ id: 'p1', stat: 'pts', mark: 15 }] }, cal), []);
+  const leg = (id, stat, proj, chance) => ({ id, stat, proj, chance });
+  const legs = [leg('a', 'pts', 31, 0.8), leg('b', 'pts', 30, 0.9), leg('c', 'ast', 8, 0.8), leg('d', 'ast', 8, 0.8), leg('e', 'ast', 7, 0.9), leg('f', 'reb', 11, 0.5)];
+  assert.deepEqual(pickNate(legs).map((l) => l.id), ['a', 'c', 'd']);
+  assert.equal(pickNate(legs.slice(2)), null);
 });
