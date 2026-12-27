@@ -62,7 +62,8 @@ export const pickMulti = (legs) => best(legs, 'game') ?? best(legs, 'id');
 
 // Nate's own method (28 Dec 2026), matched to the two multis he gave (26 and 27 Dec): the two highest projected players
 // in the 20+ points ladder (moved up to 25+) or the 25+ ladder (moved down to 20+), then the highest projected
-// rebounder (6+ moves to 8, 8+ and 10+ stay), then the highest projected assister (4+ moves to 6, 6+ stays), then the
+// rebounder (6+ moves to 8, 8+ and 10+ stay), then the highest projected assister (4+ moves to 6; 6+ moves
+// to 8 when Claude's projection is above 8, "only when Claude's projected number is higher"), then the
 // next rebounder, and so on, stopping as soon as it pays NATE_PAYS ("it has to be between $2 to $3"). A new player for
 // every leg; a leg that would take it over the top is skipped.
 export const NATE_PAYS = [2, 3];
@@ -75,11 +76,12 @@ export function nateLegs(g, calibration) {
         const rungs = g.sportsbet?.[p.id]?.[stat] ?? [];
         const marks = (g.signals ?? []).filter((s) => s.id === p.id && s.stat === stat && rungs.some((r) => r.n === s.mark)).map((s) => s.mark);
         const mark = Math.max(...marks); // the ladder the 90% page lists him in
-        const n = NATE_STEPS[stat][mark];
+        const proj = Math.floor(p[stat] + 1e-9);
+        const n = stat === 'ast' && mark === 6 && proj > 8 && rungs.some((r) => r.n === 8) ? 8 : NATE_STEPS[stat][mark];
         const price = rungs.find((r) => r.n === n)?.price;
         const cal = (g.cal ?? calibration)?.[stat];
         if (!(price > 1) || !cal?.shape?.length) continue;
-        legs.push({ game: g.id, id: p.id, teamId: side.teamId, name: p.name, stat, n, up: n > mark, down: n < mark, price, chance: chanceOver(p[stat], n - 0.5, cal), proj: Math.floor(p[stat] + 1e-9), exact: Math.round(100 * p[stat]) / 100 });
+        legs.push({ game: g.id, id: p.id, teamId: side.teamId, name: p.name, stat, n, up: n > mark, down: n < mark, price, chance: chanceOver(p[stat], n - 0.5, cal), proj, exact: Math.round(100 * p[stat]) / 100 });
       }
     }
   }

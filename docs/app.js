@@ -1007,7 +1007,7 @@ function signalsPage(key) {
     ${signalMulti(key, games, true)}
     ${signalMulti(key, games)}
     <section class="card"><h3 class="card-h">How it works</h3>
-    <p class="card-small"><b>Nate's multi</b>: the two highest projected players in the 20+ or 25+ points ladders (20+ moves up to 25+, 25+ moves down to 20+), then the highest projected rebounder (6+ moves to 8, 8+ and 10+ stay), then the highest projected assister (4+ moves to 6, 6+ stays), then the next rebounder and so on. It stops as soon as it pays $2, and never pays more than $3.</p>
+    <p class="card-small"><b>Nate's multi</b>: the two highest projected players in the 20+ or 25+ points ladders (20+ moves up to 25+, 25+ moves down to 20+), then the highest projected rebounder (6+ moves to 8, 8+ and 10+ stay), then the highest projected assister (4+ moves to 6, 6+ moves to 8 when Claude projects more than 8), then the next rebounder and so on. It stops as soon as it pays $2, and never pays more than $3.</p>
     <p class="card-small"><b>$2+ multi</b>: up to 4 players with a 90% signal, points, rebounds and assists together, picked for the best chance of all landing at $2 or more. A player can go up one ladder when Claude projects at least 1.2 times that number (36 or more for 30+).</p>
     <p class="card-small"><b>Highest</b> shows each player once, under the biggest number he has a signal for. Tap a number to see everyone who has that signal.</p>
     <p class="card-small">A player is only listed for a number if Sportsbet has odds for that exact number. The season percentages count everyone with the signal, with or without odds.</p>

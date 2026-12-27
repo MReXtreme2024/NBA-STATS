@@ -49,6 +49,8 @@ test("Nate's multi: 20+ moves to 25+, 25+ to 20+, two scorers, then rebounds and
   assert.deepEqual(nateLegs(g, cal).map((l) => [l.stat, l.n, l.up, l.proj]), [['pts', 25, true, 31]]);
   assert.deepEqual(nateLegs({ ...g, signals: [{ id: 'p1', stat: 'pts', mark: 20 }, { id: 'p1', stat: 'pts', mark: 25 }] }, cal).map((l) => [l.n, l.down]), [[20, true]]);
   assert.deepEqual(nateLegs({ ...g, signals: [{ id: 'p1', stat: 'pts', mark: 15 }] }, cal), []);
+  const passer = (ast, rungs) => nateLegs({ ...g, claude: { ...g.claude, home: { teamId: '1', players: [{ id: 'p1', name: 'A', pts: 9, reb: 1, ast }] } }, signals: [{ id: 'p1', stat: 'ast', mark: 6 }], sportsbet: { p1: { ast: rungs.map((n) => ({ n, price: 1.2 })) } } }, cal)[0].n;
+  assert.deepEqual([passer(9.1, [6, 8]), passer(8.9, [6, 8]), passer(9.1, [6])], [8, 6, 6]); // up only when projected above 8 and priced
   const leg = (id, stat, exact, price) => ({ id, stat, exact, price, chance: 0.8 });
   // Nate's own multis: 27 Dec 2026 stops at $2.04; 26 Dec needs an assister as well
   const dec27 = [leg('flagg', 'pts', 29.5, 1.31), leg('booker', 'pts', 29.4, 1.3), leg('clingan', 'reb', 10.63, 1.2), leg('zubac', 'reb', 10.5, 1.25), leg('nembhard', 'ast', 7.9, 1.17)];
