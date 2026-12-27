@@ -64,6 +64,9 @@ export const pickMulti = (legs) => best(legs, 'game') ?? best(legs, 'id');
 // those in the 25+ ladder move down to 20+, then a rebound leg (6+ moves
 // to 8, 8+ and 10+ stay) or an assist leg (4+ moves to 6, 6+ stays). Each leg is the highest projected player (whole
 // number), and players level on that number all go in. Of the rebound and assist legs, the likelier to land is used.
+// It has to pay NATE_PAYS (Nate, same day: "it has to be between $2 to $3"): under that, the likeliest other moved legs
+// are added one at a time, each a new player; over it, only the likeliest points and second leg are kept first.
+export const NATE_PAYS = [2, 3];
 export const NATE_STEPS = { pts: { 20: 25, 25: 20 }, reb: { 6: 8, 8: 8, 10: 10 }, ast: { 4: 6, 6: 6 } };
 export function nateLegs(g, calibration) {
   const legs = [];
@@ -92,7 +95,18 @@ export function pickNate(legs) {
   const chance = (list) => list.reduce((t, l) => t * l.chance, 1);
   const points = top('pts');
   const [second] = [top('reb'), top('ast')].filter((l) => l.length).sort((a, b) => chance(b) - chance(a));
-  return points.length && second ? [...points, ...second] : null;
+  if (!points.length || !second) return null;
+  const [low, high] = NATE_PAYS;
+  const pays = (list) => list.reduce((t, l) => t * l.price, 1);
+  const likeliest = (list) => [...list].sort((a, b) => b.chance - a.chance);
+  let multi = [...points, ...second];
+  if (pays(multi) > high) multi = [likeliest(points)[0], likeliest(second)[0]];
+  while (pays(multi) < low) {
+    const [next] = likeliest(legs.filter((l) => !multi.some((m) => m.id === l.id) && pays([...multi, l]) <= high));
+    if (!next) return null;
+    multi.push(next);
+  }
+  return pays(multi) <= high ? multi : null;
 }
 
 // Lock each day's multi (dir/<YYYY-MM-DD>.json) and return { days: { day: { at, backfilled, legs, result } }, record }.

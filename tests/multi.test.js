@@ -49,8 +49,12 @@ test("Nate's multi: 20+ moves to 25+, 25+ to 20+, highest projected, level playe
   assert.deepEqual(nateLegs(g, cal).map((l) => [l.stat, l.n, l.up, l.proj]), [['pts', 25, true, 31]]);
   assert.deepEqual(nateLegs({ ...g, signals: [{ id: 'p1', stat: 'pts', mark: 20 }, { id: 'p1', stat: 'pts', mark: 25 }] }, cal).map((l) => [l.n, l.down]), [[20, true]]);
   assert.deepEqual(nateLegs({ ...g, signals: [{ id: 'p1', stat: 'pts', mark: 15 }] }, cal), []);
-  const leg = (id, stat, proj, chance) => ({ id, stat, proj, chance });
-  const legs = [leg('a', 'pts', 31, 0.8), leg('b', 'pts', 30, 0.9), leg('c', 'ast', 8, 0.8), leg('d', 'ast', 8, 0.8), leg('e', 'ast', 7, 0.9), leg('f', 'reb', 11, 0.5)];
-  assert.deepEqual(pickNate(legs).map((l) => l.id), ['a', 'c', 'd']);
+  const leg = (id, stat, proj, chance, price) => ({ id, stat, proj, chance, price });
+  const legs = [leg('a', 'pts', 31, 0.8, 1.3), leg('b', 'pts', 30, 0.9, 1.1), leg('c', 'ast', 8, 0.8, 1.3), leg('d', 'ast', 8, 0.8, 1.3), leg('e', 'ast', 7, 0.9, 1.1), leg('f', 'reb', 11, 0.5, 1.9)];
+  assert.deepEqual(pickNate(legs).map((l) => l.id), ['a', 'c', 'd']); // $2.20
   assert.equal(pickNate(legs.slice(2)), null);
+  const cheap = legs.map((l) => ({ ...l, price: 1.2 })); // $1.73: the likeliest others go in until it pays $2
+  assert.deepEqual(pickNate(cheap).map((l) => l.id), ['a', 'c', 'd', 'b']);
+  assert.equal(pickNate(cheap.slice(0, 3)), null); // can't reach $2
+  assert.deepEqual(pickNate(legs.map((l) => ({ ...l, price: 1.5 }))).map((l) => l.id), ['a', 'c']); // $3.38 is too much
 });
