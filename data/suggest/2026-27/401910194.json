@@ -1,25 +1,8 @@
 {
  "gameId": "401910194",
  "start": "2026-12-27T03:30Z",
- "made": "2026-12-27T02:00:27.515Z",
+ "made": "2026-12-27T02:07:19.625Z",
  "picks": [
-  {
-   "id": "3448",
-   "name": "Brook Lopez",
-   "teamId": "12",
-   "stat": "pts",
-   "kind": "over",
-   "line": 9.5,
-   "label": "Over 9.5 points",
-   "price": 1.8,
-   "chance": 0.601,
-   "projection": 11.21,
-   "why": [
-    "Claude gives it 60%; Sportsbet's $1.80 needs 56%.",
-    "Projected 11 points in 29 min as a starter.",
-    "Got there in 4 of his last 10; last 5 average 13.4."
-   ]
-  },
   {
    "id": "5041935",
    "name": "Cameron Boozer",
@@ -29,7 +12,7 @@
    "line": 6.5,
    "label": "Under 6.5 rebounds",
    "price": 1.72,
-   "chance": 0.621,
+   "chance": 0.622,
    "projection": 5.78,
    "why": [
     "Claude gives it 62%; Sportsbet's $1.72 needs 58%.",
@@ -46,13 +29,30 @@
    "line": 2.5,
    "label": "Over 2.5 assists",
    "price": 1.64,
-   "chance": 0.635,
-   "projection": 3.25,
+   "chance": 0.637,
+   "projection": 3.26,
    "why": [
     "Claude gives it 63%; Sportsbet's $1.64 needs 61%.",
     "Projected 3 assists in 37 min as a starter.",
     "Got there in 3 of his last 10; last 5 average 2.0.",
     "Back after missing 1 games, so his minutes are less certain."
+   ]
+  },
+  {
+   "id": "3448",
+   "name": "Brook Lopez",
+   "teamId": "12",
+   "stat": "reb",
+   "kind": "over",
+   "line": 3.5,
+   "label": "Over 3.5 rebounds",
+   "price": 1.68,
+   "chance": 0.619,
+   "projection": 4.37,
+   "why": [
+    "Claude gives it 61%; Sportsbet's $1.68 needs 60%.",
+    "Projected 4 rebounds in 27 min as a starter.",
+    "Got there in 5 of his last 10; last 5 average 4.0."
    ]
   }
  ]
