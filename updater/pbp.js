@@ -5,7 +5,7 @@
 // taken out of each player's minutes, scaled back up to a full game (`cleanMin`), so his playing-time estimate
 // isn't dragged down by blowouts where starters sat or pushed up by mop-up minutes. Tested on 2024-25, 2025-26 and
 // 2026-27 (confirmed-lineup test): minutes misses −6 to −10%, PTS/REB/AST misses down in nearly every half-season.
-//   node updater/pbp.js [season]   add cleanMin to saved games that don't have it (uses history/<season>/pbp
+//   node updater/pbp.js [season]   add cleanMin and fives to saved games that don't have them (uses history/<season>/pbp
 //                                  timelines where downloaded, otherwise fetches each game's summary)
 
 import fs from 'node:fs';
@@ -144,6 +144,22 @@ export function addCleanMinutes(game, T) {
   return game;
 }
 
+// Each team's five-man groups and how long each played ("id id id id id seconds;…"), saved on the game's teams as
+// `fives` ('' without play-by-play) for updater/cover.js.
+export function addFives(game, T) {
+  for (const t of game.teams) {
+    const stints = (T?.stints ?? []).filter(([, tm, a, b]) => tm === t.id && b > a);
+    const times = [...new Set(stints.flatMap(([, , a, b]) => [a, b]))].sort((a, b) => a - b);
+    const secs = new Map();
+    times.slice(1).forEach((to, i) => {
+      const on = [...new Set(stints.filter(([, , a, b]) => a <= times[i] && b >= to).map(([id]) => id))].sort();
+      if (on.length === 5) secs.set(on.join(' '), (secs.get(on.join(' ')) ?? 0) + to - times[i]);
+    });
+    t.fives = [...secs].map(([ids, n]) => `${ids} ${Math.round(n)}`).join(';');
+  }
+  return game;
+}
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 async function backfill(season) {
@@ -154,17 +170,18 @@ async function backfill(season) {
     for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) {
       const file = path.join(dir, f);
       const game = JSON.parse(fs.readFileSync(file, 'utf8'));
-      if (game.cleanChecked) continue;
+      if (game.cleanChecked && game.teams.every((t) => t.fives !== undefined)) continue;
       const saved = path.join(ROOT, 'history', 'pbp', season, f);
       let T = fs.existsSync(saved) ? JSON.parse(fs.readFileSync(saved, 'utf8')) : null;
       if (T?.missing) T = null;
       if (!T && !fs.existsSync(saved)) T = timeline(await getSummary(game.id));
       addCleanMinutes(game, T);
+      addFives(game, T);
       game.cleanChecked = true;
       fs.writeFileSync(file, dir.includes(`${path.sep}data${path.sep}`) ? JSON.stringify(game, null, 2) + '\n' : JSON.stringify(game));
       done++;
     }
-    console.log(`${dir}: clean minutes added to ${done} games`);
+    console.log(`${dir}: clean minutes and five-man groups added to ${done} games`);
   }
 }
 

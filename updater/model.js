@@ -10,6 +10,7 @@
 // or league average for players without one), then scaled so each team's players add up
 // to the team's projected points, rebounds, assists and 3PM for this matchup.
 
+import { coverage } from './cover.js';
 import { MODEL, allocate, modelScores, ratingShift } from '../docs/claude.js';
 
 export { MODEL };
@@ -404,7 +405,12 @@ export function projectPlayers(games, teamId, {
   roles = {}, oppMatchup = null, pRatings = null,
 }) {
   const team = { ...prepareTeam(games, teamId, { injuries, prior, rates, before, roster, roles, pRatings }), expected, spread, backToBack, oppMatchup };
-  return { ...allocate(team, lineup), inputs: team };
+  if (MODEL.coverShare > 0) {
+    team.cover = coverage(games.filter((g) => (!before || g.start < before) && g.teams.some((s) => s.id === teamId))
+      .sort((x, y) => y.start.localeCompare(x.start)), teamId);
+  }
+  const { cover, ...inputs } = team; // cover is only needed here, so it isn't saved with the game
+  return { ...allocate(team, lineup), inputs };
 }
 
 // The whole projection for one upcoming game.

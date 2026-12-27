@@ -27,6 +27,7 @@ export const MODEL = {
   // Improvements, each tested on finished games before being switched on (0 / false = off):
   blowoutFrom: 6, // a spread bigger than this many points counts as a likely blowout…
   blowoutPerPoint: 0.005, // …and starters lose this share of their minutes per point beyond it (0 until 10 Dec 2026; on with cleanMinutes)
+  coverShare: 0.1, // when a regular is missing: this much of how teammates' minutes change while he is off the court (updater/cover.js, 27 Dec 2026, Nate approved; 0 = off)
   cleanMinutes: true, // playing time from minutes outside garbage time (updater/pbp.js, 10 Dec 2026)
   backToBack: 0, // share of starters' minutes lost on the second night of a back-to-back
   usagePower: 1, // >1: points and assists a team gains (e.g. a star is out) go mostly to its main scorers
@@ -101,6 +102,7 @@ const clamp = (x, [lo, hi]) => Math.min(hi, Math.max(lo, x));
 //   lineup (optional, set by Nate before tip-off): { starters: [id] (confirmed), projected: [id], out: [id],
 //     positions: { id: 'G' | 'F' | 'C' } }; with a lineup, everyone else comes off the bench, whatever the
 //     injury report said.
+//   team.cover (optional): how teammates' minutes change while each regular is off the court (updater/cover.js).
 //   team.oppMatchup (optional): { PG|SG|SF|PF|C: { pts, reb, ast, tpm } }, how much the opponent allows to each role.
 //   options: all (include players under showMinutes), positionRates ({ PG|…|C: per-minute rates }, for position moves).
 export function allocate(team, lineup = null, { all = false, positionRates = null } = {}) {
@@ -190,6 +192,23 @@ export function allocate(team, lineup = null, { all = false, positionRates = nul
     let freed = 0;
     for (const p of out.filter((x) => x.starter)) { freed += p.min * cut; p.min *= 1 - cut; }
     for (const p of bench) p.min += (freed * p.min) / benchMin;
+  }
+
+  // Who is on when someone sits: for each regular not available tonight, his teammates move a little toward the
+  // minutes they play while he is off the court (team.cover, updater/cover.js); the team's total stays the same.
+  if (MODEL.coverShare > 0 && team.cover?.length) {
+    const here = new Set(out.map((p) => p.id));
+    const total = out.reduce((t, p) => t + p.min, 0);
+    const move = new Map(out.map((p) => [p.id, 0]));
+    for (const x of team.cover) {
+      if (here.has(x.id)) continue;
+      for (const p of out) move.set(p.id, move.get(p.id) + x.here * (x.change[p.id] ?? (x.min * p.min) / total));
+    }
+    const extra = [...move.values()].reduce((t, v) => t + v, 0);
+    for (const p of out) {
+      const next = p.min + MODEL.coverShare * (move.get(p.id) - (extra * p.min) / total);
+      p.min = clamp(next, [Math.min(p.min, 4), MODEL.maxMinutes]);
+    }
   }
 
   // Raw projections, then make each stat add up to the team's projected total for this matchup.

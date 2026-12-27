@@ -1,7 +1,7 @@
 // ESPN calls, retries and parsing. ESPN is the only data source (see CLAUDE.md).
 import { onCourt } from './oncourt.js';
 import { quarterLines } from './quarters.js';
-import { addCleanMinutes, timeline } from './pbp.js';
+import { addCleanMinutes, addFives, timeline } from './pbp.js';
 
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
@@ -178,7 +178,9 @@ export function trimGame(summary, usDate) {
 
   // minutes outside garbage time, for the playing-time estimate (updater/pbp.js, 10 Dec 2026)
   const game = { id: summary.header.id, usDate, start: comp.date, teams };
-  addCleanMinutes(game, timeline(summary));
+  const T = timeline(summary);
+  addCleanMinutes(game, T);
+  addFives(game, T); // who was on court together (updater/cover.js, 27 Dec 2026)
   game.cleanChecked = true;
   return game;
 }
