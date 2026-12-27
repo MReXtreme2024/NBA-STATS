@@ -696,7 +696,7 @@ const CARD_LEGEND = `<p class="legend notes"><span>Purple tag = the starter with
 function playersView(g, away, home) {
   const c = g.claude;
   const how = readStored(PSORT_KEY, PSORT_VALUES, 'pts-proj');
-  const group = readStored(GROUP_KEY, ['starters', 'quarters'], 'starters');
+  const group = readStored(GROUP_KEY, ['starters', 'quarters', 'signals'], 'starters');
   // Both teams in one list (15 Dec 2026, Nate: "I don't want the teams separated… sort the highest percentage of
   // overs and unders and all players in the game"): every player in the game in the chosen order, team tag on each card.
   // Bench players hidden (15 Dec 2026, Nate: "make the bench players disappear. Make sure to give them projections but
@@ -704,8 +704,8 @@ function playersView(g, away, home) {
   const cards = mixedPlayers(g, away, home, how).filter(({ p }) => p.starter).map((x) => playerCard(g, x)).join('');
   const both = `<section class="team-card"><h3 class="team-head"><span>${esc(away.code)} @ ${esc(home.code)}</span><small>${esc(away.code)} ${Math.floor(c.away.score)} · ${esc(home.code)} ${Math.floor(c.home.score)}</small></h3>${cards || '<p class="none">No players projected 15+ minutes</p>'}</section>`;
   return `
-    <div class="switch" role="group" aria-label="Players shown"><button data-group="starters" aria-pressed="${group === 'starters'}">Players</button><button data-group="quarters" aria-pressed="${group === 'quarters'}">Quarters</button></div>
-    ${group === 'quarters' ? quartersView(g, away, home) : `${orderSwitch(how, ['proj', ...REACH_SORTS])}${both}`}
+    <div class="switch three" role="group" aria-label="Players shown"><button data-group="starters" aria-pressed="${group === 'starters'}">Players</button><button data-group="quarters" aria-pressed="${group === 'quarters'}">Quarters</button><button data-group="signals" aria-pressed="${group === 'signals'}">90%</button></div>
+    ${group === 'quarters' ? quartersView(g, away, home) : group === 'signals' ? signalsView(g) : `${orderSwitch(how, ['proj', ...REACH_SORTS])}${both}`}
     ${group !== 'starters' ? '' : CARD_LEGEND}
     ${g.lineup?.confirmed && Object.keys(g.props ?? {}).length ? '<p class="working">Points, rebounds and assists mix Claude\'s formula with Sportsbet\'s figure for each player (the point its ladder makes 50/50, where it has one): 75% Sportsbet for points and assists, 60% for rebounds. Tested on 320 games this season: misses about 4% smaller for points and 2–3% for rebounds and assists.</p>' : ''}
     <a class="upcoming-link" href="#/accuracy"><span>How accurate is it?</span><span class="gp">›</span></a>`;
@@ -966,9 +966,10 @@ function signalMulti(key, games, nate = false) {
   return card(status, `<p class="signote"><b>$${(cut(Math.round(price * 10000), 100) / 100).toFixed(2)}</b> · Claude gives it <b>${Math.floor(100 * chance)}%</b>. ${price > 1 ? `At this price it needs to win ${Math.ceil(100 / price)}% of the time to break even.` : ''}${m.backfilled ? ' This day\'s multi was worked out afterwards, from what was known before the games.' : ''}</p>${legs}
     <p class="signote">${rec}<br>${oneEach ? 'One player per game, so the prices multiply in full.' : 'Some legs share a game, so Sportsbet\'s same game price will be lower than this.'} Odds are from when the multi was locked and may have moved.</p>`);
 }
-function signalsPage(key) {
-  const games = dayGames(key);
-  const dayName = games.length ? new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(games[0].start)) : key;
+// The buttons and sections for some games: a whole day on the 90% signals page, or one game on its own page's 90%
+// button (28 Dec 2026, Nate: "add the 90% page to all individual games… next to the quarters page"), where "Highest"
+// leaves out the numbers nobody in that game has.
+function signalList(games, oneGame = false) {
   const ready = games.filter((g) => !g.split && g.claude && lineupReady(g));
   const stat = readStored(SIG_STAT_KEY, RUNG_STATS, 'pts');
   const rules = SIGNALS.filter((r) => r.stat === stat);
@@ -982,7 +983,8 @@ function signalsPage(key) {
   const noSb = ready.filter((g) => !hasSb(g));
   const old = noSb.filter((g) => g.final).length;
   const late = noSb.length - old;
-  const sbNote = (late ? `<p class="working">${late} game${late === 1 ? ' is' : 's are'} waiting for Sportsbet's odds, so nobody from ${late === 1 ? 'it' : 'them'} is listed yet.</p>` : '')
+  const sbNote = oneGame && noSb.length ? `<p class="working">${late ? 'Waiting for Sportsbet\'s odds: only numbers it prices are listed.' : 'Sportsbet\'s odds weren\'t saved for this game, so everyone with a signal is shown.'}</p>`
+    : (late ? `<p class="working">${late} game${late === 1 ? ' is' : 's are'} waiting for Sportsbet's odds, so nobody from ${late === 1 ? 'it' : 'them'} is listed yet.</p>` : '')
     + (old ? `<p class="working">Sportsbet's odds weren't saved for ${old} of these games, so everyone with a signal is shown for ${old === 1 ? 'it' : 'them'}.</p>` : '');
   const all = ready.flatMap((g) => [g.claude.away, g.claude.home].flatMap((side) => side.players.flatMap((p) => (g.signals ?? [])
     .filter((x) => x.id === p.id && x.stat === stat && priced(g, x)).map((x) => ({ g, p, t: teamById(side.teamId), x })))));
@@ -1001,20 +1003,29 @@ function signalsPage(key) {
   };
   // marks with players first (highest mark first), then the empty ones and those without a 90% rule
   const order = (r) => (r.none ? 2 : shown.some((o) => o.x.mark === r.mark) ? 0 : 1);
-  const sections = rules.filter((r) => mark === 'top' || r.mark === Number(mark)).sort((a, b) => order(a) - order(b) || b.mark - a.mark);
-  return `${bar(`90% signals · ${dayName}`, '#/upcoming')}${dayNav(key, 'signals')}
+  const sections = rules.filter((r) => (mark === 'top' ? !oneGame || order(r) === 0 : r.mark === Number(mark))).sort((a, b) => order(a) - order(b) || b.mark - a.mark);
+  return `
     <div class="switch three" role="group" aria-label="Stat">${RUNG_STATS.map((s) => button('sigstat', s, LONG[s], stat)).join('')}</div>
     <div class="switch four" role="group" aria-label="Mark">${button('sigmark', 'top', 'Highest', mark)}${[...rules].reverse().map((r) => button('sigmark', String(r.mark), `${r.mark}+`, mark)).join('')}</div>${note}${sbNote}
-    ${sections.map(section).join('')}
+    ${sections.map(section).join('') || late ? sections.map(section).join('') : `<p class="message">Nobody in this game has a 90% signal for ${LONG[stat].toLowerCase()}.</p>`}`;
+}
+const SIGNAL_NOTES = `<p class="card-small"><b>Highest</b> shows each player once, under the biggest number he has a signal for. Tap a number to see everyone who has that signal.</p>
+    <p class="card-small">A player is only listed for a number if Sportsbet has odds for that exact number. The season percentages count everyone with the signal, with or without odds.</p>
+    <p class="card-small">The prices on the right are Sportsbet's, for each step from the signal up to Claude's projection (— = not offered). Only the signal's own number has the 90% record: the higher steps miss much more often.</p>
+    <p class="card-small">Starters only, with 8 or more games this season and 15 or more minutes a game, using only games before this one. 90% still means about 1 in 10 misses, so in a list of 20 expect about 2 to fall short.</p>`;
+const signalsView = (g) => `${signalList([g], true)}
+    <a class="upcoming-link" href="#/signals/${dayKey(g.start)}"><span>90% signals for every game that day</span><span class="gp">with the multis ›</span></a>
+    <section class="card"><h3 class="card-h">How it works</h3>${SIGNAL_NOTES}</section>`;
+function signalsPage(key) {
+  const games = dayGames(key);
+  const dayName = games.length ? new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(games[0].start)) : key;
+  return `${bar(`90% signals · ${dayName}`, '#/upcoming')}${dayNav(key, 'signals')}${signalList(games)}
     ${signalMulti(key, games, true)}
     ${signalMulti(key, games)}
     <section class="card"><h3 class="card-h">How it works</h3>
     <p class="card-small"><b>Nate's multi</b>: the two highest projected players in the 20+ or 25+ points ladders (20+ moves up to 25+, 25+ moves down to 20+), then the highest projected rebounder (6+ moves to 8, 8+ and 10+ stay), then the highest projected assister (4+ moves to 6, 6+ moves to 8 when Claude projects more than 8), then the next rebounder and so on. It stops as soon as it pays $2, and never pays more than $3.</p>
     <p class="card-small"><b>$2+ multi</b>: up to 4 players with a 90% signal, points, rebounds and assists together, picked for the best chance of all landing at $2 or more. A player can go up one ladder when Claude projects at least 1.2 times that number (36 or more for 30+).</p>
-    <p class="card-small"><b>Highest</b> shows each player once, under the biggest number he has a signal for. Tap a number to see everyone who has that signal.</p>
-    <p class="card-small">A player is only listed for a number if Sportsbet has odds for that exact number. The season percentages count everyone with the signal, with or without odds.</p>
-    <p class="card-small">The prices on the right are Sportsbet's, for each step from the signal up to Claude's projection (— = not offered). Only the signal's own number has the 90% record: the higher steps miss much more often.</p>
-    <p class="card-small">Starters only, with 8 or more games this season and 15 or more minutes a game, using only games before this one. 90% still means about 1 in 10 misses, so in a list of 20 expect about 2 to fall short.</p></section>`;
+    ${SIGNAL_NOTES}</section>`;
 }
 
 const GAME_VIEW_KEY = 'gameView';
