@@ -935,6 +935,34 @@ function signalRow({ g, p, t, x }) {
   return `<a class="pcard bcard" href="#/game/${g.id}/player/${p.id}"><span class="sigtop"><span class="pname">${pill(t)} ${esc(p.name)}<span class="prole">${t.id === g.homeId ? 'v' : '@'} ${esc(teamById(t.id === g.homeId ? g.awayId : g.homeId).code)} · ${Math.floor(p.min)} min${tagOf(p)}</span></span>${signalOdds(g, p, x)}</span>
     <span class="brow"><b>Projected ${whole(p[x.stat])}</b><span>${x.mark}+ in ${x.hits} of his last ${x.of}</span>${result}</span></a>`;
 }
+// The day's $2+ multi (28 Dec 2026, Nate: "a $2+ multi at the bottom you can combine all three stats and if your
+// confident enough you can move them up one ladder"): picked and locked by updater/multi.js, all stats together.
+function signalMulti(key, games) {
+  const m = data.signalMulti?.days?.[key];
+  const card = (small, body) => `<section class="team-card"><h3 class="team-head"><span>$2+ multi</span><small>${small}</small></h3>${body}</section>`;
+  if (!m) {
+    const why = games.every((g) => g.started) ? 'No multi for this day: it needs Sportsbet\'s odds and up to 4 signal legs that reach $2.'
+      : 'Picked once the day\'s lineups and Sportsbet\'s odds are in, then locked.';
+    return card('', `<p class="signote">${why}</p>`);
+  }
+  const live = m.legs.filter((l) => l.result !== 'void');
+  const price = live.reduce((t, l) => t * l.price, 1);
+  const chance = live.reduce((t, l) => t * l.chance, 1);
+  const oneEach = new Set(m.legs.map((l) => l.game)).size === m.legs.length;
+  const status = { won: '<span class="bgot hit">Won ✓</span>', lost: '<span class="bgot miss">Lost ✗</span>', void: 'Void' }[m.result] ?? '🔒 Locked';
+  const legs = m.legs.map((l) => {
+    const g = games.find((x) => x.id === l.game);
+    const opp = g ? `${l.teamId === g.homeId ? 'v' : '@'} ${esc(teamById(l.teamId === g.homeId ? g.awayId : g.homeId).code)} · ` : '';
+    const got = !l.result ? '' : l.result === 'void' ? '<span class="bgot">Didn\'t play (void)</span>'
+      : `<span class="bgot ${l.result === 'won' ? 'hit' : 'miss'}">Got ${l.got} ${l.result === 'won' ? '✓' : '✗'}</span>`;
+    return `<a class="pcard bcard" href="#/game/${l.game}/player/${l.id}"><span class="sigtop"><span class="pname">${pill(teamById(l.teamId))} ${esc(l.name)}<span class="prole">${opp}projected ${l.proj}</span></span><span class="sigodds"><span><b>$${l.price.toFixed(2)}</b></span></span></span>
+      <span class="brow"><b>${l.n}+ ${LONG[l.stat].toLowerCase()}</b>${l.up ? '<span class="stepup">↑ one ladder up</span>' : ''}${got}</span></a>`;
+  }).join('');
+  const { live: a, backfilled: b } = data.signalMulti.record;
+  const rec = [a.n ? `Locked multis: won ${a.won} of ${a.n}.` : '', b.n ? `Worked out afterwards on earlier days: won ${b.won} of ${b.n}.` : ''].filter(Boolean).join(' ');
+  return card(status, `<p class="signote"><b>$${(cut(Math.round(price * 10000), 100) / 100).toFixed(2)}</b> · Claude gives it <b>${Math.floor(100 * chance)}%</b>. A $2 multi needs to win more than half the time to break even.${m.backfilled ? ' This day\'s multi was worked out afterwards, from what was known before the games.' : ''}</p>${legs}
+    <p class="signote">${rec}<br>${oneEach ? 'One player per game, so the prices multiply in full.' : 'Some legs share a game, so Sportsbet\'s same game price will be lower than this.'} Odds are from when the multi was locked and may have moved.</p>`);
+}
 function signalsPage(key) {
   const games = dayGames(key);
   const dayName = games.length ? new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(games[0].start)) : key;
@@ -975,7 +1003,9 @@ function signalsPage(key) {
     <div class="switch three" role="group" aria-label="Stat">${RUNG_STATS.map((s) => button('sigstat', s, LONG[s], stat)).join('')}</div>
     <div class="switch four" role="group" aria-label="Mark">${button('sigmark', 'top', 'Highest', mark)}${[...rules].reverse().map((r) => button('sigmark', String(r.mark), `${r.mark}+`, mark)).join('')}</div>${note}${sbNote}
     ${sections.map(section).join('')}
+    ${signalMulti(key, games)}
     <section class="card"><h3 class="card-h">How it works</h3>
+    <p class="card-small"><b>$2+ multi</b>: up to 4 players with a 90% signal, points, rebounds and assists together, picked for the best chance of all landing at $2 or more. A player can go up one ladder when Claude projects at least 1.2 times that number (36 or more for 30+).</p>
     <p class="card-small"><b>Highest</b> shows each player once, under the biggest number he has a signal for. Tap a number to see everyone who has that signal.</p>
     <p class="card-small">A player is only listed for a number if Sportsbet has odds for that exact number. The season percentages count everyone with the signal, with or without odds.</p>
     <p class="card-small">The prices on the right are Sportsbet's, for each step from the signal up to Claude's projection (— = not offered). Only the signal's own number has the 90% record: the higher steps miss much more often.</p>

@@ -11,6 +11,7 @@ import { playerRatings, lineOf, teamRatings } from './model.js';
 import { learn, updateCalibration, shortfalls } from './calibrate.js';
 import { recordSuggestions } from './suggest.js';
 import { recordPicks } from './signs.js';
+import { recordSignalMultis } from './multi.js';
 import { chanceOver } from '../docs/slips.js';
 import { LADDER_STATS, MIN_LADDER_MINUTES, SAFETY, ladderPicks } from '../docs/ladders.js';
 
@@ -414,6 +415,7 @@ export function build(now = new Date()) {
   recordMultiLocks(path.join(ROOT, 'data', 'multi-lock', config.season), data, now);
   data.suggestRecord = recordSuggestions(path.join(ROOT, 'data', 'suggest', config.season), data, games, now, config.timeZone, calFor);
   data.pickRecord = recordPicks(data, games); // Best players page (23 Dec 2026): tags from the signs report
+  data.signalMulti = recordSignalMultis(path.join(ROOT, 'data', 'signal-multi', config.season), data, now, config.timeZone); // 90% signals page: the day's $2+ multi
   const file = path.join(ROOT, 'docs', 'data', 'app-data.json');
   const previous = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
   checkAppData(data, previous);
