@@ -44,17 +44,18 @@ test('recordSignalMultis: locks before tip-off, never changes, then settles', ()
   assert.equal(run([game('1', 37, final('1', 29)), game('2', 37)], '2026-12-28T05:00Z').days['2026-12-28'].result, 'lost');
 });
 
-test("Nate's multi: 20+ moves to 25+, 25+ to 20+, highest projected, level players all in, likelier of rebounds and assists", () => {
+test("Nate's multi: 20+ moves to 25+, 25+ to 20+, two scorers, then rebounds and assists in turn until $2", () => {
   const g = game('1', 31, { signals: [{ id: 'p1', stat: 'pts', mark: 20 }], sportsbet: { p1: { pts: [{ n: 20, price: 1.05 }, { n: 25, price: 1.2 }] } } });
   assert.deepEqual(nateLegs(g, cal).map((l) => [l.stat, l.n, l.up, l.proj]), [['pts', 25, true, 31]]);
   assert.deepEqual(nateLegs({ ...g, signals: [{ id: 'p1', stat: 'pts', mark: 20 }, { id: 'p1', stat: 'pts', mark: 25 }] }, cal).map((l) => [l.n, l.down]), [[20, true]]);
   assert.deepEqual(nateLegs({ ...g, signals: [{ id: 'p1', stat: 'pts', mark: 15 }] }, cal), []);
-  const leg = (id, stat, proj, chance, price) => ({ id, stat, proj, chance, price });
-  const legs = [leg('a', 'pts', 31, 0.8, 1.3), leg('b', 'pts', 30, 0.9, 1.1), leg('c', 'ast', 8, 0.8, 1.3), leg('d', 'ast', 8, 0.8, 1.3), leg('e', 'ast', 7, 0.9, 1.1), leg('f', 'reb', 11, 0.5, 1.9)];
-  assert.deepEqual(pickNate(legs).map((l) => l.id), ['a', 'c', 'd']); // $2.20
-  assert.equal(pickNate(legs.slice(2)), null);
-  const cheap = legs.map((l) => ({ ...l, price: 1.2 })); // $1.73: the likeliest others go in until it pays $2
-  assert.deepEqual(pickNate(cheap).map((l) => l.id), ['a', 'c', 'd', 'b']);
-  assert.equal(pickNate(cheap.slice(0, 3)), null); // can't reach $2
-  assert.deepEqual(pickNate(legs.map((l) => ({ ...l, price: 1.5 }))).map((l) => l.id), ['a', 'c']); // $3.38 is too much
+  const leg = (id, stat, exact, price) => ({ id, stat, exact, price, chance: 0.8 });
+  // Nate's own multis: 27 Dec 2026 stops at $2.04; 26 Dec needs an assister as well
+  const dec27 = [leg('flagg', 'pts', 29.5, 1.31), leg('booker', 'pts', 29.4, 1.3), leg('clingan', 'reb', 10.63, 1.2), leg('zubac', 'reb', 10.5, 1.25), leg('nembhard', 'ast', 7.9, 1.17)];
+  assert.deepEqual(pickNate(dec27).map((l) => l.id), ['flagg', 'booker', 'clingan']);
+  const dec26 = [leg('sga', 'pts', 31.3, 1.22), leg('wemby', 'pts', 29.4, 1.28), leg('kat', 'reb', 12.7, 1.2), leg('kessler', 'reb', 11.8, 1.13), leg('jokic', 'ast', 9.1, 1.11)];
+  assert.deepEqual(pickNate(dec26).map((l) => l.id), ['sga', 'wemby', 'kat', 'jokic']);
+  assert.equal(pickNate(dec26.slice(2)), null); // no scorer
+  assert.equal(pickNate(dec26.slice(0, 3)), null); // can't reach $2
+  assert.deepEqual(pickNate([leg('a', 'pts', 30, 1.5), leg('b', 'reb', 12, 2.1), leg('c', 'ast', 8, 1.4)]).map((l) => l.id), ['a', 'c']); // over $3 skipped
 });
