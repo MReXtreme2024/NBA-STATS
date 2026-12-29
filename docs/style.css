@@ -723,3 +723,10 @@ p.none.few { margin: 0; padding: 4px 14px 6px; font-size: 14px; color: var(--mut
 .posrank span.top { background: #f5c542; color: #3d2e00; font-weight: 700; }
 .beat { display: inline-block; margin: 0 -1px; padding: 2px 3px; border-radius: 6px; background: #1f8a4c; color: #fff; font-weight: 600; }
 .notes .beat { margin: 0; }
+
+/* Expected / Confirmed line up labels (29 Dec 2026) */
+.lineup-tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.lineup-tag.conf { background: #1b7742; color: #fff; }
+.lineup-tag.exp { background: #f5c542; color: #3a2a00; }
+.lineup-tags { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; margin: 10px 0; }
+.team-head .lineup-tag { margin-top: 6px; }

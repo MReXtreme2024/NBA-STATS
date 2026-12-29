@@ -63,6 +63,18 @@ const checkFrom = (g) => {
   if (set) { const [h, m] = set.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')}${h < 12 ? 'am' : 'pm'}`; }
   return clockText(new Date(first - 60 * 60 * 1000).toISOString());
 };
+// Label for each team's five (29 Dec 2026, Nate: 'a label for "expected line up" and "confirmed line up"').
+// Confirmed = RotoWire showed it confirmed, or the game is finished and these are the players who started.
+function lineupTag(g, side) {
+  if (!g.lineup?.confirmed && !g.final) return '';
+  const L = logFiles.get(side.teamId);
+  const gi = g.final && L ? L.games.findIndex((x) => x[0] === g.id) : -1;
+  const five = side.players.filter((p) => p.starter);
+  const really = gi >= 0 && five.length > 0 && five.every((p) => L.players[p.id]?.log.some((r) => r[0] === gi && r[1]));
+  const where = side.teamId === g.homeId ? 'home' : 'away';
+  const expected = g.lineup?.status?.[where] === 'expected' && !g.lineup.corrected && !really;
+  return `<span class="lineup-tag ${expected ? 'exp' : 'conf'}">${expected ? 'Expected' : 'Confirmed'} line up</span>`;
+}
 // "Lineups confirmed" or, while RotoWire still shows a team's lineup as expected, which teams are expected.
 function lineupText(g, away, home) {
   if (g.lineup?.rebuilt) return '<b>Rebuilt game</b>: projected after the event with today\'s formula, from only the games before it, using its real starting fives (there was no RotoWire check then).';
@@ -825,7 +837,8 @@ function lastName(name) {
 function togetherGamePage(g) {
   const hund = (n, d) => { const h = cut(100 * n, d); return `${Math.floor(h / 100)}.${String(h % 100).padStart(2, '0')}`; };
   const section = (t, side) => {
-    const head = (small) => `<h3 class="team-head"><span>${pill(t)} ${esc(t.name ?? t.code)}</span><small>${small}</small></h3>`;
+    const label = lineupTag(g, side);
+    const head = (small) => `<h3 class="team-head"><span>${pill(t)} ${esc(t.name ?? t.code)}${label && `<br>${label}`}</span><small>${small}</small></h3>`;
     const five = side.players.filter((p) => p.starter).sort((a, b) => b.min - a.min);
     const L = logFiles.get(t.id);
     const before = teamGames(t.id, g.start);
@@ -1284,7 +1297,8 @@ function ladderMatchup(g, away, home) {
   // The players table comes first (15 Dec 2026, Nate: "make this table the first thing I see on the page"); the notes
   // and team cards follow it.
   // Best props, Biggest +, Minutes and Top in 6 min buttons removed (15 Dec 2026, Nate): the Players view only.
-  return `${playersView(g, away, home)}
+  const tags = [[away, c.away], [home, c.home]].map(([t, side]) => { const x = side ? lineupTag(g, side) : ''; return x && `<span>${pill(t)} ${x}</span>`; }).join('');
+  return `${tags ? `<div class="lineup-tags">${tags}</div>` : ''}${playersView(g, away, home)}
     ${startedNote}${lineupNote}${teamSpotCard(g, away, home)}${teamAveragesBox(away, home)}${teamStatsCard(g, away, home)}${scoreCard(g, away, home)}${changesCard(g, away, home)}`;
 }
 
