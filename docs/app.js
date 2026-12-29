@@ -847,11 +847,11 @@ function togetherGamePage(g) {
     // Green when his average with this five is below his position's number at the top (29 Dec 2026, Nate: "a green
     // tag for when a player goes under the number at the top"), on the figures as shown: these tend to go up.
     const under = (p, v, c) => c > 0 && sp.games > 0 && pos[p.id] && cut(100 * v, n) < cut(100 * sp.total[pos[p.id]][c - 1], sp.games);
-    const rows = five.map((p) => `<tr><th>${tag(p)}<a href="#/game/${g.id}/player/${p.id}">${lastName(p.name)}</a></th>${r.rows[p.id].total.map((v, c) => `<td>${under(p, v, c) ? `<span class="beat">${hund(v, n)}</span>` : hund(v, n)}</td>`).join('')}</tr>`).join('');
+    const rows = five.map((p) => `<tr><th>${tag(p)}<a href="#/game/${g.id}/player/${p.id}">${lastName(p.name)}</a></th>${r.rows[p.id].total.map((v, c) => c === 0 ? '' : `<td>${under(p, v, c) ? `<span class="beat">${hund(v, n)}</span>` : hund(v, n)}</td>`).join('')}</tr>`).join('');
     return `<section class="team-card">${head(`${n} game${n === 1 ? '' : 's'} together<br>won ${wins}, lost ${n - wins}`)}${byPos}
       <h4 class="passhead">Tonight's five together, a game</h4>
       ${n < 5 ? `<p class="none few">Only ${n} game${n === 1 ? '' : 's'}, so these averages can be a long way off.</p>` : ''}
-      <table class="qtab fivetab"><thead><tr><th></th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+      <table class="qtab fivetab"><thead><tr><th></th><th>PTS</th><th>REB</th><th>AST</th></tr></thead><tbody>${rows}</tbody></table></section>`;
   };
   const top = `${bar(`${teamById(g.awayId).code} @ ${teamById(g.homeId).code} · fives together`, '#/together', startText(g.start))}${gameNav(g, 'together')}`;
   if (!g.claude?.home) return `${top}<p class="message">No starting fives are saved for this game.</p>`;
