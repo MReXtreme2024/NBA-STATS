@@ -708,11 +708,17 @@ p.multi-sum { margin: 10px 0 4px; font-size: 15px; }
 .sigodds.two { grid-template-columns: auto auto; }
 .stepup { font-size: 13px; font-weight: 600; color: var(--muted); }
 
-/* Passing view (29 Dec 2026) */
-.feeds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
-.feed { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding: 6px 10px; border-radius: 8px; background: var(--bg); font-size: 14px; align-items: baseline; }
-.feed > span { overflow-wrap: anywhere; }
-.feed b { font-size: 17px; font-variant-numeric: tabular-nums; }
-.feed small { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
-.feed.out > span, .feed.out b { color: #c81e1e; }
-@media (prefers-color-scheme: dark) { .feed.out > span, .feed.out b { color: #f87171; } }
+/* Starting fives together (29 Dec 2026) */
+p.none.few { margin: 0; padding: 4px 14px 6px; font-size: 14px; color: var(--muted); }
+.fivetab tbody tr:last-child th, .fivetab tbody tr:last-child td { border-bottom: 0; }
+.fivetab { margin: 4px 14px 12px; width: calc(100% - 28px); }
+.fivetab tbody th { width: auto; white-space: normal; padding-right: 6px; }
+.fivetab tbody th a { color: inherit; }
+.fivetab td { font-size: 15px; }
+.passhead { margin: 0; padding: 12px 14px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.passes { padding: 10px 14px 12px; }
+.passes small { color: var(--muted); }
+.feeds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.feed { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; background: var(--bg); font-size: 14px; }
+.feed > span { overflow-wrap: anywhere; min-width: 0; }
+.feed b { font-variant-numeric: tabular-nums; }

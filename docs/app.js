@@ -4,7 +4,7 @@ import { MODEL } from './claude.js';
 import { LADDERS, LADDER_STATS, MIN_LADDER_MINUTES } from './ladders.js';
 import { PICK_TIERS, SIGNS } from './picks.js';
 import { SIGNALS } from './signals.js';
-import { feedsOf } from './feeds.js';
+import { together } from './together.js';
 import { matchingGames, playerSpot, restGroup, spotText, teamSpot } from './spot.js';
 import { leaderPool, teamLeaders } from './leaders.js';
 
@@ -195,7 +195,8 @@ function teamsPage() {
   const count = data.upcoming?.games.length ?? 0;
   const upcoming = `<a class="upcoming-link" href="#/upcoming"><span>Upcoming games</span><span class="gp">${count} ${count === 1 ? 'game' : 'games'} ›</span></a>`;
   const leaders = `<a class="upcoming-link" href="#/leaders"><span>Team leaders</span><span class="gp">tagged players ›</span></a>`;
-  return `${bar('NBA 2026-27', null, checkedText(data.checked))}${upcoming}${leaders}<ul class="teams">${rows}</ul>`;
+  const fives = `<a class="upcoming-link" href="#/together"><span>Starting fives together</span><span class="gp">averages ›</span></a>`;
+  return `${bar('NBA 2026-27', null, checkedText(data.checked))}${upcoming}${leaders}${fives}<ul class="teams">${rows}</ul>`;
 }
 
 // 2. Team page, in Nate's wording
@@ -697,7 +698,7 @@ const CARD_LEGEND = `<p class="legend notes"><span>Purple tag = the starter with
 function playersView(g, away, home) {
   const c = g.claude;
   const how = readStored(PSORT_KEY, PSORT_VALUES, 'pts-proj');
-  const group = readStored(GROUP_KEY, ['starters', 'quarters', 'passing', 'signals'], 'starters');
+  const group = readStored(GROUP_KEY, ['starters', 'quarters', 'signals'], 'starters');
   // Both teams in one list (15 Dec 2026, Nate: "I don't want the teams separated… sort the highest percentage of
   // overs and unders and all players in the game"): every player in the game in the chosen order, team tag on each card.
   // Bench players hidden (15 Dec 2026, Nate: "make the bench players disappear. Make sure to give them projections but
@@ -705,48 +706,14 @@ function playersView(g, away, home) {
   const cards = mixedPlayers(g, away, home, how).filter(({ p }) => p.starter).map((x) => playerCard(g, x)).join('');
   const both = `<section class="team-card"><h3 class="team-head"><span>${esc(away.code)} @ ${esc(home.code)}</span><small>${esc(away.code)} ${Math.floor(c.away.score)} · ${esc(home.code)} ${Math.floor(c.home.score)}</small></h3>${cards || '<p class="none">No players projected 15+ minutes</p>'}</section>`;
   return `
-    <div class="switch four" role="group" aria-label="Players shown"><button data-group="starters" aria-pressed="${group === 'starters'}">Players</button><button data-group="quarters" aria-pressed="${group === 'quarters'}">Quarters</button><button data-group="passing" aria-pressed="${group === 'passing'}">Passing</button><button data-group="signals" aria-pressed="${group === 'signals'}">90%</button></div>
-    ${group === 'quarters' ? quartersView(g, away, home) : group === 'passing' ? passingView(g, away, home) : group === 'signals' ? signalsView(g) : `${orderSwitch(how, ['proj', ...REACH_SORTS])}${both}`}
+    <div class="switch three" role="group" aria-label="Players shown"><button data-group="starters" aria-pressed="${group === 'starters'}">Players</button><button data-group="quarters" aria-pressed="${group === 'quarters'}">Quarters</button><button data-group="signals" aria-pressed="${group === 'signals'}">90%</button></div>
+    ${group === 'quarters' ? quartersView(g, away, home) : group === 'signals' ? signalsView(g) : `${orderSwitch(how, ['proj', ...REACH_SORTS])}${both}`}
     ${group !== 'starters' ? '' : CARD_LEGEND}
     ${g.lineup?.confirmed && Object.keys(g.props ?? {}).length ? '<p class="working">Points, rebounds and assists mix Claude\'s formula with Sportsbet\'s figure for each player (the point its ladder makes 50/50, where it has one): 75% Sportsbet for points and assists, 60% for rebounds. Tested on 320 games this season: misses about 4% smaller for points and 2–3% for rebounds and assists.</p>' : ''}
     <a class="upcoming-link" href="#/accuracy"><span>How accurate is it?</span><span class="gp">›</span></a>`;
 }
 
 
-// Passing (29 Dec 2026, Nate: "On average how many assists does starting player A give starting player B, C, D, E"):
-// each starter's average assists to each of the other starters, over the games both played for this team before
-// this tip-off (docs/feeds.js, from the play-by-play), cut to 2 decimals. Usual starters not playing are listed too.
-function passingView(g, away, home) {
-  const hund = (n, d) => { const h = cut(100 * n, d); return `${Math.floor(h / 100)}.${String(h % 100).padStart(2, '0')}`; };
-  const teamCard = (t, side) => {
-    const L = logFiles.get(t.id);
-    const before = teamGames(t.id, g.start);
-    if (!L?.feeds || !before) return `<section class="team-card"><h3 class="team-head"><span>${pill(t)} ${esc(t.name ?? t.code)}</span></h3><p class="none">No passing records yet</p></section>`;
-    const inGame = new Map(before.map((x) => [x.i, { played: new Set(), started: new Set(), feeds: L.feeds[x.i] }]));
-    for (const [id, pl] of Object.entries(L.players)) for (const r of pl.log) { const x = inGame.get(r[0]); if (x) { x.played.add(id); if (r[1]) x.started.add(id); } }
-    const gs = [...inGame.values()];
-    const five = side.players.filter((p) => p.starter);
-    const here = new Set(side.players.map((p) => p.id));
-    // usual starters missing tonight: started over half of their games, 5+ games, one of them in the team's last 15
-    const outs = Object.keys(L.players).filter((id) => {
-      const n = gs.filter((x) => x.played.has(id)).length;
-      return !here.has(id) && n >= 5 && 2 * gs.filter((x) => x.started.has(id)).length > n && gs.slice(-15).some((x) => x.played.has(id));
-    });
-    const last = (name) => { const w = name.split(' '); return esc(/^(jr\.?|sr\.?|i{2,3}|iv)$/i.test(w.at(-1)) && w.length > 2 ? w.slice(-2).join(' ') : w.slice(1).join(' ') || name); };
-    const rows = five.map((p) => ({ p, f: feedsOf(gs, p.id) })).sort((a, b) => b.p.ast - a.p.ast).map(({ p, f }) => {
-      const act = g.final ? g.final.actual[p.id] : undefined;
-      const cell = (id, name, out = false) => { const x = f.to.get(id); return { v: x ? x.n / x.games : -1, html: `<span class="feed${out ? ' out' : ''}"><span>${last(name)}${out ? ' (out)' : ''}</span><b>${x ? hund(x.n, x.games) : '—'}</b><small>${x ? `${x.games} game${x.games === 1 ? '' : 's'}` : 'none together'}</small></span>` }; };
-      const cells = [...five.filter((q) => q.id !== p.id).map((q) => cell(q.id, q.name)).sort((a, b) => b.v - a.v), ...outs.map((id) => cell(id, L.players[id].name, true)).filter((x) => x.v > 0)];
-      const known = new Set([...five.map((q) => q.id), ...outs]);
-      const rest = [...f.to].reduce((n, [id, x]) => n + (known.has(id) ? 0 : x.n), 0);
-      return `<a class="pcard" href="#/game/${g.id}/player/${p.id}"><span class="ptop"><span class="pname">${esc(p.name)}<span class="prole">${f.games ? `averages ${hund(f.assists, f.games)} assists in ${f.games} games` : 'no games with the team yet'}</span></span><span class="pmin"><b>${whole(p.ast)}</b> projected</span></span>
-        <span class="feeds">${cells.map((x) => x.html).join('')}${f.games ? `<span class="feed rest"><span>Everyone else</span><b>${hund(rest, f.games)}</b><small>bench and others</small></span>` : ''}</span>${!g.final ? '' : `<p class="pgot">${act ? `Got ${act[2]} assists` : 'Didn\'t play'}</p>`}</a>`;
-    }).join('');
-    return `<section class="team-card"><h3 class="team-head"><span>${pill(t)} ${esc(t.name ?? t.code)}</span><small>assists to each starter</small></h3>${rows || '<p class="none">No starters yet</p>'}</section>`;
-  };
-  return `${teamCard(away, g.claude.away)}${teamCard(home, g.claude.home)}
-    <p class="legend notes"><span>Each number = the assists he gives that teammate in an average game, counting only games they both played for this team this season before this one (2 decimals, cut).</span><span>Because each pair has its own games, the numbers don't add up exactly to his average.</span><span>Red = a usual starter who isn't playing.</span><span>Everyone else = bench players and anyone not listed.</span><span>From games after 29 December 2026, 10% of Claude's own assist projection comes from these numbers, so it drops a little when a main target is out. More than that made the projections worse.</span></p>`;
-}
 // Quarters (15 Dec 2026, Nate: "for every player go back until the start of the season and write in how many points,
 // rebounds, and assists they get in every quarter. Lowest amount in red and highest amount in green avg in gold"):
 // every player in the game (projected 15+ min, by projected minutes), each quarter's lowest, average and highest
@@ -839,6 +806,52 @@ function leadersSection(g) {
 }
 function leadersGamePage(g) {
   return `${bar(`Team leaders · ${teamById(g.awayId).code} @ ${teamById(g.homeId).code}`, '#/leaders', startText(g.start))}${gameNav(g, 'leaders')}${leadersSection(g)}${CARD_LEGEND}`;
+}
+// Starting fives together (29 Dec 2026, Nate: "I want a separate page… each players averages when playing together
+// this season. So you only count the games all starting players started together"): the season's games by day; a game
+// shows each team's five starters with their averages (2 decimals, cut), and the assists they give each other, over
+// only the games before it that all five started (docs/together.js).
+function togetherPage() {
+  return `${bar('Starting fives together', '#/', 'Tap a game for each starting five')}${gamesList('together', () => '')
+    ?? '<p class="message">No games yet. The list refreshes with each nightly update.</p>'}`;
+}
+function lastName(name) {
+  const w = name.split(' ');
+  return esc(/^(jr\.?|sr\.?|i{2,3}|iv)$/i.test(w.at(-1)) && w.length > 2 ? w.slice(-2).join(' ') : w.slice(1).join(' ') || name);
+}
+function togetherGamePage(g) {
+  const hund = (n, d) => { const h = cut(100 * n, d); return `${Math.floor(h / 100)}.${String(h % 100).padStart(2, '0')}`; };
+  const section = (t, side) => {
+    const head = (small) => `<h3 class="team-head"><span>${pill(t)} ${esc(t.name ?? t.code)}</span><small>${small}</small></h3>`;
+    const five = side.players.filter((p) => p.starter).sort((a, b) => b.min - a.min);
+    const names = five.map((p) => lastName(p.name)).join(', ');
+    const L = logFiles.get(t.id);
+    const before = teamGames(t.id, g.start);
+    if (!L || !before) return `<section class="team-card">${head('')}<p class="none">Couldn't load this team's games</p></section>`;
+    if (five.length !== 5) return `<section class="team-card">${head('')}<p class="none">Only ${five.length} of the five starters are known to the app for this game (${names}). The other is usually a player who has just joined the team.</p></section>`;
+    const r = together(five.map((p) => p.id), L.players, before.map((x) => x.i), L.feeds);
+    const n = r.games.length;
+    if (!n) return `<section class="team-card">${head('0 games')}<p class="none">These five hadn't started a game together this season before this one: ${names}.</p></section>`;
+    const wins = before.filter((x) => r.games.includes(x.i) && x.won).length;
+    const rows = five.map((p) => `<tr><th><a href="#/game/${g.id}/player/${p.id}">${lastName(p.name)}</a></th>${r.rows[p.id].total.map((v) => `<td>${hund(v, n)}</td>`).join('')}</tr>`).join('');
+    const passes = five.map((p) => {
+      const f = r.rows[p.id].feeds;
+      if (!f.games) return '';
+      const to = five.filter((q) => q.id !== p.id).map((q) => ({ q, v: f.to.get(q.id)?.n ?? 0 })).sort((a, b) => b.v - a.v);
+      const rest = f.assists - to.reduce((a, x) => a + x.v, 0);
+      return `<div class="passes"><b>${lastName(p.name)}</b> <small>gives</small><span class="feeds">${[...to.map((x) => [lastName(x.q.name), x.v]), ['Bench', rest]].map(([name, v]) => `<span class="feed"><span>${name}</span><b>${hund(v, f.games)}</b></span>`).join('')}</span></div>`;
+    }).join('');
+    return `<section class="team-card">${head(`${n} game${n === 1 ? '' : 's'} together<br>won ${wins}, lost ${n - wins}`)}
+      ${n < 5 ? `<p class="none few">Only ${n} game${n === 1 ? '' : 's'}, so these averages can be a long way off.</p>` : ''}
+      <table class="qtab fivetab"><thead><tr><th></th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th></tr></thead><tbody>${rows}</tbody></table>
+      ${passes ? `<h4 class="passhead">Assists to each other, a game</h4>${passes}` : ''}</section>`;
+  };
+  const top = `${bar(`${teamById(g.awayId).code} @ ${teamById(g.homeId).code} · fives together`, '#/together', startText(g.start))}${gameNav(g, 'together')}`;
+  if (!g.claude?.home) return `${top}<p class="message">No starting fives are saved for this game.</p>`;
+  if (!lineupReady(g)) return `${top}<p class="message">The starting fives show once the lineups are in, from ${checkFrom(g)}.</p>`;
+  return `${top}${section(teamById(g.awayId), g.claude.away)}${section(teamById(g.homeId), g.claude.home)}
+    <p class="legend notes"><span>Every number is an average over only the games this season, before this one, that all five of these players started together (2 decimals, cut).</span><span>If one starter is different tonight, it's a different five with its own games.</span><span>Bench = assists to anyone outside the five.</span></p>
+    <a class="upcoming-link" href="#/game/${g.id}"><span>Open the full game</span><span class="gp">›</span></a>`;
 }
 function leadersDayPage(key) {
   const games = dayGames(key);
@@ -1652,8 +1665,8 @@ function render() {
   let html;
   let title = 'NBA Team Stats';
   const team = parts[0] === 'team' ? data.teams.find((t) => t.id === parts[1]) : null;
-  const list = parts[0] === 'leaders' ? '#/leaders' : '#/upcoming'; // the games list this page belongs to
-  const game = parts[0] === 'game' || (parts[0] === 'leaders' && parts[1]) ? todaysGames().find((g) => g.id === parts[1]) : null;
+  const list = ['leaders', 'together'].includes(parts[0]) ? `#/${parts[0]}` : '#/upcoming'; // the games list this page belongs to
+  const game = parts[0] === 'game' || (['leaders', 'together'].includes(parts[0]) && parts[1]) ? todaysGames().find((g) => g.id === parts[1]) : null;
   if (game?.split && !gameFiles.has(game.id)) { // an earlier game's details aren't loaded yet: fetch, then show it
     app.innerHTML = `${bar('Loading…', list)}<p class="message">Loading the game…</p>`;
     const hash = location.hash;
@@ -1698,6 +1711,8 @@ function render() {
     html = upcomingPage(); title = 'Upcoming games';
   } else if (parts[0] === 'leaders' && (game || !parts[1])) {
     html = game ? leadersGamePage(game) : leadersPage(); title = 'Team leaders';
+  } else if (parts[0] === 'together' && (game || !parts[1])) {
+    html = game ? togetherGamePage(game) : togetherPage(); title = 'Starting fives together';
   } else if (parts[0] === 'short') {
     html = shortPage(); title = 'How far players fall short';
   } else if (parts[0] === 'accuracy') {
@@ -1757,7 +1772,7 @@ app.addEventListener('click', (e) => {
   const modeBtn = e.target.closest('[data-mode]');
   if (modeBtn) { saveMode(modeBtn.dataset.mode); render(); return; }
   const toPlayer = e.target.closest('a[href*="/player/"]');
-  if (toPlayer && /^#\/(day|best|signals|tags|leaders)\//.test(location.hash)) { try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ hash: location.hash, y: window.scrollY })); } catch {} }
+  if (toPlayer && /^#\/(day|best|signals|tags|leaders|together)\//.test(location.hash)) { try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ hash: location.hash, y: window.scrollY })); } catch {} }
   const replaceLink = e.target.closest('a[data-replace]');
   if (replaceLink) { e.preventDefault(); location.replace(replaceLink.getAttribute('href')); return; }
   const row = e.target.closest('tr[data-href]');
@@ -1780,7 +1795,7 @@ document.addEventListener('touchstart', (e) => {
     ? { x: t.clientX, y: t.clientY } : null;
 }, { passive: true });
 document.addEventListener('touchend', (e) => {
-  const m = /^#\/(game|leaders)\/([^/]+)$/.exec(location.hash);
+  const m = /^#\/(game|leaders|together)\/([^/]+)$/.exec(location.hash);
   const pm = /^#\/game\/([^/]+)\/player\/([^/]+)$/.exec(location.hash);
   const dm = /^#\/(day|best|signals|tags)\/([^/]+)$/.exec(location.hash);
   if (!touch || (!m && !pm && !dm)) return;
