@@ -1,7 +1,8 @@
 name: Confirmed lineups
 
-# Waits until 30 minutes before each of today's games, reads RotoWire's lineups every 5 minutes until both
-# teams are confirmed, then re-projects that game with the confirmed lineup and publishes the site
+# Reads every game's lineup from RotoWire once in the morning (an hour before the day's first game), then each
+# game's actual lineup from 20 minutes before its tip-off, every 2 minutes until both teams are confirmed
+# (29 Dec 2026, Nate), re-projecting and publishing after each one
 # (2 Dec 2026, Nate's request). Also publishes each game's result about 3 hours after tip-off (8 Dec 2026).
 # Started by the nightly update; it starts itself again while games or results remain.
 

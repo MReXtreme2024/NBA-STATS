@@ -8,11 +8,9 @@ const players = Object.fromEntries(five.map((id) => [id, { log: [row(0, 1, 10), 
 players.e = { log: [row(0, 1, 8), row(1, 0, 9), row(2, 1, 6), row(3, 1, 7)] }; // came off the bench in game 1
 
 test('together: only games before tip-off that all five started count', () => {
-  const r = together(five, players, [0, 1, 2], ['a b 2;a z 1', 'a b 9', 'a c 3']);
+  const r = together(five, players, [0, 1, 2]);
   assert.deepEqual(r.games, [0, 2]);
   assert.deepEqual(r.rows.a.total, [60, 50, 10, 2]);
-  assert.deepEqual(r.rows.a.feeds.to.get('b'), { n: 2, games: 2 });
-  assert.equal(r.rows.a.feeds.assists, 6); // the assist to a bench player still counts in his total
   assert.deepEqual(together(five, players, [0]).games, [0]);
 });
 

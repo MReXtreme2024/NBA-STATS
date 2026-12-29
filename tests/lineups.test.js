@@ -34,3 +34,29 @@ test('expected lineups count (11 Dec 2026)', async () => {
   assert.equal(lineupState({ confirmed: true, confirmedAt: 't', away: {}, home: {} }).allConfirmed, true);
   assert.equal(lineupState(null), null);
 });
+
+test('actual lineups: from 20 minutes before each tip-off until both teams are confirmed (29 Dec 2026)', async () => {
+  const { lineupsDue, CONFIRM_LEAD_MS, CONFIRM_UNTIL_MS } = await import('../updater/lineups.js');
+  const tip = Date.parse('2026-12-29T00:30Z');
+  const first = tip - 60 * 60000;
+  const side = (status) => ({ status, starters: [], out: [] });
+  const files = { b: { at: 'x', away: side('expected'), home: side('confirmed') }, c: { at: 'x', away: side('confirmed'), home: side('confirmed') } };
+  const games = ['a', 'b', 'c'].map((id) => ({ id, start: '2026-12-29T00:30Z' }));
+  const due = (now) => lineupsDue(games, now, first, (id) => files[id] ?? null).map((x) => [x.g.id, x.due, x.confirm]);
+  assert.deepEqual(due(first), [['a', first, false], ['b', tip - CONFIRM_LEAD_MS, false]]);
+  assert.deepEqual(due(tip), [['a', first, true], ['b', tip - CONFIRM_LEAD_MS, true]]);
+  assert.deepEqual(due(tip + CONFIRM_UNTIL_MS), []);
+});
+
+test('actual lineups: only a newly confirmed team is news (29 Dec 2026)', async () => {
+  const { nextLineup } = await import('../updater/lineups.js');
+  const L = (at, as, a, hs, h) => ({ at, changedAt: at, away: { status: as, starters: a, out: [] }, home: { status: hs, starters: h, out: [] } });
+  const saved = L('t1', 'expected', [1, 2], 'expected', [3, 4]);
+  assert.equal(nextLineup(null, saved), saved);
+  assert.equal(nextLineup(saved, L('t2', 'expected', [1, 9], 'expected', [3, 4])), null);
+  assert.equal(nextLineup(saved, L('t2', 'confirmed', [2, 1], 'expected', [3, 4])).changedAt, 't1'); // same players
+  const one = nextLineup(saved, L('t2', 'confirmed', [1, 5], 'expected', [3, 4]));
+  assert.equal(one.changedAt, 't2');
+  const both = nextLineup(one, L('t3', 'expected', [7, 8], 'confirmed', [3, 4])); // a confirmed team stays
+  assert.deepEqual([both.away.starters, both.home.status, both.changedAt], [[1, 5], 'confirmed', 't2']);
+});

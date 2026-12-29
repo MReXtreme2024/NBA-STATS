@@ -12,6 +12,12 @@
 // (so the workflow can update and publish, then start this again), when no games are left, or after 5 hours
 // (GitHub stops a job at 6). Writes changed=… and pending=… to $GITHUB_OUTPUT.
 //
+// Actual lineups (29 Dec 2026, Nate: "get the actual starting line ups 20 minutes before the game starts. Then can
+// you check every 2 minutes if the line up isn't available yet"): on top of the morning read above, each game is
+// read again from 20 minutes before its own tip-off, every 2 minutes, until RotoWire has both teams confirmed (or 5
+// minutes after the listed tip-off: games really start a little later). A team's lineup is saved, and the game
+// projected again, as soon as that team is confirmed.
+//
 // Same-day results (8 Dec 2026, Nate: "All of it"): it also waits until 3 hours after each of today's tip-offs
 // and, if that game's box score isn't saved yet, exits with changed=true so the workflow runs update.js (which
 // saves finished games from the last 3 US dates) and publishes: final scores and ✓/✗ the same afternoon, not
@@ -27,6 +33,9 @@ const config = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'
 export const LINEUP_DIR = path.join(ROOT, 'data', 'lineups', config.season);
 export const LEAD_MS = 60 * 60 * 1000; // every game's lineup an hour before the day's first game (15 min on 11 Dec 2026; an hour from 11 Dec, Nate)
 const POLL_MS = 5 * 60 * 1000; // games RotoWire has no lineup for yet: tried again every 5 minutes
+export const CONFIRM_LEAD_MS = 20 * 60 * 1000; // the actual lineups: from 20 minutes before each game…
+const CONFIRM_POLL_MS = 2 * 60 * 1000; // …every 2 minutes until both teams are confirmed…
+export const CONFIRM_UNTIL_MS = 5 * 60 * 1000; // …or 5 minutes after the listed tip-off
 const MAX_RUN_MS = 5 * 3600 * 1000;
 export const RESULT_AFTER_MS = 3 * 3600 * 1000; // a game is usually over 2½ hours after tip-off
 const RESULT_RETRY_MS = 20 * 60 * 1000;
@@ -81,6 +90,36 @@ export function firstCheck(games, day, checks = config.lineupChecks ?? {}) {
   return set ? melbourneTime(melbDate(first), set) : first - LEAD_MS;
 }
 
+// When each game next needs its lineup read: [{ g, due, confirm }]. No lineup saved: at the day's first check
+// (morning), and from 20 minutes before its tip-off at the latest. Saved but not confirmed for both teams: from 20
+// minutes before its tip-off. Both confirmed, or 5 minutes past the listed tip-off: nothing more.
+export function lineupsDue(games, now, first, read) {
+  const out = [];
+  for (const g of games) {
+    const tip = Date.parse(g.start);
+    if (tip + CONFIRM_UNTIL_MS <= now) continue;
+    const state = lineupState(read(g.id));
+    if (state?.allConfirmed) continue;
+    const near = tip - CONFIRM_LEAD_MS;
+    out.push({ g, due: state ? near : Math.min(first ?? near, near), confirm: now >= near });
+  }
+  return out;
+}
+
+// The lineup to save after reading RotoWire (fresh), given the saved one (or null): null when there is nothing new.
+// With a saved lineup, only a team going from expected to confirmed is news; a confirmed team is never replaced.
+// changedAt moves only when someone's in or out status changes (Sportsbet's lines are fetched again then).
+export function nextLineup(saved, fresh) {
+  if (!saved) return fresh;
+  const isC = (l) => (l.status ?? 'confirmed') === 'confirmed';
+  if (!['away', 'home'].some((k) => !isC(saved[k]) && isC(fresh[k]))) return null;
+  const next = { ...fresh };
+  for (const k of ['away', 'home']) if (isC(saved[k])) next[k] = saved[k];
+  const key = (l) => JSON.stringify([[...l.starters].sort(), [...l.out].sort()]);
+  const same = ['away', 'home'].every((k) => key(saved[k]) === key(next[k]));
+  return { ...next, changedAt: same ? saved.changedAt ?? saved.at : fresh.at };
+}
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (msg) => console.log(`${new Date().toISOString().slice(11, 16)}Z ${msg}`);
 
@@ -101,7 +140,7 @@ async function main() {
   let changed = false;
   for (;;) {
     const now = Date.now();
-    const pending = upcoming.filter((g) => Date.parse(g.start) > now && !readLineup(g.id));
+    const pending = lineupsDue(upcoming, now, firstCheck(today, upFile.usDate), readLineup);
     const results = resultsDue(today, now, saved, tries);
     if ((!pending.length && !results.length) || changed) return output(changed, pending.length > 0 || results.length > 0);
     const resultsReady = results.filter((r) => r.due <= now);
@@ -111,8 +150,7 @@ async function main() {
       log(`results due for ${resultsReady.map((r) => r.id).join(', ')}: updating`);
       return output(true, true);
     }
-    const first = firstCheck(today, upFile.usDate) ?? Math.min(...pending.map((g) => Date.parse(g.start) - LEAD_MS));
-    const due = Math.min(...(pending.length ? [first] : []), ...results.map((r) => r.due));
+    const due = Math.min(...pending.map((p) => p.due), ...results.map((r) => r.due));
     if (due > now) {
       // A job can run 6 hours: wait at most until 5 hours in, then hand over to a fresh run (pending=true).
       // (Never exit straight away when the wait is long: that made the job restart itself every 30 seconds.)
@@ -129,7 +167,8 @@ async function main() {
       log(`RotoWire unavailable: ${err.message}`);
       games = [];
     }
-    for (const g of pending) {
+    const ready = pending.filter((p) => p.due <= now);
+    for (const { g } of ready) {
       const rw = games.find((x) => x.visit === code(g.awayId) && x.home === code(g.homeId));
       const name = `${code(g.awayId)} @ ${code(g.homeId)}`;
       if (!rw) { log(`${name}: not on RotoWire's page`); continue; }
@@ -140,7 +179,7 @@ async function main() {
       }
       const side = (l, cands) => ({ status: status(l), ...toLineup(l, cands) });
       const at = new Date().toISOString();
-      const lineup = {
+      const lineup = nextLineup(readLineup(g.id), {
         gameId: g.id,
         at,
         changedAt: at,
@@ -148,13 +187,14 @@ async function main() {
         source: 'RotoWire',
         away: side(rw.away, g.claude?.away?.inputs?.candidates ?? []),
         home: side(rw.homeList, g.claude?.home?.inputs?.candidates ?? []),
-      };
+      });
+      if (!lineup) { log(`${name}: not confirmed yet`); continue; }
       fs.mkdirSync(LINEUP_DIR, { recursive: true });
       fs.writeFileSync(path.join(LINEUP_DIR, `${g.id}.json`), JSON.stringify(lineup, null, 1) + '\n');
       log(`${name}: ${code(g.awayId)} ${lineup.away.status}, ${code(g.homeId)} ${lineup.home.status} (out: ${lineup.away.out.length} + ${lineup.home.out.length})`);
       changed = true;
     }
-    if (!changed) await sleep(POLL_MS);
+    if (!changed) await sleep(ready.some((p) => p.confirm) ? CONFIRM_POLL_MS : Math.max(1000, Math.min(POLL_MS, ...pending.filter((p) => p.due > now).map((p) => p.due - now))));
   }
 }
 

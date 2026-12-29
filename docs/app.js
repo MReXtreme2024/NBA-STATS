@@ -46,8 +46,9 @@ function dateText(ymd) {
 
 // "2026-10-22T23:30Z" -> "Fri 23 Oct · 10:30am" in Melbourne time.
 // Projections show only once RotoWire has both lineups (2 Dec 2026, Nate's request; expected lineups count too
-// since 11 Dec 2026). Every game's lineup is read once, an hour before the day's first game (a game with no
-// lineup on RotoWire yet is tried again every 5 minutes). Games that have started show what was saved before tip-off.
+// since 11 Dec 2026). Every game's lineup is read an hour before the day's first game (a game with no
+// lineup on RotoWire yet is tried again every 5 minutes), then again from 20 minutes before its own tip-off until
+// both teams are confirmed (29 Dec 2026). Games that have started show what was saved before tip-off.
 // g.lineup.confirmed = a lineup is in use; g.lineup.status = { away, home }: 'confirmed' or 'expected'.
 const lineupReady = (g) => Boolean(g.started || g.lineup?.confirmed);
 const clockText = (iso) => startText(iso).split(' · ')[1];
@@ -65,10 +66,11 @@ const checkFrom = (g) => {
 // "Lineups confirmed" or, while RotoWire still shows a team's lineup as expected, which teams are expected.
 function lineupText(g, away, home) {
   if (g.lineup?.rebuilt) return '<b>Rebuilt game</b>: projected after the event with today\'s formula, from only the games before it, using its real starting fives (there was no RotoWire check then).';
+  if (g.lineup?.corrected) return `<b>Lineup corrected after the game</b>: projected again with the five who really started, from only the games before it (RotoWire's expected lineup had ${esc(g.lineup.corrected)}).`;
   const st = g.lineup?.status;
   const exp = !st ? [] : [[away, st.away], [home, st.home]].filter(([, s]) => s === 'expected').map(([t]) => t.code);
   if (!exp.length) return `<b>Lineups confirmed</b> (RotoWire, ${clockText(g.lineup.at)}). Projections use the confirmed starters and who's out.`;
-  return `<b>Expected lineup${exp.length > 1 ? 's' : ''}: ${exp.map(esc).join(' and ')}</b> (RotoWire, ${clockText(g.lineup.at)}; ${exp.length > 1 ? 'not confirmed at the time' : 'the other team was confirmed'}). Projections use RotoWire's expected starters and who's out.`;
+  return `<b>Expected lineup${exp.length > 1 ? 's' : ''}: ${exp.map(esc).join(' and ')}</b> (RotoWire, ${clockText(g.lineup.at)}; ${exp.length > 1 ? 'not confirmed at the time' : 'the other team was confirmed'}). Projections use RotoWire's expected starters and who's out.${g.started ? '' : ' The actual lineups are read from 20 minutes before the game.'}`;
 }
 
 function startText(iso) {
@@ -838,29 +840,24 @@ function togetherGamePage(g) {
     }).join('')}</div><p class="none few">Whoever started there, over ${sp.games} game${sp.games === 1 ? '' : 's'} this season.</p>` : '';
     if (!L || !before) return `<section class="team-card">${head('')}<p class="none">Couldn't load this team's games</p></section>`;
     if (five.length !== 5) return `<section class="team-card">${head('')}${byPos}<p class="none">Only ${five.length} of the five starters are known to the app for this game (${names}). The other is usually a player who has just joined the team.</p></section>`;
-    const r = together(five.map((p) => p.id), L.players, before.map((x) => x.i), L.feeds);
+    const r = together(five.map((p) => p.id), L.players, before.map((x) => x.i));
     const n = r.games.length;
     if (!n) return `<section class="team-card">${head('0 games together')}${byPos}<p class="none">These five hadn't started a game together this season before this one: ${names}.</p></section>`;
     const wins = before.filter((x) => r.games.includes(x.i) && x.won).length;
-    const rows = five.map((p) => `<tr><th>${tag(p)}<a href="#/game/${g.id}/player/${p.id}">${lastName(p.name)}</a></th>${r.rows[p.id].total.map((v) => `<td>${hund(v, n)}</td>`).join('')}</tr>`).join('');
-    const passes = five.map((p) => {
-      const f = r.rows[p.id].feeds;
-      if (!f.games) return '';
-      const to = five.filter((q) => q.id !== p.id).map((q) => ({ q, v: f.to.get(q.id)?.n ?? 0 })).sort((a, b) => b.v - a.v);
-      const rest = f.assists - to.reduce((a, x) => a + x.v, 0);
-      return `<div class="passes">${tag(p)}<b>${lastName(p.name)}</b> <small>gives</small><span class="feeds">${[...to.map((x) => [lastName(x.q.name), x.v]), ['Bench', rest]].map(([name, v]) => `<span class="feed"><span>${name}</span><b>${hund(v, f.games)}</b></span>`).join('')}</span></div>`;
-    }).join('');
+    // Green when his average with this five is above his position's number at the top (29 Dec 2026, Nate: "Toronto
+    // raptors c is 7.12 rebounds but Poeltl only averages 7.66 add a green tag"), on the figures as shown.
+    const beats = (p, v, c) => c > 0 && sp.games > 0 && pos[p.id] && cut(100 * v, n) > cut(100 * sp.total[pos[p.id]][c - 1], sp.games);
+    const rows = five.map((p) => `<tr><th>${tag(p)}<a href="#/game/${g.id}/player/${p.id}">${lastName(p.name)}</a></th>${r.rows[p.id].total.map((v, c) => `<td>${beats(p, v, c) ? `<span class="beat">${hund(v, n)}</span>` : hund(v, n)}</td>`).join('')}</tr>`).join('');
     return `<section class="team-card">${head(`${n} game${n === 1 ? '' : 's'} together<br>won ${wins}, lost ${n - wins}`)}${byPos}
       <h4 class="passhead">Tonight's five together, a game</h4>
       ${n < 5 ? `<p class="none few">Only ${n} game${n === 1 ? '' : 's'}, so these averages can be a long way off.</p>` : ''}
-      <table class="qtab fivetab"><thead><tr><th></th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th></tr></thead><tbody>${rows}</tbody></table>
-      ${passes ? `<h4 class="passhead">Assists to each other, a game</h4>${passes}` : ''}</section>`;
+      <table class="qtab fivetab"><thead><tr><th></th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th></tr></thead><tbody>${rows}</tbody></table></section>`;
   };
   const top = `${bar(`${teamById(g.awayId).code} @ ${teamById(g.homeId).code} · fives together`, '#/together', startText(g.start))}${gameNav(g, 'together')}`;
   if (!g.claude?.home) return `${top}<p class="message">No starting fives are saved for this game.</p>`;
   if (!lineupReady(g)) return `${top}<p class="message">The starting fives show once the lineups are in, from ${checkFrom(g)}.</p>`;
   return `${top}${section(teamById(g.awayId), g.claude.away)}${section(teamById(g.homeId), g.claude.home)}
-    <p class="legend notes"><span>Every number is an average over only the games this season, before this one, that all five of these players started together (2 decimals, cut).</span><span>If one starter is different tonight, it's a different five with its own games.</span><span>Positions: ESPN only lists guard, forward or centre, so the app splits each starting five into PG, SG, SF, PF and C by who passes and rebounds the most. "Most by position" counts starters only, in every game this season before this one.</span><span>Bench = assists to anyone outside the five.</span></p>
+    <p class="legend notes"><span>Every number is an average over only the games this season, before this one, that all five of these players started together (2 decimals, cut).</span><span>If one starter is different tonight, it's a different five with its own games.</span><span>Positions: ESPN only lists guard, forward or centre, so the app splits each starting five into PG, SG, SF, PF and C by who passes and rebounds the most. "Most by position" counts starters only, in every game this season before this one.</span><span><b class="beat">Green</b> = with this five he averages more than his position's number at the top.</span></p>
     <a class="upcoming-link" href="#/game/${g.id}"><span>Open the full game</span><span class="gp">›</span></a>`;
 }
 function leadersDayPage(key) {
@@ -1278,7 +1275,7 @@ function ladderMatchup(g, away, home) {
   const c = g.claude;
   if (!c) return '<p class="message">Claude\'s projections aren\'t ready for this game yet. They appear after the next nightly update.</p>';
   if (!lineupReady(g)) {
-    return `${teamSpotCard(g, away, home)}${teamAveragesBox(away, home)}${teamStatsCard(g, away, home)}<p class="message">Projections for this game appear once RotoWire has both lineups (confirmed or expected). Every game's lineups are read at ${checkFrom(g)} (an hour before the day's first game); a game with no lineup on RotoWire then is tried again every 5 minutes. Close and reopen the app after that time to see them.</p>`;
+    return `${teamSpotCard(g, away, home)}${teamAveragesBox(away, home)}${teamStatsCard(g, away, home)}<p class="message">Projections for this game appear once RotoWire has both lineups (confirmed or expected). Every game's lineups are read at ${checkFrom(g)} (an hour before the day's first game); a game with no lineup on RotoWire then is tried again every 5 minutes. Each game's actual lineup is then read from 20 minutes before it starts. Close and reopen the app after that time to see them.</p>`;
   }
   const lineupNote = g.lineup?.confirmed ? `<p class="out-line">${lineupText(g, away, home)}</p>` : '';
   const startedNote = !g.started ? '' : g.final

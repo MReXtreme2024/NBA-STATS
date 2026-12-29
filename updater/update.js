@@ -145,7 +145,10 @@ async function main() {
       if (!ev) { console.log(`Bookmaker lines: no Odds API event for ${g.id}`); useSaved(); continue; }
       const { json, remaining } = await fetchEventProps(ev.id);
       const players = [...g.claude.home.players, ...g.claude.away.players].map(({ id, name: n }) => ({ id, name: n }));
-      g.props = summarise(json, players);
+      const props = summarise(json, players);
+      // Read again close to tip-off (actual lineups, 29 Dec 2026): never swap saved lines for an empty answer.
+      if (saved && !empty && !Object.keys(props).length) { console.log(`Bookmaker lines for ${g.id}: none now, keeping the saved ones`); useSaved(); continue; }
+      g.props = props;
       g.market = marketMedians(json, players);
       g.sportsbet = sportsbetLadders(json, players);
       g.oddsSource = 'sportsbet';
