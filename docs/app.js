@@ -853,9 +853,10 @@ function togetherGamePage(g) {
     }).join('')}</div><p class="none few">Whoever started there, over ${sp.games} game${sp.games === 1 ? '' : 's'} this season.</p>` : '';
     if (!L || !before) return `<section class="team-card">${head('')}<p class="none">Couldn't load this team's games</p></section>`;
     if (five.length !== 5) return `<section class="team-card">${head('')}${byPos}<p class="none">Only ${five.length} of the five starters are known to the app for this game (${names}). The other is usually a player who has just joined the team.</p></section>`;
-    const r = together(five.map((p) => p.id), L.players, before.map((x) => x.i));
+    const r = together(five.map((p) => p.id), L.players, before.map((x) => x.i), (i) => sp.of(five.map((p) => p.id), L.games[i][0]), pos);
+    const movedNote = r.moved ? `<p class="none few">${r.moved} other game${r.moved === 1 ? '' : 's'} they started together ${r.moved === 1 ? "isn't" : "aren't"} counted: not everyone was in tonight's position.</p>` : '';
     const n = r.games.length;
-    if (!n) return `<section class="team-card">${head('0 games together')}${byPos}<p class="none">These five hadn't started a game together this season before this one: ${names}.</p></section>`;
+    if (!n) return `<section class="team-card">${head('0 games together')}${byPos}<p class="none">${r.moved ? `These five hadn't started a game in these exact positions this season before this one: ${names}.` : `These five hadn't started a game together this season before this one: ${names}.`}</p>${movedNote}</section>`;
     const wins = before.filter((x) => r.games.includes(x.i) && x.won).length;
     // Green when his average with this five is below his position's number at the top (29 Dec 2026, Nate: "a green
     // tag for when a player goes under the number at the top"), on the figures as shown: these tend to go up.
@@ -863,14 +864,14 @@ function togetherGamePage(g) {
     const rows = five.map((p) => `<tr><th>${tag(p)}<a href="#/game/${g.id}/player/${p.id}">${lastName(p.name)}</a></th>${r.rows[p.id].total.map((v, c) => c === 0 ? '' : `<td>${under(p, v, c) ? `<span class="beat">${hund(v, n)}</span>` : hund(v, n)}</td>`).join('')}</tr>`).join('');
     return `<section class="team-card">${head(`${n} game${n === 1 ? '' : 's'} together<br>won ${wins}, lost ${n - wins}`)}${byPos}
       <h4 class="passhead">Tonight's five together, a game</h4>
-      ${n < 5 ? `<p class="none few">Only ${n} game${n === 1 ? '' : 's'}, so these averages can be a long way off.</p>` : ''}
+      ${n < 5 ? `<p class="none few">Only ${n} game${n === 1 ? '' : 's'}, so these averages can be a long way off.</p>` : ''}${movedNote}
       <table class="qtab fivetab"><thead><tr><th></th><th>PTS</th><th>REB</th><th>AST</th></tr></thead><tbody>${rows}</tbody></table></section>`;
   };
   const top = `${bar(`${teamById(g.awayId).code} @ ${teamById(g.homeId).code} · fives together`, '#/together', startText(g.start))}${gameNav(g, 'together')}`;
   if (!g.claude?.home) return `${top}<p class="message">No starting fives are saved for this game.</p>`;
   if (!lineupReady(g)) return `${top}<p class="message">The starting fives show once the lineups are in, from ${checkFrom(g)}.</p>`;
   return `${top}${section(teamById(g.awayId), g.claude.away)}${section(teamById(g.homeId), g.claude.home)}
-    <p class="legend notes"><span>Every number is an average over only the games this season, before this one, that all five of these players started together (2 decimals, cut).</span><span>If one starter is different tonight, it's a different five with its own games.</span><span>Positions come from RotoWire's lineup for the game. Where it has none (before December), the app goes by where each player usually lines up. "Most by position" counts starters only, in every game this season before this one.</span><span><b class="beat">Green</b> = with this five he averages less than his position's number at the top, so he has room to go up. This season green numbers were beaten about 56% of the time and the others 32%.</span></p>
+    <p class="legend notes"><span>Every number is an average over only the games this season, before this one, that all five of these players started together, each in the same position as in this game (2 decimals, cut).</span><span>If one starter is different, or two players swap positions, it's a different five with its own games.</span><span>Positions come from RotoWire's lineup for the game. Where it has none (before December), the app goes by where each player usually lines up. "Most by position" counts starters only, in every game this season before this one.</span><span><b class="beat">Green</b> = with this five he averages less than his position's number at the top, so he has room to go up. This season green numbers were beaten about 56% of the time and the others 32%.</span></p>
     <a class="upcoming-link" href="#/game/${g.id}"><span>Open the full game</span><span class="gp">›</span></a>`;
 }
 function leadersDayPage(key) {

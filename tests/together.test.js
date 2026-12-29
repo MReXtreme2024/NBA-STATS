@@ -14,6 +14,16 @@ test('together: only games before tip-off that all five started count', () => {
   assert.deepEqual(together(five, players, [0]).games, [0]);
 });
 
+test('together: only games with everyone in the same position as tonight', () => {
+  const tonight = { a: 'PG', b: 'SG', c: 'SF', d: 'PF', e: 'C' };
+  const swapped = { ...tonight, c: 'PF', d: 'SF' };
+  const r = together(five, players, [0, 1, 2], (i) => (i === 2 ? swapped : tonight), tonight);
+  assert.deepEqual(r.games, [0]);
+  assert.equal(r.moved, 1);
+  assert.deepEqual(r.rows.a.total, [30, 10, 5, 1]);
+  assert.deepEqual(together(five, players, [0, 1, 2], () => swapped, tonight).games, []);
+});
+
 test('together: none without five known starters or a shared start', () => {
   assert.deepEqual(together(five.slice(1), players, [0, 1, 2]).games, []);
   assert.deepEqual(together(['a', 'b', 'c', 'd', 'x'], players, [0, 1, 2]).games, []);
