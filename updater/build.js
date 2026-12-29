@@ -259,6 +259,29 @@ export function writeTeamLogs(dir, games, data, season, positions = {}) {
       pl.proj.push([gameId, r.stat, Math.round(r.mu * 10) / 10, r.x, props[r.id]?.[r.stat]?.line ?? null]);
     }
   }
+  // RotoWire's starting fives, in order PG, SG, SF, PF, C (29 Dec 2026): each game's five, and each player's usual
+  // place (his average slot for this team, else for any team) for games without one.
+  const slots = new Map(); // `${team}:${player}` and player -> [slot]
+  const lineupDir = path.join(ROOT, 'data', 'lineups', season);
+  for (const f of fs.existsSync(lineupDir) ? fs.readdirSync(lineupDir) : []) {
+    const saved = JSON.parse(fs.readFileSync(path.join(lineupDir, f), 'utf8'));
+    const g = data.upcoming?.games?.find((x) => x.id === saved.gameId) ?? sorted.find((x) => x.id === saved.gameId);
+    if (!g) continue;
+    for (const side of ['away', 'home']) {
+      const five = saved[side]?.starters ?? [];
+      const team = g.teams?.find((t) => t.homeAway === side)?.id ?? g[`${side}Id`];
+      const L = logs.get(team);
+      if (five.length !== 5 || !L) continue;
+      (L.lineups ??= {})[saved.gameId] = five;
+      five.forEach((id, i) => { for (const k of [`${team}:${id}`, id]) { if (!slots.has(k)) slots.set(k, []); slots.get(k).push(i); } });
+    }
+  }
+  for (const [team, L] of logs) {
+    for (const [id, pl] of Object.entries(L.players)) {
+      const s = slots.get(`${team}:${id}`) ?? slots.get(id);
+      if (s) pl.slot = Math.round((100 * s.reduce((a, b) => a + b, 0)) / s.length) / 100;
+    }
+  }
   fs.mkdirSync(dir, { recursive: true });
   for (const [id, L] of logs) {
     const f = path.join(dir, `${id}.json`);

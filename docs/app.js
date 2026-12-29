@@ -829,8 +829,8 @@ function togetherGamePage(g) {
     const five = side.players.filter((p) => p.starter).sort((a, b) => b.min - a.min);
     const L = logFiles.get(t.id);
     const before = teamGames(t.id, g.start);
-    const sp = L && before ? startingPositions(L.players, before.map((x) => x.i)) : null;
-    const pos = sp?.of(five.map((p) => p.id)) ?? {};
+    const sp = L && before ? startingPositions(L.players, before.map((x) => x.i), L.lineups, L.games.map((x) => x[0])) : null;
+    const pos = sp?.of(five.map((p) => p.id), g.id) ?? {};
     const tag = (p) => (pos[p.id] ? `<span class="postag">${pos[p.id]}</span>` : '');
     const names = five.map((p) => `${lastName(p.name)}${pos[p.id] ? ` (${pos[p.id]})` : ''}`).join(', ');
     // Which starting positions get the most points, rebounds and assists (29 Dec 2026, Nate), docs/positions.js
@@ -857,7 +857,7 @@ function togetherGamePage(g) {
   if (!g.claude?.home) return `${top}<p class="message">No starting fives are saved for this game.</p>`;
   if (!lineupReady(g)) return `${top}<p class="message">The starting fives show once the lineups are in, from ${checkFrom(g)}.</p>`;
   return `${top}${section(teamById(g.awayId), g.claude.away)}${section(teamById(g.homeId), g.claude.home)}
-    <p class="legend notes"><span>Every number is an average over only the games this season, before this one, that all five of these players started together (2 decimals, cut).</span><span>If one starter is different tonight, it's a different five with its own games.</span><span>Positions: ESPN only lists guard, forward or centre, so the app splits each starting five into PG, SG, SF, PF and C by who passes and rebounds the most. "Most by position" counts starters only, in every game this season before this one.</span><span><b class="beat">Green</b> = with this five he averages less than his position's number at the top, so he has room to go up. This season green numbers were beaten 55% of the time and the others 33%.</span></p>
+    <p class="legend notes"><span>Every number is an average over only the games this season, before this one, that all five of these players started together (2 decimals, cut).</span><span>If one starter is different tonight, it's a different five with its own games.</span><span>Positions come from RotoWire's lineup for the game. Where it has none (before December), the app goes by where each player usually lines up. "Most by position" counts starters only, in every game this season before this one.</span><span><b class="beat">Green</b> = with this five he averages less than his position's number at the top, so he has room to go up. This season green numbers were beaten about 56% of the time and the others 32%.</span></p>
     <a class="upcoming-link" href="#/game/${g.id}"><span>Open the full game</span><span class="gp">›</span></a>`;
 }
 function leadersDayPage(key) {

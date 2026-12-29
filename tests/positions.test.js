@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assignPositions, startingPositions } from '../docs/positions.js';
+import { assignPositions, bySlot, startingPositions } from '../docs/positions.js';
 
 const p = (id, group, reb, ast) => ({ id, group, min: 100, reb, ast });
 
@@ -30,4 +30,13 @@ test('startingPositions: whoever started there, games before tip-off only, bench
   assert.deepEqual(r.total.SG, [50, 6, 4]);
   assert.deepEqual(r.total.C, [14, 23, 2]);
   assert.equal(r.of(['a', 'b', 'c', 'd', 'e']).a, 'PG');
+});
+
+test("RotoWire's order gives the positions; other games use each player's usual slot", () => {
+  const pl = (pos, slot, ast = 5) => ({ pos, ...(slot === undefined ? {} : { slot }), log: [[0, 1, 30, 10, 5, ast]] });
+  const players = { z: pl('F', 3), m: pl('F', 2), j: pl('C', 4), g: pl('G', 1), f: pl('G', undefined, 9) };
+  const r = startingPositions(players, [0], { x: ['f', 'g', 'z', 'm', 'j'] }, ['y']);
+  assert.deepEqual(r.of(['z', 'm', 'j', 'g', 'f'], 'x'), { f: 'PG', g: 'SG', z: 'SF', m: 'PF', j: 'C' });
+  assert.deepEqual(r.of(['z', 'm', 'j', 'g', 'f'], 'other'), { f: 'PG', g: 'SG', m: 'SF', z: 'PF', j: 'C' });
+  assert.deepEqual(bySlot(['z'], () => 1, {}), {});
 });

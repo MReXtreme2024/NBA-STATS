@@ -3,6 +3,9 @@
 // split into one PG, SG, SF, PF and C: C = the centre with the most rebounds minus assists a minute, PG = the guard
 // with the most assists a minute (no centre / guard: the best of the others), and the other three go guards,
 // forwards, centres, fewest rebounds minus assists a minute first (rebounds alone had Donovan Mitchell at SF).
+// Since 29 Dec 2026 (Nate: Williamson and Porter Jr. were swapped) that split is only the last resort: RotoWire
+// lists each lineup as PG, SG, SF, PF, C, so its own order is used for games it covers, and each player's usual
+// place in it (`slot`, 0 = PG … 4 = C) for the others.
 export const POSITIONS = ['PG', 'SG', 'SF', 'PF', 'C'];
 const SIZE = { G: 0, F: 1, C: 2 };
 
@@ -17,10 +20,19 @@ export function assignPositions(five) {
   return Object.fromEntries([pg, ...xs, c].map((p, i) => [p.id, POSITIONS[i]]));
 }
 
+// The five in order of each player's usual slot; anyone without one takes his place in the split above.
+export function bySlot(ids, slot, guess) {
+  if (ids.length !== 5) return {};
+  const at = (id) => slot(id) ?? POSITIONS.indexOf(guess[id]);
+  const order = [...ids].sort((a, b) => at(a) - at(b) || POSITIONS.indexOf(guess[a]) - POSITIONS.indexOf(guess[b]));
+  return Object.fromEntries(order.map((id, i) => [id, POSITIONS[i]]));
+}
+
 // players: a team log's players ({ id: { pos, log: [[game index, starter, min, pts, reb, ast, …]] } });
 // before: indexes of the team's games before tip-off.
-// → { of(ids): positions of a five, games, total: { PG: [pts, reb, ast], … } } (whoever started there, each game)
-export function startingPositions(players, before) {
+// lineups: { game id: RotoWire's five in order }, gameIds: the team's game ids by index.
+// → { of(ids, gameId): positions of a five, games, total: { PG: [pts, reb, ast], … } } (whoever started there, each game)
+export function startingPositions(players, before, lineups = {}, gameIds = []) {
   const use = new Set(before);
   const info = new Map();
   const starters = new Map();
@@ -33,14 +45,20 @@ export function startingPositions(players, before) {
     }
     info.set(id, t);
   }
-  const of = (ids) => assignPositions(ids.map((id) => info.get(id) ?? { id, min: 0, reb: 0, ast: 0 }));
+  const of = (ids, gameId) => {
+    const listed = lineups[gameId];
+    if (ids.length === 5 && listed?.length === 5 && ids.every((id) => listed.includes(id))) {
+      return Object.fromEntries(listed.map((id, i) => [id, POSITIONS[i]]));
+    }
+    return bySlot(ids, (id) => players[id]?.slot, assignPositions(ids.map((id) => info.get(id) ?? { id, min: 0, reb: 0, ast: 0 })));
+  };
   const total = Object.fromEntries(POSITIONS.map((k) => [k, [0, 0, 0]]));
   let games = 0;
-  for (const list of starters.values()) {
+  for (const [i, list] of starters) {
     if (list.length !== 5) continue;
     games++;
-    const at = of(list.map(([id]) => id));
-    for (const [id, r] of list) [3, 4, 5].forEach((c, i) => { total[at[id]][i] += r[c]; });
+    const at = of(list.map(([id]) => id), gameIds[i]);
+    for (const [id, r] of list) [3, 4, 5].forEach((c, k) => { total[at[id]][k] += r[c]; });
   }
   return { of, games, total };
 }
