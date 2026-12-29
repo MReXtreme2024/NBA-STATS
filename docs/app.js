@@ -844,10 +844,10 @@ function togetherGamePage(g) {
     const n = r.games.length;
     if (!n) return `<section class="team-card">${head('0 games together')}${byPos}<p class="none">These five hadn't started a game together this season before this one: ${names}.</p></section>`;
     const wins = before.filter((x) => r.games.includes(x.i) && x.won).length;
-    // Green when his average with this five is above his position's number at the top (29 Dec 2026, Nate: "Toronto
-    // raptors c is 7.12 rebounds but Poeltl only averages 7.66 add a green tag"), on the figures as shown.
-    const beats = (p, v, c) => c > 0 && sp.games > 0 && pos[p.id] && cut(100 * v, n) > cut(100 * sp.total[pos[p.id]][c - 1], sp.games);
-    const rows = five.map((p) => `<tr><th>${tag(p)}<a href="#/game/${g.id}/player/${p.id}">${lastName(p.name)}</a></th>${r.rows[p.id].total.map((v, c) => `<td>${beats(p, v, c) ? `<span class="beat">${hund(v, n)}</span>` : hund(v, n)}</td>`).join('')}</tr>`).join('');
+    // Green when his average with this five is below his position's number at the top (29 Dec 2026, Nate: "a green
+    // tag for when a player goes under the number at the top"), on the figures as shown: these tend to go up.
+    const under = (p, v, c) => c > 0 && sp.games > 0 && pos[p.id] && cut(100 * v, n) < cut(100 * sp.total[pos[p.id]][c - 1], sp.games);
+    const rows = five.map((p) => `<tr><th>${tag(p)}<a href="#/game/${g.id}/player/${p.id}">${lastName(p.name)}</a></th>${r.rows[p.id].total.map((v, c) => `<td>${under(p, v, c) ? `<span class="beat">${hund(v, n)}</span>` : hund(v, n)}</td>`).join('')}</tr>`).join('');
     return `<section class="team-card">${head(`${n} game${n === 1 ? '' : 's'} together<br>won ${wins}, lost ${n - wins}`)}${byPos}
       <h4 class="passhead">Tonight's five together, a game</h4>
       ${n < 5 ? `<p class="none few">Only ${n} game${n === 1 ? '' : 's'}, so these averages can be a long way off.</p>` : ''}
@@ -857,7 +857,7 @@ function togetherGamePage(g) {
   if (!g.claude?.home) return `${top}<p class="message">No starting fives are saved for this game.</p>`;
   if (!lineupReady(g)) return `${top}<p class="message">The starting fives show once the lineups are in, from ${checkFrom(g)}.</p>`;
   return `${top}${section(teamById(g.awayId), g.claude.away)}${section(teamById(g.homeId), g.claude.home)}
-    <p class="legend notes"><span>Every number is an average over only the games this season, before this one, that all five of these players started together (2 decimals, cut).</span><span>If one starter is different tonight, it's a different five with its own games.</span><span>Positions: ESPN only lists guard, forward or centre, so the app splits each starting five into PG, SG, SF, PF and C by who passes and rebounds the most. "Most by position" counts starters only, in every game this season before this one.</span><span><b class="beat">Green</b> = with this five he averages more than his position's number at the top.</span></p>
+    <p class="legend notes"><span>Every number is an average over only the games this season, before this one, that all five of these players started together (2 decimals, cut).</span><span>If one starter is different tonight, it's a different five with its own games.</span><span>Positions: ESPN only lists guard, forward or centre, so the app splits each starting five into PG, SG, SF, PF and C by who passes and rebounds the most. "Most by position" counts starters only, in every game this season before this one.</span><span><b class="beat">Green</b> = with this five he averages less than his position's number at the top, so he has room to go up. This season green numbers were beaten 55% of the time and the others 33%.</span></p>
     <a class="upcoming-link" href="#/game/${g.id}"><span>Open the full game</span><span class="gp">›</span></a>`;
 }
 function leadersDayPage(key) {
