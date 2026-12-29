@@ -722,3 +722,8 @@ p.none.few { margin: 0; padding: 4px 14px 6px; font-size: 14px; color: var(--mut
 .feed { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; background: var(--bg); font-size: 14px; }
 .feed > span { overflow-wrap: anywhere; min-width: 0; }
 .feed b { font-variant-numeric: tabular-nums; }
+.postag { display: inline-block; min-width: 26px; margin-right: 6px; padding: 1px 5px; border-radius: 6px; background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 700; text-align: center; }
+.posrank { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 6px 14px 4px; }
+.posrank small { display: block; margin-bottom: 4px; color: var(--muted); font-size: 13px; }
+.posrank span { display: flex; justify-content: space-between; padding: 5px 8px; border-radius: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.posrank span.top { background: #f5c542; color: #3d2e00; font-weight: 700; }

@@ -5,6 +5,7 @@ import { LADDERS, LADDER_STATS, MIN_LADDER_MINUTES } from './ladders.js';
 import { PICK_TIERS, SIGNS } from './picks.js';
 import { SIGNALS } from './signals.js';
 import { together } from './together.js';
+import { POSITIONS, startingPositions } from './positions.js';
 import { matchingGames, playerSpot, restGroup, spotText, teamSpot } from './spot.js';
 import { leaderPool, teamLeaders } from './leaders.js';
 
@@ -824,24 +825,33 @@ function togetherGamePage(g) {
   const section = (t, side) => {
     const head = (small) => `<h3 class="team-head"><span>${pill(t)} ${esc(t.name ?? t.code)}</span><small>${small}</small></h3>`;
     const five = side.players.filter((p) => p.starter).sort((a, b) => b.min - a.min);
-    const names = five.map((p) => lastName(p.name)).join(', ');
     const L = logFiles.get(t.id);
     const before = teamGames(t.id, g.start);
+    const sp = L && before ? startingPositions(L.players, before.map((x) => x.i)) : null;
+    const pos = sp?.of(five.map((p) => p.id)) ?? {};
+    const tag = (p) => (pos[p.id] ? `<span class="postag">${pos[p.id]}</span>` : '');
+    const names = five.map((p) => `${lastName(p.name)}${pos[p.id] ? ` (${pos[p.id]})` : ''}`).join(', ');
+    // Which starting positions get the most points, rebounds and assists (29 Dec 2026, Nate), docs/positions.js
+    const byPos = sp?.games ? `<h4 class="passhead">Most by position, a game</h4><div class="posrank">${['Points', 'Rebounds', 'Assists'].map((label, c) => {
+      const list = POSITIONS.map((k) => ({ k, v: sp.total[k][c] })).sort((a, b) => b.v - a.v);
+      return `<div><small>${label}</small>${list.map((x) => `<span class="${x.v === list[0].v ? 'top' : ''}"><b>${x.k}</b>${hund(x.v, sp.games)}</span>`).join('')}</div>`;
+    }).join('')}</div><p class="none few">Whoever started there, over ${sp.games} game${sp.games === 1 ? '' : 's'} this season.</p>` : '';
     if (!L || !before) return `<section class="team-card">${head('')}<p class="none">Couldn't load this team's games</p></section>`;
-    if (five.length !== 5) return `<section class="team-card">${head('')}<p class="none">Only ${five.length} of the five starters are known to the app for this game (${names}). The other is usually a player who has just joined the team.</p></section>`;
+    if (five.length !== 5) return `<section class="team-card">${head('')}${byPos}<p class="none">Only ${five.length} of the five starters are known to the app for this game (${names}). The other is usually a player who has just joined the team.</p></section>`;
     const r = together(five.map((p) => p.id), L.players, before.map((x) => x.i), L.feeds);
     const n = r.games.length;
-    if (!n) return `<section class="team-card">${head('0 games')}<p class="none">These five hadn't started a game together this season before this one: ${names}.</p></section>`;
+    if (!n) return `<section class="team-card">${head('0 games together')}${byPos}<p class="none">These five hadn't started a game together this season before this one: ${names}.</p></section>`;
     const wins = before.filter((x) => r.games.includes(x.i) && x.won).length;
-    const rows = five.map((p) => `<tr><th><a href="#/game/${g.id}/player/${p.id}">${lastName(p.name)}</a></th>${r.rows[p.id].total.map((v) => `<td>${hund(v, n)}</td>`).join('')}</tr>`).join('');
+    const rows = five.map((p) => `<tr><th>${tag(p)}<a href="#/game/${g.id}/player/${p.id}">${lastName(p.name)}</a></th>${r.rows[p.id].total.map((v) => `<td>${hund(v, n)}</td>`).join('')}</tr>`).join('');
     const passes = five.map((p) => {
       const f = r.rows[p.id].feeds;
       if (!f.games) return '';
       const to = five.filter((q) => q.id !== p.id).map((q) => ({ q, v: f.to.get(q.id)?.n ?? 0 })).sort((a, b) => b.v - a.v);
       const rest = f.assists - to.reduce((a, x) => a + x.v, 0);
-      return `<div class="passes"><b>${lastName(p.name)}</b> <small>gives</small><span class="feeds">${[...to.map((x) => [lastName(x.q.name), x.v]), ['Bench', rest]].map(([name, v]) => `<span class="feed"><span>${name}</span><b>${hund(v, f.games)}</b></span>`).join('')}</span></div>`;
+      return `<div class="passes">${tag(p)}<b>${lastName(p.name)}</b> <small>gives</small><span class="feeds">${[...to.map((x) => [lastName(x.q.name), x.v]), ['Bench', rest]].map(([name, v]) => `<span class="feed"><span>${name}</span><b>${hund(v, f.games)}</b></span>`).join('')}</span></div>`;
     }).join('');
-    return `<section class="team-card">${head(`${n} game${n === 1 ? '' : 's'} together<br>won ${wins}, lost ${n - wins}`)}
+    return `<section class="team-card">${head(`${n} game${n === 1 ? '' : 's'} together<br>won ${wins}, lost ${n - wins}`)}${byPos}
+      <h4 class="passhead">Tonight's five together, a game</h4>
       ${n < 5 ? `<p class="none few">Only ${n} game${n === 1 ? '' : 's'}, so these averages can be a long way off.</p>` : ''}
       <table class="qtab fivetab"><thead><tr><th></th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th></tr></thead><tbody>${rows}</tbody></table>
       ${passes ? `<h4 class="passhead">Assists to each other, a game</h4>${passes}` : ''}</section>`;
@@ -850,7 +860,7 @@ function togetherGamePage(g) {
   if (!g.claude?.home) return `${top}<p class="message">No starting fives are saved for this game.</p>`;
   if (!lineupReady(g)) return `${top}<p class="message">The starting fives show once the lineups are in, from ${checkFrom(g)}.</p>`;
   return `${top}${section(teamById(g.awayId), g.claude.away)}${section(teamById(g.homeId), g.claude.home)}
-    <p class="legend notes"><span>Every number is an average over only the games this season, before this one, that all five of these players started together (2 decimals, cut).</span><span>If one starter is different tonight, it's a different five with its own games.</span><span>Bench = assists to anyone outside the five.</span></p>
+    <p class="legend notes"><span>Every number is an average over only the games this season, before this one, that all five of these players started together (2 decimals, cut).</span><span>If one starter is different tonight, it's a different five with its own games.</span><span>Positions: ESPN only lists guard, forward or centre, so the app splits each starting five into PG, SG, SF, PF and C by who passes and rebounds the most. "Most by position" counts starters only, in every game this season before this one.</span><span>Bench = assists to anyone outside the five.</span></p>
     <a class="upcoming-link" href="#/game/${g.id}"><span>Open the full game</span><span class="gp">›</span></a>`;
 }
 function leadersDayPage(key) {

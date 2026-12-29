@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { assignPositions, startingPositions } from '../docs/positions.js';
+
+const p = (id, group, reb, ast) => ({ id, group, min: 100, reb, ast });
+
+test('assignPositions: one player in each position', () => {
+  assert.deepEqual(assignPositions([p('a', 'G', 5, 20), p('b', 'G', 9, 10), p('c', 'F', 10, 5), p('d', 'F', 20, 5), p('e', 'C', 30, 3)]),
+    { a: 'PG', b: 'SG', c: 'SF', d: 'PF', e: 'C' });
+  // three guards, no forward but one, a rebounding playmaker stays PG
+  assert.deepEqual(assignPositions([p('a', 'G', 25, 30), p('b', 'G', 9, 10), p('c', 'G', 12, 5), p('d', 'F', 20, 5), p('e', 'C', 30, 3)]),
+    { a: 'PG', b: 'SG', c: 'SF', d: 'PF', e: 'C' });
+  // two centres, and none
+  assert.equal(assignPositions([p('a', 'G', 5, 20), p('b', 'G', 9, 10), p('c', 'F', 10, 5), p('d', 'C', 20, 5), p('e', 'C', 30, 3)]).d, 'PF');
+  assert.equal(assignPositions([p('a', 'G', 5, 20), p('b', 'G', 9, 10), p('c', 'F', 10, 5), p('d', 'F', 20, 5), p('e', 'F', 30, 3)]).e, 'C');
+  assert.deepEqual(assignPositions([p('a', 'G', 5, 20)]), {});
+});
+
+test('startingPositions: whoever started there, games before tip-off only, bench left out', () => {
+  const row = (i, st, pts, reb, ast) => [i, st, 30, pts, reb, ast];
+  const pl = (pos, ...log) => ({ pos, log });
+  const players = {
+    a: pl('G', row(0, 1, 10, 2, 8), row(1, 0, 50, 2, 8)), b: pl('G', row(0, 1, 20, 3, 2), row(1, 1, 30, 3, 2), row(2, 1, 99, 9, 9)),
+    c: pl('F', row(0, 1, 5, 4, 1), row(1, 1, 5, 4, 1)), d: pl('F', row(0, 1, 6, 7, 1), row(1, 1, 6, 7, 1)),
+    e: pl('C', row(0, 1, 7, 11, 1), row(1, 1, 7, 12, 1)), f: pl('G', row(1, 1, 12, 1, 7)),
+  };
+  const r = startingPositions(players, [0, 1]);
+  assert.equal(r.games, 2);
+  assert.deepEqual(r.total.PG, [22, 3, 15]); // a, then f
+  assert.deepEqual(r.total.SG, [50, 6, 4]);
+  assert.deepEqual(r.total.C, [14, 23, 2]);
+  assert.equal(r.of(['a', 'b', 'c', 'd', 'e']).a, 'PG');
+});

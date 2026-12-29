@@ -225,7 +225,7 @@ export function recordLadders(dir, data, games, now, timeZone) {
 //              proj: [gameId, stat, Claude's pre-game projection, result, Sportsbet's main line or null] } }
 // Projections are the saved pre-game ones where there is one, otherwise a replay from earlier games (the same
 // records the over rates use). Season-so-far team ratings (pace, offence, defence, net, league ranks) go in app-data.
-export function writeTeamLogs(dir, games, data, season) {
+export function writeTeamLogs(dir, games, data, season, positions = {}) {
   const sorted = [...games].sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
   const logs = new Map(data.teams.map((t) => [t.id, { games: [], players: {} }]));
   const where = new Map(); // `${gameId}:${playerId}` -> team id
@@ -242,6 +242,7 @@ export function writeTeamLogs(dir, games, data, season) {
         const l = lineToStats(p.stats);
         const pl = (L.players[p.id] ??= { name: p.name, log: [], proj: [] });
         pl.name = p.name;
+        if (positions[p.id]) pl.pos = positions[p.id]; // G, F or C (Starting fives together page, 29 Dec 2026)
         // [7] = his Q1–Q4 [pts, reb, ast] from the play-by-play (Quarters view, 15 Dec 2026), 0 if not saved
         pl.log.push([gi, p.starter ? 1 : 0, Number.parseInt(p.stats.minutes, 10) || 0, l.pts, l.reb, l.ast, l.tpm, p.quarters ? p.quarters.slice(0, 4) : 0]);
       }
@@ -382,7 +383,7 @@ export function build(now = new Date()) {
   data.calibration = { ...calibration, history: history.slice(-30) };
   // How often each player has gone over his projection, and over 90% … 50% of it, in every finished game.
   data.overRates = overRates;
-  writeTeamLogs(path.join(ROOT, 'docs', 'data', 'logs'), games, data, config.season);
+  writeTeamLogs(path.join(ROOT, 'docs', 'data', 'logs'), games, data, config.season, readOptional('positions.json') ?? {});
   data.ladderRecord = recordLadders(path.join(ROOT, 'data', 'ladders', config.season), data, games, now, config.timeZone);
   // Suggested player props (10 Dec 2026): saved before tip-off, scored once finished. A game that started before
   // it was ever saved gets the calibration learned only from earlier days' results.
