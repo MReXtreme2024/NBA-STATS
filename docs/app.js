@@ -66,7 +66,7 @@ const checkFrom = (g) => {
 // "Lineups confirmed" or, while RotoWire still shows a team's lineup as expected, which teams are expected.
 function lineupText(g, away, home) {
   if (g.lineup?.rebuilt) return '<b>Rebuilt game</b>: projected after the event with today\'s formula, from only the games before it, using its real starting fives (there was no RotoWire check then).';
-  if (g.lineup?.corrected) return `<b>Lineup corrected after the game</b>: projected again with the five who really started, from only the games before it (RotoWire's expected lineup had ${esc(g.lineup.corrected)}).`;
+  if (g.lineup?.corrected) return `<b>Lineup corrected after the game</b>: projected again with the five who really started, from only the games before it (${esc(g.lineup.corrected)} had been expected to start).`;
   const st = g.lineup?.status;
   const exp = !st ? [] : [[away, st.away], [home, st.home]].filter(([, s]) => s === 'expected').map(([t]) => t.code);
   if (!exp.length) return `<b>Lineups confirmed</b> (RotoWire, ${clockText(g.lineup.at)}). Projections use the confirmed starters and who's out.`;
