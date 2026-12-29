@@ -11,6 +11,7 @@
 // to the team's projected points, rebounds, assists and 3PM for this matchup.
 
 import { coverage } from './cover.js';
+import { feedsOf } from '../docs/feeds.js';
 import { MODEL, allocate, modelScores, ratingShift } from '../docs/claude.js';
 
 export { MODEL };
@@ -409,7 +410,15 @@ export function projectPlayers(games, teamId, {
     team.cover = coverage(games.filter((g) => (!before || g.start < before) && g.teams.some((s) => s.id === teamId))
       .sort((x, y) => y.start.localeCompare(x.start)), teamId);
   }
-  const { cover, ...inputs } = team; // cover is only needed here, so it isn't saved with the game
+  if (MODEL.feedShare > 0) {
+    const mine = games.filter((g) => !before || g.start < before).map((g) => g.teams.find((s) => s.id === teamId)).filter(Boolean)
+      .map((s) => ({ feeds: s.feeds, played: new Set(s.players.filter((p) => p.played).map((p) => p.id)) }));
+    team.feeds = Object.fromEntries(team.candidates.map((c) => {
+      const f = feedsOf(mine, c.id);
+      return [c.id, { games: f.games, to: Object.fromEntries([...f.to].map(([id, x]) => [id, x.n / x.games])) }];
+    }));
+  }
+  const { cover, feeds, ...inputs } = team; // cover and feeds are only needed here, so they aren't saved with the game
   return { ...allocate(team, lineup), inputs };
 }
 

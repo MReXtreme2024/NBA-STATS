@@ -28,6 +28,9 @@ export const MODEL = {
   blowoutFrom: 6, // a spread bigger than this many points counts as a likely blowout…
   blowoutPerPoint: 0.005, // …and starters lose this share of their minutes per point beyond it (0 until 10 Dec 2026; on with cleanMinutes)
   coverShare: 0.1, // when a regular is missing: this much of how teammates' minutes change while he is off the court (updater/cover.js, 27 Dec 2026, Nate approved; 0 = off)
+  feedShare: 0.1, // assists: this much comes from what he usually gives each of tonight's starters (docs/feeds.js, 29 Dec 2026, Nate's idea; 0 = off)
+  feedBench: 1.37, // …scaled up for assists to bench players (27% of the total)
+  feedMinGames: 8, // …once he has this many games with play-by-play
   cleanMinutes: true, // playing time from minutes outside garbage time (updater/pbp.js, 10 Dec 2026)
   backToBack: 0, // share of starters' minutes lost on the second night of a back-to-back
   usagePower: 1, // >1: points and assists a team gains (e.g. a star is out) go mostly to its main scorers
@@ -103,6 +106,7 @@ const clamp = (x, [lo, hi]) => Math.min(hi, Math.max(lo, x));
 //     positions: { id: 'G' | 'F' | 'C' } }; with a lineup, everyone else comes off the bench, whatever the
 //     injury report said.
 //   team.cover (optional): how teammates' minutes change while each regular is off the court (updater/cover.js).
+//   team.feeds (optional): { playerId: { games, to: { teammateId: assists a game to him } } } (docs/feeds.js).
 //   team.oppMatchup (optional): { PG|SG|SF|PF|C: { pts, reb, ast, tpm } }, how much the opponent allows to each role.
 //   options: all (include players under showMinutes), positionRates ({ PG|…|C: per-minute rates }, for position moves).
 export function allocate(team, lineup = null, { all = false, positionRates = null } = {}) {
@@ -223,6 +227,17 @@ export function allocate(team, lineup = null, { all = false, positionRates = nul
     const weights = out.map((p) => p[s] ** power);
     const wSum = weights.reduce((t, x) => t + x, 0);
     out.forEach((p, i) => { p[s] += ((target - raw) * weights[i]) / wSum; });
+  }
+  // Who passes to who (Nate's idea, 29 Dec 2026): a share of his assists comes from what he usually gives each of the
+  // other starters tonight, so they drop when a main target is out and move with who starts.
+  const five = out.filter((p) => p.starter);
+  if (MODEL.feedShare > 0 && team.feeds && five.length === 5) {
+    for (const p of out) {
+      const f = team.feeds[p.id];
+      if (!f || f.games < MODEL.feedMinGames) continue;
+      const toStarters = five.reduce((t, x) => t + (x.id === p.id ? 0 : f.to[x.id] ?? 0), 0);
+      p.ast = (1 - MODEL.feedShare) * p.ast + MODEL.feedShare * MODEL.feedBench * toStarters;
+    }
   }
   return {
     players: out

@@ -5,7 +5,7 @@
 // taken out of each player's minutes, scaled back up to a full game (`cleanMin`), so his playing-time estimate
 // isn't dragged down by blowouts where starters sat or pushed up by mop-up minutes. Tested on 2024-25, 2025-26 and
 // 2026-27 (confirmed-lineup test): minutes misses −6 to −10%, PTS/REB/AST misses down in nearly every half-season.
-//   node updater/pbp.js [season]   add cleanMin and fives to saved games that don't have them (uses history/<season>/pbp
+//   node updater/pbp.js [season]   add cleanMin, fives and feeds to saved games that don't have them (uses history/<season>/pbp
 //                                  timelines where downloaded, otherwise fetches each game's summary)
 
 import fs from 'node:fs';
@@ -160,6 +160,22 @@ export function addFives(game, T) {
   return game;
 }
 
+// Who assisted who in each team ("passer scorer assists;…"), saved on the game's teams as `feeds` ('' without
+// play-by-play) for docs/feeds.js. In a timeline an assist comes straight after the basket it set up.
+export function addFeeds(game, T) {
+  const teamOf = new Map(game.teams.flatMap((t) => t.players.map((p) => [p.id, t])));
+  const count = new Map(game.teams.map((t) => [t, new Map()]));
+  (T?.ev ?? []).forEach(([, id, kind], i, ev) => {
+    const basket = ev[i - 1];
+    const t = teamOf.get(id);
+    if (kind !== 'a' || basket?.[2] !== 'p' || !t || teamOf.get(basket[1]) !== t) return;
+    const k = `${id} ${basket[1]}`;
+    count.get(t).set(k, (count.get(t).get(k) ?? 0) + 1);
+  });
+  for (const t of game.teams) t.feeds = [...count.get(t)].map(([k, n]) => `${k} ${n}`).join(';');
+  return game;
+}
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 async function backfill(season) {
@@ -170,18 +186,19 @@ async function backfill(season) {
     for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) {
       const file = path.join(dir, f);
       const game = JSON.parse(fs.readFileSync(file, 'utf8'));
-      if (game.cleanChecked && game.teams.every((t) => t.fives !== undefined)) continue;
+      if (game.cleanChecked && game.teams.every((t) => t.fives !== undefined && t.feeds !== undefined)) continue;
       const saved = path.join(ROOT, 'history', 'pbp', season, f);
       let T = fs.existsSync(saved) ? JSON.parse(fs.readFileSync(saved, 'utf8')) : null;
       if (T?.missing) T = null;
       if (!T && !fs.existsSync(saved)) T = timeline(await getSummary(game.id));
       addCleanMinutes(game, T);
       addFives(game, T);
+      addFeeds(game, T);
       game.cleanChecked = true;
       fs.writeFileSync(file, dir.includes(`${path.sep}data${path.sep}`) ? JSON.stringify(game, null, 2) + '\n' : JSON.stringify(game));
       done++;
     }
-    console.log(`${dir}: clean minutes and five-man groups added to ${done} games`);
+    console.log(`${dir}: clean minutes, five-man groups and assist pairs added to ${done} games`);
   }
 }
 

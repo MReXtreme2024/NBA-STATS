@@ -707,3 +707,12 @@ p.multi-sum { margin: 10px 0 4px; font-size: 15px; }
 .sigodds { flex: none; display: grid; gap: 2px 12px; font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; }
 .sigodds.two { grid-template-columns: auto auto; }
 .stepup { font-size: 13px; font-weight: 600; color: var(--muted); }
+
+/* Passing view (29 Dec 2026) */
+.feeds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.feed { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding: 6px 10px; border-radius: 8px; background: var(--bg); font-size: 14px; align-items: baseline; }
+.feed > span { overflow-wrap: anywhere; }
+.feed b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.feed small { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
+.feed.out > span, .feed.out b { color: #c81e1e; }
+@media (prefers-color-scheme: dark) { .feed.out > span, .feed.out b { color: #f87171; } }

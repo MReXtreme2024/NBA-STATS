@@ -233,6 +233,7 @@ export function writeTeamLogs(dir, games, data, season) {
     for (const side of g.teams) {
       const L = logs.get(side.id);
       if (!L) continue;
+      (L.feeds ??= []).push(side.feeds ?? ''); // who assisted who, one entry per game (Passing view, 29 Dec 2026)
       const opp = g.teams.find((t) => t !== side);
       const gi = L.games.push([g.id, g.start, opp.id, side.homeAway === 'home' ? 1 : 0, side.score, opp.score]) - 1;
       for (const p of side.players) {
