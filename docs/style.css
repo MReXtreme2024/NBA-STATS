@@ -775,3 +775,9 @@ table.postab tbody tr:last-child th, table.postab tbody tr:last-child td { borde
 .fbets .hit { color: #1b7742; }
 .fbets .miss { color: #b42318; }
 @media (prefers-color-scheme: dark) { .fbets .hit { color: #5fcf8f; } .fbets .miss { color: #ff8a7d; } }
+.calltab th a { color: inherit; }
+.calltab tbody th { font-size: 14px; }
+.calltab tbody th .pill { margin-right: 8px; }
+.calltab td b { font-size: 20px; }
+.calltab td small { display: block; font-size: 12px; color: var(--muted); }
+.calltab tbody + tbody tr.cteam th, .calltab tbody + tbody tr.cteam td { border-top: 2px solid var(--muted); }

@@ -18,6 +18,7 @@ test('gameForm: last 5, 10 and 20 averages from earlier games only, cut to hundr
   const { form, bets } = gameForm(listed(), playerForm([...games, past('08', 50)]));
   assert.deepEqual(form.p.pts, [2000, 1833, 1833]);
   assert.equal(form.p.n, 6);
+  assert.deepEqual(form.p.call, [18, 5, 2]); // (20 + 18.33 + 18.33 + 17 + 17) / 5 = 18.13; no league average yet, so the page adds nothing
   assert.deepEqual(bets.map((b) => [b.id, b.stat, b.line, b.score]), [['p', 'pts', 15.5, 0.375]]); // lowest is the projection, 17
 });
 
@@ -28,6 +29,11 @@ test('gameForm: no bet when one average or the projection is under the line, or 
   assert.equal(bets({ claude: { away: { players: [{ id: 'p', starter: true, pts: 15, reb: 5, ast: 2 }] }, home: { players: [] } } }), 0);
   assert.equal(bets({ posGives: { home: { n: 9, PG: [[1000, 26], [400, 3], [500, 3]] } } }), 0);
   assert.equal(bets({ posGives: { home: { n: 4, PG: [[1000, 26], [400, 3], [500, 3]] } } }), 1); // too few games to call it red
+});
+
+test('gameForm: the call uses the opponent against the league average for his position', () => {
+  const posGives = { home: { n: 9, PG: [[3000, 1], [400, 3], [500, 3]] }, league: { PG: [2000, 400, 500] } };
+  assert.equal(gameForm(listed({ posGives }), playerForm(games)).form.p.call[0], 19); // (20 + 18.33 + 18.33 + 17 + 25.5) / 5 = 19.83
 });
 
 test('recordFormBets: locks the day before tip-off, never changes it, then settles it', () => {

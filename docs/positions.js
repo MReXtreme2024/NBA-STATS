@@ -91,7 +91,7 @@ export function positionTable(logs) {
 
 // The same "gives up" figures as they stood before each listed game (2 Jan 2027, By position day page).
 // listed: [{ id, start, awayId, homeId }] → Map game id → { away, home }, each what that team gave up before then:
-// { n: games, PG: [[average × 100, rank] for pts, reb, ast], … }, rank 1 = gives up the most; null with no games yet.
+// { n: games, PG: [[average × 100, rank] for pts, reb, ast], … }, rank 1 = gives up the most; null with no games yet; and league, the same averages over all teams.
 export function positionsBefore(logs, listed) {
   const own = new Map([...logs].map(([id, L]) => [id, startingPositions(L.players, L.games.map((_, i) => i), L.lineups, L.games.map((g) => g[0]))]));
   const played = [...logs].flatMap(([id, L]) => L.games.map(([, start, opp], i) => ({ start, def: opp, line: own.get(id).each.get(i) })))
@@ -112,7 +112,10 @@ export function positionsBefore(logs, listed) {
       if (!s?.n) return null;
       return { n: s.n, ...Object.fromEntries(POSITIONS.map((k) => [k, [0, 1, 2].map((c) => [avg(s, k, c), 1 + teams.filter((x) => avg(x, k, c) > avg(s, k, c)).length])])) };
     };
-    out.set(g.id, { away: side(g.awayId), home: side(g.homeId) });
+    const all = teams.reduce((n, x) => n + x.n, 0);
+    // league = the average over every team, for comparing a team's figure with (× 100, cut)
+    const league = all ? Object.fromEntries(POSITIONS.map((k) => [k, [0, 1, 2].map((c) => Math.floor((100 * teams.reduce((n, x) => n + x.total[k][c], 0)) / all))])) : null;
+    out.set(g.id, { away: side(g.awayId), home: side(g.homeId), league });
   }
   return out;
 }

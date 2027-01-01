@@ -32,14 +32,21 @@ export function gameForm(g, history) {
     for (const p of g.claude[me].players.filter((x) => x.starter)) {
       const past = (history.get(p.id) ?? []).filter((x) => x.start < g.start);
       if (!past.length) continue;
-      const f = { n: past.length };
+      const f = { n: past.length, call: [] };
       STATS.forEach((s, k) => {
         const sums = FORM.spans.map((n) => { const z = past.slice(0, n); return [z.reduce((a, x) => a + x.x[k], 0), z.length]; });
         f[s] = sums.map(([total, n]) => Math.floor((100 * total) / n));
+        const gives = g.posGives?.[them];
+        const pos = g.starterPos?.[p.id];
+        // call = one whole number (decimals dropped) from five equal parts (2 Jan 2027, Nate: "based on the 5 things"):
+        // his three averages, the projection, and the projection × what the opponent gives up to his position ÷ the
+        // league's average for it (1 until the opponent has FORM.redGames games).
+        const usual = g.posGives?.league?.[pos]?.[k];
+        const matchup = gives?.[pos] && gives.n >= FORM.redGames && usual ? gives[pos][k][0] / usual : 1;
+        f.call.push(Math.floor((sums.reduce((a, [total, n]) => a + total / n, 0) + p[s] * (1 + matchup)) / 5 + 1e-9));
         const line = g.props?.[p.id]?.[s];
         if (!line?.over || past.length < FORM.minGames) return;
-        const gives = g.posGives?.[them];
-        const rank = gives?.[g.starterPos?.[p.id]]?.[k]?.[1] ?? null;
+        const rank = gives?.[pos]?.[k]?.[1] ?? null;
         if (rank >= FORM.red && gives.n >= FORM.redGames) return;
         const low = Math.min(...sums.map(([total, n]) => total / n), p[s]);
         if (low > line.line) bets.push({ game: g.id, id: p.id, name: p.name, teamId: g[`${me}Id`], stat: s, line: line.line, price: line.over, score: Math.round(1000 * (low - line.line) / Math.sqrt(line.line + 0.5)) / 1000 });
