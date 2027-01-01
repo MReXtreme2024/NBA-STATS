@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assignPositions, bySlot, startingPositions } from '../docs/positions.js';
+import { assignPositions, bySlot, positionTable, startingPositions } from '../docs/positions.js';
 
 const p = (id, group, reb, ast) => ({ id, group, min: 100, reb, ast });
 
@@ -39,4 +39,17 @@ test("RotoWire's order gives the positions; other games use each player's usual 
   assert.deepEqual(r.of(['z', 'm', 'j', 'g', 'f'], 'x'), { f: 'PG', g: 'SG', z: 'SF', m: 'PF', j: 'C' });
   assert.deepEqual(r.of(['z', 'm', 'j', 'g', 'f'], 'other'), { f: 'PG', g: 'SG', m: 'SF', z: 'PF', j: 'C' });
   assert.deepEqual(bySlot(['z'], () => 1, {}), {});
+});
+
+test('positionTable: a team gives up what the other team\'s starter in that position got in the same game', () => {
+  const team = (pts, games, starters = 5) => ({
+    games, players: Object.fromEntries([0, 1, 2, 3, 4].map((s) => [`${pts}-${s}`, { slot: s, log: games.map((_, i) => [i, s < starters ? 1 : 0, 30, pts + s, s, 1]) }])
+      .concat([[`${pts}-b`, { slot: 0, log: [[0, 0, 20, 50, 9, 9]] }]])),
+  });
+  const logs = new Map([['A', team(10, [['g1', 's', 'B'], ['g2', 's', 'C']])], ['B', team(20, [['g1', 's', 'A']])], ['C', team(30, [['g2', 's', 'A']], 4)]]);
+  const r = positionTable(logs);
+  assert.deepEqual(r.A.gets, { games: 2, total: { PG: [20, 0, 2], SG: [22, 2, 2], SF: [24, 4, 2], PF: [26, 6, 2], C: [28, 8, 2] } });
+  assert.equal(r.A.gives.games, 1); // C's five isn't complete, so that game isn't counted
+  assert.deepEqual(r.A.gives.total.PG, [20, 0, 1]); // the bench player's 50 is left out
+  assert.deepEqual(r.B.gives.total.C, [14, 4, 1]);
 });

@@ -2,6 +2,7 @@
 // (never ESPN's team totals), so player shares always add up to 100%.
 //   node updater/build.js   rebuild from the saved games without fetching
 
+import { positionTable } from '../docs/positions.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -282,6 +283,9 @@ export function writeTeamLogs(dir, games, data, season, positions = {}) {
       if (s) pl.slot = Math.round((100 * s.reduce((a, b) => a + b, 0)) / s.length) / 100;
     }
   }
+  // by starting position: what each team gets and gives up (By position page, 2 Jan 2027)
+  const byPosition = positionTable(logs);
+  for (const t of data.teams) t.byPosition = byPosition[t.id];
   fs.mkdirSync(dir, { recursive: true });
   for (const [id, L] of logs) {
     const f = path.join(dir, `${id}.json`);

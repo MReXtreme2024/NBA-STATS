@@ -31,7 +31,8 @@ export function bySlot(ids, slot, guess) {
 // players: a team log's players ({ id: { pos, log: [[game index, starter, min, pts, reb, ast, …]] } });
 // before: indexes of the team's games before tip-off.
 // lineups: { game id: RotoWire's five in order }, gameIds: the team's game ids by index.
-// → { of(ids, gameId): positions of a five, games, total: { PG: [pts, reb, ast], … } } (whoever started there, each game)
+// → { of(ids, gameId): positions of a five, games, total: { PG: [pts, reb, ast], … } } (whoever started there, each game),
+//   each: Map game index → { PG: [pts, reb, ast], … } }
 export function startingPositions(players, before, lineups = {}, gameIds = []) {
   const use = new Set(before);
   const info = new Map();
@@ -54,11 +55,36 @@ export function startingPositions(players, before, lineups = {}, gameIds = []) {
   };
   const total = Object.fromEntries(POSITIONS.map((k) => [k, [0, 0, 0]]));
   let games = 0;
+  const each = new Map();
   for (const [i, list] of starters) {
     if (list.length !== 5) continue;
     games++;
     const at = of(list.map(([id]) => id), gameIds[i]);
-    for (const [id, r] of list) [3, 4, 5].forEach((c, k) => { total[at[id]][k] += r[c]; });
+    const line = {};
+    for (const [id, r] of list) {
+      line[at[id]] = [r[3], r[4], r[5]];
+      line[at[id]].forEach((v, k) => { total[at[id]][k] += v; });
+    }
+    each.set(i, line);
   }
-  return { of, games, total };
+  return { of, games, total, each };
+}
+
+// What every team gets from, and gives up to, each starting position (2 Jan 2027, Nate: "what teams give up the most
+// points, rebounds, and assists to point guards… Then also the other way around").
+// logs: Map team id → its log ({ games: [[game id, start, opponent id, …]], players, lineups }).
+// → { team id: { gets: { games, total }, gives: { games, total } } }, total = { PG: [pts, reb, ast], … }
+export function positionTable(logs) {
+  const own = new Map([...logs].map(([id, L]) => [id, startingPositions(L.players, L.games.map((_, i) => i), L.lineups, L.games.map((g) => g[0]))]));
+  const line = (team, gameId) => own.get(team)?.each.get(logs.get(team).games.findIndex((g) => g[0] === gameId));
+  return Object.fromEntries([...logs].map(([id, L]) => {
+    const gives = { games: 0, total: Object.fromEntries(POSITIONS.map((k) => [k, [0, 0, 0]])) };
+    for (const [gameId, , opp] of L.games) {
+      const theirs = line(opp, gameId);
+      if (!theirs) continue;
+      gives.games++;
+      for (const k of POSITIONS) theirs[k].forEach((v, c) => { gives.total[k][c] += v; });
+    }
+    return [id, { gets: { games: own.get(id).games, total: own.get(id).total }, gives }];
+  }));
 }

@@ -211,7 +211,8 @@ function teamsPage() {
   const upcoming = `<a class="upcoming-link" href="#/upcoming"><span>Upcoming games</span><span class="gp">${count} ${count === 1 ? 'game' : 'games'} ›</span></a>`;
   const leaders = `<a class="upcoming-link" href="#/leaders"><span>Team leaders</span><span class="gp">tagged players ›</span></a>`;
   const fives = `<a class="upcoming-link" href="#/together"><span>Starting fives together</span><span class="gp">averages ›</span></a>`;
-  return `${bar('NBA 2026-27', null, checkedText(data.checked))}${upcoming}${leaders}${fives}<ul class="teams">${rows}</ul>`;
+  const positions = `<a class="upcoming-link" href="#/positions"><span>By position</span><span class="gp">gives up / gets ›</span></a>`;
+  return `${bar('NBA 2026-27', null, checkedText(data.checked))}${upcoming}${leaders}${fives}${positions}<ul class="teams">${rows}</ul>`;
 }
 
 // 2. Team page, in Nate's wording
@@ -873,6 +874,40 @@ function togetherGamePage(g) {
   return `${top}${section(teamById(g.awayId), g.claude.away)}${section(teamById(g.homeId), g.claude.home)}
     <p class="legend notes"><span>Every number is an average over only the games this season, before this one, that all five of these players started together, each in the same position as in this game (2 decimals, cut).</span><span>If one starter is different, or two players swap positions, it's a different five with its own games.</span><span>Positions come from RotoWire's lineup for the game. Where it has none (before December), the app goes by where each player usually lines up. "Most by position" counts starters only, in every game this season before this one.</span><span><b class="beat">Green</b> = with this five he averages less than his position's number at the top, so he has room to go up. This season green numbers were beaten about 56% of the time and the others 32%.</span></p>
     <a class="upcoming-link" href="#/game/${g.id}"><span>Open the full game</span><span class="gp">›</span></a>`;
+}
+// By position (2 Jan 2027, Nate: "what teams give up the most points, rebounds, and assists to point guards, shooting
+// guards, small forwards, power forwards, and centers. Then also the other way around"): all 30 teams, what the other
+// team's starter at each position averages against them, or what their own starter there averages (docs/positions.js).
+const POS_KEYS = { side: 'positionSide', stat: 'positionStat', sort: 'positionSort' };
+const POS_NAMES = { PG: 'Point guards', SG: 'Shooting guards', SF: 'Small forwards', PF: 'Power forwards', C: 'Centers' };
+function positionsPage() {
+  const side = readStored(POS_KEYS.side, ['gives', 'gets'], 'gives');
+  const stat = readStored(POS_KEYS.stat, PROJ_STATS, 'pts');
+  const [by, dir] = readStored(POS_KEYS.sort, POSITIONS.flatMap((k) => [`${k}-high`, `${k}-low`]), 'PG-high').split('-');
+  const c = PROJ_STATS.indexOf(stat);
+  const head = bar('By position', '#/', 'What each team gives up and gets');
+  const rows = data.teams.filter((t) => t.byPosition?.[side]?.games).map((t) => {
+    const { games, total } = t.byPosition[side];
+    return { t, games, v: Object.fromEntries(POSITIONS.map((k) => [k, cut(100 * total[k][c], games)])) };
+  });
+  if (!rows.length) return `${head}<p class="message">These figures appear after the next nightly update.</p>`;
+  const num = (h) => `${Math.floor(h / 100)}.${String(h % 100).padStart(2, '0')}`;
+  const ends = Object.fromEntries(POSITIONS.map((k) => [k, [Math.max(...rows.map((r) => r.v[k])), Math.min(...rows.map((r) => r.v[k]))]]));
+  const who = (k, v) => `${rows.filter((r) => r.v[k] === v).map((r) => pill(r.t)).join(' ')} <b>${num(v)}</b>`;
+  const button = (key, v, label, now) => `<button data-posset="${key}:${v}" aria-pressed="${now === v}">${label}</button>`;
+  rows.sort((a, b) => (dir === 'low' ? a.v[by] - b.v[by] : b.v[by] - a.v[by]) || a.t.code.localeCompare(b.t.code));
+  const verb = side === 'gives' ? 'Gives up' : 'Gets';
+  const name = LONG[stat].toLowerCase();
+  return `${head}
+    <div class="switch" role="group" aria-label="Side">${button('side', 'gives', 'Teams give up', side)}${button('side', 'gets', 'Teams get', side)}</div>
+    <div class="switch three" role="group" aria-label="Stat">${PROJ_STATS.map((s) => button('stat', s, LONG[s], stat)).join('')}</div>
+    <section class="stat posfirst"><h3>${side === 'gives' ? `Who gives up the most ${name}` : `Who gets the most ${name}`}</h3>
+      <table class="short postab posends"><thead><tr><th>${side === 'gives' ? 'Gives up to' : 'Gets from its'}</th><th>Most</th><th>Least</th></tr></thead>
+      <tbody>${POSITIONS.map((k) => `<tr><th scope="row">${POS_NAMES[k]}</th><td>${who(k, ends[k][0])}</td><td>${who(k, ends[k][1])}</td></tr>`).join('')}</tbody></table></section>
+    <section class="stat"><h3>All teams, ${name} a game</h3>
+      <table class="short postab"><thead><tr><th>${verb}</th>${POSITIONS.map((k) => `<th scope="col" data-posset="sort:${k}-${by === k && dir === 'high' ? 'low' : 'high'}" aria-sort="${by !== k ? 'none' : dir === 'high' ? 'descending' : 'ascending'}">${k}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map((r) => `<tr><th scope="row"><a href="#/team/${r.t.id}">${pill(r.t)}</a></th>${POSITIONS.map((k) => `<td class="${k === by ? 'avg' : ''}"><span class="${r.v[k] === ends[k][0] ? 'pmost' : r.v[k] === ends[k][1] ? 'pleast' : ''}">${num(r.v[k])}</span></td>`).join('')}</tr>`).join('')}</tbody></table></section>
+    <p class="legend notes"><span>${side === 'gives' ? "<b>Teams give up</b> = what the other team's starter in that position averages against them." : '<b>Teams get</b> = what their own starter in that position averages, whoever started there.'} Starters only, every game this season, 2 decimals, cut.</span><span>Tap PG, SG, SF, PF or C to sort by it, highest first. Tap it again for lowest first.</span><span><b class="pmost">Gold</b> = the most in that position, <b class="pleast">blue</b> = the least.</span><span>Positions come from RotoWire's lineups. For games before December, the app goes by where each player usually lines up. Updated every night.</span></p>`;
 }
 function leadersDayPage(key) {
   const games = dayGames(key);
@@ -1735,6 +1770,8 @@ function render() {
     html = game ? leadersGamePage(game) : leadersPage(); title = 'Team leaders';
   } else if (parts[0] === 'together' && (game || !parts[1])) {
     html = game ? togetherGamePage(game) : togetherPage(); title = 'Starting fives together';
+  } else if (parts[0] === 'positions') {
+    html = positionsPage(); title = 'By position';
   } else if (parts[0] === 'short') {
     html = shortPage(); title = 'How far players fall short';
   } else if (parts[0] === 'accuracy') {
@@ -1778,6 +1815,12 @@ app.addEventListener('click', (e) => {
   for (const [attr, k] of [['beststat', BEST_STAT_KEY], ['besttag', BEST_TAG_KEY], ['sigstat', SIG_STAT_KEY], ['sigmark', SIG_MARK_KEY]]) {
     const b = e.target.closest(`[data-${attr}]`);
     if (b) { store(k, b.dataset[attr]); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  }
+  const posBtn = e.target.closest('[data-posset]');
+  if (posBtn) {
+    const [k, v] = posBtn.dataset.posset.split(':');
+    store(POS_KEYS[k], v);
+    const y = window.scrollY; render(); window.scrollTo(0, y); return;
   }
   const sstatBtn = e.target.closest('[data-sstat]');
   if (sstatBtn) { store(SHORT_STAT_KEY, sstatBtn.dataset.sstat); const q = app.querySelector('#short-q')?.value ?? ''; const y = window.scrollY; render(); restoreShort(q); window.scrollTo(0, y); return; }

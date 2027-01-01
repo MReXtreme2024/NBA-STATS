@@ -730,3 +730,17 @@ p.none.few { margin: 0; padding: 4px 14px 6px; font-size: 14px; color: var(--mut
 .lineup-tag.exp { background: #f5c542; color: #3a2a00; }
 .lineup-tags { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; margin: 10px 0; }
 .team-head .lineup-tag { margin-top: 6px; }
+
+/* By position (2 Jan 2027) */
+table.postab { width: 100%; font-variant-numeric: tabular-nums; }
+table.postab thead th { font-size: 13px; text-align: right; padding: 8px 4px; }
+table.postab thead th:first-child { text-align: left; padding-left: 10px; cursor: default; }
+table.postab thead th:last-child { padding-right: 10px; }
+table.postab th[scope="col"] { padding: 12px 4px; }
+table.postab tbody a { text-decoration: none; }
+.pmost, .pleast { display: inline-block; margin: 0 -3px; padding: 2px 3px; border-radius: 6px; font-weight: 700; }
+.pmost { background: #f5c542; color: #3d2e00; }
+.pleast { background: #1d5fa8; color: #fff; }
+.notes .pmost, .notes .pleast { margin: 0; }
+.posfirst { margin-bottom: 14px; }
+table.postab tbody tr:last-child th, table.postab tbody tr:last-child td { border-bottom: 0; }
