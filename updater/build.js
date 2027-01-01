@@ -2,7 +2,7 @@
 // (never ESPN's team totals), so player shares always add up to 100%.
 //   node updater/build.js   rebuild from the saved games without fetching
 
-import { positionTable, positionsBefore } from '../docs/positions.js';
+import { positionTable, positionsBefore, startingPositions } from '../docs/positions.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +11,7 @@ import { scoreResults } from './results.js';
 import { playerRatings, lineOf, teamRatings } from './model.js';
 import { learn, updateCalibration, shortfalls } from './calibrate.js';
 import { recordSuggestions } from './suggest.js';
+import { recordFormBets } from './form.js';
 import { recordPicks } from './signs.js';
 import { nateLegs, pickNate, recordSignalMultis } from './multi.js';
 import { chanceOver } from '../docs/slips.js';
@@ -288,7 +289,16 @@ export function writeTeamLogs(dir, games, data, season, positions = {}) {
   for (const t of data.teams) t.byPosition = byPosition[t.id];
   const listed = [...(data.upcoming?.games ?? []), ...(data.upcoming?.earlier ?? [])];
   const before = positionsBefore(logs, listed);
-  for (const g of listed) g.posGives = before.get(g.id);
+  for (const g of listed) {
+    g.posGives = before.get(g.id);
+    g.starterPos = {}; // each starter's position in this game
+    for (const side of ['away', 'home']) {
+      const L = logs.get(g[`${side}Id`]);
+      const five = (g.claude?.[side]?.players ?? []).filter((p) => p.starter).map((p) => p.id);
+      if (!L || five.length !== 5 || !g.lineup?.confirmed) continue;
+      Object.assign(g.starterPos, startingPositions(L.players, L.games.flatMap((x, i) => (x[1] < g.start ? [i] : [])), L.lineups, L.games.map((x) => x[0])).of(five, g.id));
+    }
+  }
   fs.mkdirSync(dir, { recursive: true });
   for (const [id, L] of logs) {
     const f = path.join(dir, `${id}.json`);
@@ -448,6 +458,7 @@ export function build(now = new Date()) {
   data.pickRecord = recordPicks(data, games); // Best players page (23 Dec 2026): tags from the signs report
   data.signalMulti = recordSignalMultis(path.join(ROOT, 'data', 'signal-multi', config.season), data, now, config.timeZone); // 90% signals page: the day's $2+ multi
   data.nateMulti = recordSignalMultis(path.join(ROOT, 'data', 'nate-multi', config.season), data, now, config.timeZone, nateLegs, pickNate); // and Nate's own method
+  data.formBets = recordFormBets(path.join(ROOT, 'data', 'form-bets', config.season), data, games, now, config.timeZone); // By position page: the day's best bets
   const file = path.join(ROOT, 'docs', 'data', 'app-data.json');
   const previous = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
   checkAppData(data, previous);
