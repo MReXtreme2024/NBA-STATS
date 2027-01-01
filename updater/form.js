@@ -23,10 +23,10 @@ export function playerForm(games) {
 }
 
 // One listed game: form = each starter's { n, pts: [last 5, last 10, last 20], … } (averages × 100, cut) from games
-// before this one, and call (below); bets = every stat where those three and the projection are all over Sportsbet's
-// line (not in a red matchup) or all under it (not in a green one). score = how far the nearest of the four is from
-// the line, for the size of the line. An over also carries two of Sportsbet's ladder numbers: safer = the highest one
-// under the line that the five things give at least FORM.safe, bigger = the next one over the line.
+// before this one, and call (below); bets = an over on every Sportsbet line not in a red matchup (overs only: 2 Jan
+// 2027, Nate: "take away the under"). score = how far the lowest of those three and the projection is over the line,
+// for the size of the line; clear = all four are over it (score above 0). Each carries two of Sportsbet's ladder
+// numbers: safer = the highest one under the line that the five things give at least FORM.safe, bigger = the next over it.
 export function gameForm(g, history, cal = null) {
   const form = {};
   const bets = [];
@@ -49,21 +49,16 @@ export function gameForm(g, history, cal = null) {
         const five = (avgs.reduce((a, x) => a + x, 0) + p[s] * (1 + (known && usual ? gives[pos][k][0] / usual : 1))) / 5;
         f.call.push(Math.floor(five + 1e-9));
         const line = g.props?.[p.id]?.[s];
-        if (!line || past.length < FORM.minGames) return;
+        if (!line?.over || past.length < FORM.minGames) return;
         const rank = known ? gives[pos][k][1] : null;
         const low = Math.min(...avgs, p[s]);
-        const high = Math.max(...avgs, p[s]);
-        const side = low > line.line && !(rank >= FORM.red) ? 'over' : high < line.line && !(rank && rank <= 31 - FORM.red) ? 'under' : null;
-        if (!side || !line[side]) return;
-        const gap = side === 'over' ? low - line.line : line.line - high;
-        const bet = { game: g.id, id: p.id, name: p.name, teamId: g[`${me}Id`], stat: s, side, line: line.line, price: line[side], score: Math.round(1000 * gap / Math.sqrt(line.line + 0.5)) / 1000 };
-        if (side === 'over') {
-          const rungs = [...(g.sportsbet?.[p.id]?.[s] ?? [])].sort((a, b) => a.n - b.n);
-          const safer = rungs.filter((x) => x.n < line.line && chanceOver(five, x.n - 0.5, cal?.[s]) >= FORM.safe).at(-1);
-          const bigger = rungs.find((x) => x.n - 0.5 > line.line);
-          if (safer) bet.safer = { n: safer.n, price: safer.price };
-          if (bigger) bet.bigger = { n: bigger.n, price: bigger.price };
-        }
+        if (rank >= FORM.red) return;
+        const bet = { game: g.id, id: p.id, name: p.name, teamId: g[`${me}Id`], stat: s, line: line.line, price: line.over, clear: low > line.line, score: Math.round(1000 * (low - line.line) / Math.sqrt(line.line + 0.5)) / 1000 };
+        const rungs = [...(g.sportsbet?.[p.id]?.[s] ?? [])].sort((a, b) => a.n - b.n);
+        const safer = rungs.filter((x) => x.n < line.line && chanceOver(five, x.n - 0.5, cal?.[s]) >= FORM.safe).at(-1);
+        const bigger = rungs.find((x) => x.n - 0.5 > line.line);
+        if (safer) bet.safer = { n: safer.n, price: safer.price };
+        if (bigger) bet.bigger = { n: bigger.n, price: bigger.price };
         bets.push(bet);
       });
       form[p.id] = f;
@@ -88,8 +83,8 @@ export function recordFormBets(dir, data, games, now, timeZone) {
   for (const g of [...(data.upcoming?.earlier ?? []), ...(data.upcoming?.games ?? [])]) {
     const { form, bets } = gameForm(g, history, g.cal ?? data.calibration);
     g.form = form;
-    g.formBets = bets.map((b) => [b.id, b.stat, b.side]);
-    g.gameBets = clearest(bets, FORM.perGame);
+    g.formBets = bets.filter((b) => b.clear).map((b) => [b.id, b.stat]);
+    g.gameBets = clearest(bets, FORM.perGame); // always three when Sportsbet has lines: the next closest fill up
     const day = fmt.format(new Date(g.start));
     if (!byDay.has(day)) byDay.set(day, []);
     byDay.get(day).push({ g, bets });
@@ -97,7 +92,18 @@ export function recordFormBets(dir, data, games, now, timeZone) {
   const days = {};
   const tally = () => ({ n: 0, won: 0, back: 0 });
   const kinds = () => ({ main: tally(), safer: tally(), bigger: tally() });
-  const record = { best: kinds(), three: kinds() };
+  const record = { best: kinds(), three: kinds(), game: kinds(), gameClear: kinds() }; // game = every game's three; gameClear = those clear on everything
+  const settle = (b, got, into) => {
+    const count = (kind, hit, price) => { for (const r of into) { r[kind].n++; if (hit) { r[kind].won++; r[kind].back += Math.round(100 * price); } } };
+    count('main', got > b.line, b.price);
+    for (const kind of ['safer', 'bigger']) if (b[kind]) count(kind, got >= b[kind].n, b[kind].price);
+  };
+  for (const { g } of [...byDay.values()].flat()) {
+    for (const b of g.final ? g.gameBets : []) {
+      const got = g.final.actual?.[b.id]?.[STATS.indexOf(b.stat)];
+      if (got !== undefined) settle(b, got, b.clear ? [record.game, record.gameClear] : [record.game]);
+    }
+  }
   for (const [day, list] of [...byDay].sort(([a], [b]) => a.localeCompare(b))) {
     const file = path.join(dir, `${day}.json`);
     let m = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
@@ -105,7 +111,7 @@ export function recordFormBets(dir, data, games, now, timeZone) {
       const over = list.every(({ g }) => g.final);
       const open = list.filter(({ g }) => new Date(g.start) > now && g.lineup?.confirmed && Object.keys(g.props ?? {}).length);
       if (!over && (!open.length || 2 * open.length < list.length)) continue;
-      const picks = clearest((over ? list : open).flatMap((x) => x.bets), FORM.perDay);
+      const picks = clearest((over ? list : open).flatMap((x) => x.bets.filter((b) => b.clear)), FORM.perDay);
       if (!picks.length) continue;
       m = { at: now.toISOString(), ...(over ? { backfilled: true } : {}), picks };
       fs.writeFileSync(file, JSON.stringify(m) + '\n');
@@ -116,13 +122,8 @@ export function recordFormBets(dir, data, games, now, timeZone) {
       if (!final) return b;
       const got = final.actual?.[b.id]?.[STATS.indexOf(b.stat)];
       if (got === undefined) return { ...b, result: 'void' };
-      const won = b.side === 'under' ? got < b.line : got > b.line;
-      const count = (kind, hit, price) => {
-        for (const r of i ? [record.three] : [record.best, record.three]) { r[kind].n++; if (hit) { r[kind].won++; r[kind].back += Math.round(100 * price); } }
-      };
-      count('main', won, b.price);
-      for (const kind of ['safer', 'bigger']) if (b[kind]) count(kind, got >= b[kind].n, b[kind].price);
-      return { ...b, got, result: won ? 'won' : 'lost' };
+      settle(b, got, i ? [record.three] : [record.best, record.three]);
+      return { ...b, got, result: got > b.line ? 'won' : 'lost' };
     });
     days[day] = { ...m, picks };
   }

@@ -24,7 +24,7 @@ test('gameForm: last 5, 10 and 20 averages from earlier games only, cut to hundr
 
 test('gameForm: no bet when one average or the projection is under the line, or the matchup is red', () => {
   const h = playerForm(games);
-  const bets = (x) => gameForm(listed(x), h).bets.length;
+  const bets = (x) => gameForm(listed(x), h).bets.filter((b) => b.clear).length;
   assert.equal(bets({ props: { p: { pts: { line: 18.5, over: 1.8 } } } }), 0);
   assert.equal(bets({ claude: { away: { players: [{ id: 'p', starter: true, pts: 15, reb: 5, ast: 2 }] }, home: { players: [] } } }), 0);
   assert.equal(bets({ posGives: { home: { n: 9, PG: [[1000, 26], [400, 3], [500, 3]] } } }), 0);
@@ -36,15 +36,13 @@ test('gameForm: the call uses the opponent against the league average for his po
   assert.equal(gameForm(listed({ posGives }), playerForm(games)).form.p.call[0], 19); // (20 + 18.33 + 18.33 + 17 + 25.5) / 5 = 19.83
 });
 
-test('gameForm: an under needs all four under the line and not a green matchup; an over carries ladder numbers', () => {
+test('gameForm: a line not cleared by all four is kept but marked; an over carries ladder numbers', () => {
   const h = playerForm(games);
-  const line = { p: { pts: { line: 22.5, over: 1.8, under: 1.9 } } };
-  const [u] = gameForm(listed({ props: line, posGives: { home: { n: 9, PG: [[2000, 12], [400, 3], [500, 3]] } } }), h).bets;
-  assert.deepEqual([u.side, u.price, u.score, u.safer], ['under', 1.9, 0.521, undefined]); // highest of the four is 20
-  assert.equal(gameForm(listed({ props: line }), h).bets.length, 0); // rank 3 = green
+  const [u] = gameForm(listed({ props: { p: { pts: { line: 22.5, over: 1.8, under: 1.9 } } } }), h).bets;
+  assert.deepEqual([u.clear, u.score, u.price], [false, -1.147, 1.8]); // the lowest of the four is 17
   const cal = { pts: { bias: 1, k: 1, shape: [-2, -1, 0, 1, 2] } };
   const [o] = gameForm(listed({ sportsbet: { p: { pts: [{ n: 12, price: 1.1 }, { n: 15, price: 1.5 }, { n: 16, price: 1.8 }, { n: 20, price: 3 }] } } }), h, cal).bets;
-  assert.deepEqual([o.safer, o.bigger], [{ n: 15, price: 1.5 }, { n: 20, price: 3 }]);
+  assert.deepEqual([o.clear, o.safer, o.bigger], [true, { n: 15, price: 1.5 }, { n: 20, price: 3 }]);
 });
 
 test('recordFormBets: locks the day before tip-off, never changes it, then settles it', () => {
