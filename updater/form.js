@@ -5,7 +5,7 @@ import path from 'node:path';
 import { chanceOver } from '../docs/slips.js';
 import { lineOf } from './model.js';
 
-export const FORM = { spans: [5, 10, 20], minGames: 5, red: 26, redGames: 5, perDay: 3, perGame: 3, safe: 0.7, mix: { avg: 0.1, proj: 0.5, page: 0.2 } };
+export const FORM = { spans: [5, 10, 20], minGames: 5, red: 26, redGames: 5, perDay: 3, perGame: 3, gold: 0.3, safe: 0.7, mix: { avg: 0.1, proj: 0.5, page: 0.2 } };
 const STATS = ['pts', 'reb', 'ast'];
 
 // Every player's finished games this season, for any team, newest first: { id: [{ start, x: [pts, reb, ast] }] }.
@@ -24,8 +24,9 @@ export function playerForm(games) {
 
 // One listed game: form = each starter's { n, pts: [last 5, last 10, last 20], … } (averages × 100, cut) from games
 // before this one, and call (below); bets = an over on every Sportsbet line not in a red matchup (overs only: 2 Jan
-// 2027, Nate: "take away the under"). score = how far the lowest of those three and the projection is over the line,
-// for the size of the line; clear = all four are over it (score above 0). Each carries two of Sportsbet's ladder
+// 2027, Nate: "take away the under"). gap = how far the projection is over the line, for the size of the line: bets are
+// ranked by it, and clear (a gold row) = FORM.gold or more (2 Jan 2027, after the 20,000-rule test). score = the same
+// for the lowest of those three and the projection, used only for the day's best bet. Each carries two of Sportsbet's ladder
 // numbers: safer = the highest one under the line that the five things give at least FORM.safe, bigger = the next over it.
 export function gameForm(g, history, cal = null) {
   const form = {};
@@ -54,7 +55,8 @@ export function gameForm(g, history, cal = null) {
         const rank = known ? gives[pos][k][1] : null;
         const low = Math.min(...avgs, p[s]);
         if (rank >= FORM.red) return;
-        const bet = { game: g.id, id: p.id, name: p.name, teamId: g[`${me}Id`], stat: s, line: line.line, price: line.over, clear: low > line.line, score: Math.round(1000 * (low - line.line) / Math.sqrt(line.line + 0.5)) / 1000 };
+        const over = (x) => (x - line.line) / Math.sqrt(line.line + 0.5);
+        const bet = { game: g.id, id: p.id, name: p.name, teamId: g[`${me}Id`], stat: s, line: line.line, price: line.over, clear: over(p[s]) >= FORM.gold, gap: Math.round(1000 * over(p[s])) / 1000, score: Math.round(1000 * over(low)) / 1000 };
         const rungs = [...(g.sportsbet?.[p.id]?.[s] ?? [])].sort((a, b) => a.n - b.n);
         const safer = rungs.filter((x) => x.n < line.line && chanceOver(five, x.n - 0.5, cal?.[s]) >= FORM.safe).at(-1);
         const bigger = rungs.find((x) => x.n - 0.5 > line.line);
@@ -68,13 +70,20 @@ export function gameForm(g, history, cal = null) {
   return { form, bets };
 }
 // The clearest n, one per player.
-export function clearest(bets, n) {
+export function clearest(bets, n, by = 'gap') {
   const seen = new Set();
-  return [...bets].sort((a, b) => b.score - a.score).filter((b) => !seen.has(b.id) && seen.add(b.id)).slice(0, n);
+  return [...bets].sort((a, b) => b[by] - a[by]).filter((b) => !seen.has(b.id) && seen.add(b.id)).slice(0, n);
 }
 
 // The clearest bet in each stat: [points, rebounds, assists], leaving out a stat with none.
 export const byStat = (bets) => STATS.flatMap((s) => clearest(bets.filter((b) => b.stat === s), 1));
+
+// The day's three: the best bet keeps its first rule (his averages and the projection all over the line, by the lowest
+// of them: 22 of 29 v 19 by gap), then the biggest gaps among the other players.
+export function dayPicks(bets) {
+  const best = clearest(bets.filter((b) => b.score > 0), 1, 'score');
+  return [...best, ...clearest(bets.filter((b) => b.id !== best[0]?.id), FORM.perDay - best.length)];
+}
 
 // Saves form and bets on every listed game, and locks each Melbourne day's best three (the first is the best bet) in
 // the first run where at least half its games have a lineup and Sportsbet's lines and haven't started. Finished days
@@ -97,7 +106,7 @@ export function recordFormBets(dir, data, games, now, timeZone) {
   const days = {};
   const tally = () => ({ n: 0, won: 0, back: 0 });
   const kinds = () => ({ main: tally(), safer: tally(), bigger: tally() });
-  const record = { best: kinds(), three: kinds(), game: kinds(), gameClear: kinds(), dayStat: Object.fromEntries(STATS.map((s) => [s, kinds()])), gameStat: Object.fromEntries(STATS.map((s) => [s, kinds()])) }; // game = every game's three; gameClear = those clear on everything
+  const record = { best: kinds(), three: kinds(), game: kinds(), gameClear: kinds(), dayStat: Object.fromEntries(STATS.map((s) => [s, kinds()])), gameStat: Object.fromEntries(STATS.map((s) => [s, kinds()])) }; // game = every game's three; gameClear = the gold ones
   const settle = (b, got, into) => {
     const count = (kind, hit, price) => { for (const r of into) { r[kind].n++; if (hit) { r[kind].won++; r[kind].back += Math.round(100 * price); } } };
     count('main', got > b.line, b.price);
@@ -121,7 +130,7 @@ export function recordFormBets(dir, data, games, now, timeZone) {
       const open = list.filter(({ g }) => new Date(g.start) > now && g.lineup?.confirmed && Object.keys(g.props ?? {}).length);
       if (!over && (!open.length || 2 * open.length < list.length)) continue;
       const all = (over ? list : open).flatMap((x) => x.bets);
-      const picks = clearest(all.filter((b) => b.clear), FORM.perDay);
+      const picks = dayPicks(all);
       if (!picks.length) continue;
       m = { at: now.toISOString(), ...(over ? { backfilled: true } : {}), picks, stats: byStat(all) };
       fs.writeFileSync(file, JSON.stringify(m) + '\n');

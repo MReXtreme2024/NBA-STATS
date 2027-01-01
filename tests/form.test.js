@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { byStat, gameForm, playerForm, recordFormBets } from '../updater/form.js';
+import { byStat, dayPicks, gameForm, playerForm, recordFormBets } from '../updater/form.js';
 
 const stat = (pts) => ({ minutes: '30', points: String(pts), rebounds: '5', assists: '2' });
 const past = (day, pts) => ({ id: day, start: `2026-12-${day}T00:00Z`, teams: [{ id: 'A', players: [{ id: 'p', name: 'Pat', played: true, stats: stat(pts) }] }] });
@@ -46,7 +46,7 @@ test('gameForm: a line not cleared by all four is kept but marked; an over carri
 });
 
 test('byStat: the clearest bet in each stat, in points, rebounds, assists order', () => {
-  const b = (id, stat, score) => ({ id, stat, score });
+  const b = (id, stat, gap) => ({ id, stat, gap });
   assert.deepEqual(byStat([b('1', 'ast', 0.1), b('2', 'pts', 0.1), b('1', 'pts', 0.4), b('3', 'ast', -0.2)]).map((x) => [x.id, x.stat]), [['1', 'pts'], ['1', 'ast']]);
 });
 
@@ -60,4 +60,17 @@ test('recordFormBets: locks the day before tip-off, never changes it, then settl
   assert.deepEqual([r.days['2026-12-07'].picks[0].line, r.days['2026-12-07'].picks[0].result], [15.5, 'won']);
   assert.deepEqual(r.record.best.main, { n: 1, won: 1, back: 180 });
   fs.rmSync(dir, { recursive: true });
+});
+
+test('gold is the projection clearly over the line, whatever his averages say (2 Jan 2027)', () => {
+  const h = playerForm(games);
+  const at = (pts) => gameForm(listed({ claude: { away: { players: [{ id: 'p', starter: true, pts, reb: 5, ast: 2 }] }, home: { players: [] } }, props: { p: { pts: { line: 20.5, over: 1.8 } } } }), h).bets[0];
+  assert.deepEqual([at(21.8).clear, at(21.9).clear], [false, true]); // 1.3 over the root of 21 = 0.284, 1.4 = 0.306
+  assert.ok(at(21.9).score < 0); // his averages are under the line
+});
+
+test('dayPicks: the best bet keeps its own rule, the backups are the biggest gaps', () => {
+  const b = (id, score, gap) => ({ id, score, gap });
+  assert.deepEqual(dayPicks([b('a', 0.2, 0.2), b('b', 0.1, 0.6), b('c', -0.5, 0.7), b('a', -1, 0.9), b('d', -1, 0.1)]).map((x) => x.id), ['a', 'c', 'b']);
+  assert.deepEqual(dayPicks([b('b', -0.1, 0.2), b('c', -0.5, 0.3)]).map((x) => x.id), ['c', 'b']);
 });
