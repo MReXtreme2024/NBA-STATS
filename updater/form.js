@@ -72,6 +72,9 @@ export function clearest(bets, n) {
   return [...bets].sort((a, b) => b.score - a.score).filter((b) => !seen.has(b.id) && seen.add(b.id)).slice(0, n);
 }
 
+// The clearest bet in each stat: [points, rebounds, assists], leaving out a stat with none.
+export const byStat = (bets) => STATS.flatMap((s) => clearest(bets.filter((b) => b.stat === s), 1));
+
 // Saves form and bets on every listed game, and locks each Melbourne day's best three (the first is the best bet) in
 // the first run where at least half its games have a lineup and Sportsbet's lines and haven't started. Finished days
 // with no lock are worked out from what was saved before each tip-off and marked backfilled.
@@ -85,6 +88,7 @@ export function recordFormBets(dir, data, games, now, timeZone) {
     g.form = form;
     g.formBets = bets.filter((b) => b.clear).map((b) => [b.id, b.stat]);
     g.gameBets = clearest(bets, FORM.perGame); // always three when Sportsbet has lines: the next closest fill up
+    g.statBets = byStat(bets); // best points, rebounds and assists bet (2 Jan 2027, Nate's request)
     const day = fmt.format(new Date(g.start));
     if (!byDay.has(day)) byDay.set(day, []);
     byDay.get(day).push({ g, bets });
@@ -92,7 +96,7 @@ export function recordFormBets(dir, data, games, now, timeZone) {
   const days = {};
   const tally = () => ({ n: 0, won: 0, back: 0 });
   const kinds = () => ({ main: tally(), safer: tally(), bigger: tally() });
-  const record = { best: kinds(), three: kinds(), game: kinds(), gameClear: kinds() }; // game = every game's three; gameClear = those clear on everything
+  const record = { best: kinds(), three: kinds(), game: kinds(), gameClear: kinds(), dayStat: Object.fromEntries(STATS.map((s) => [s, kinds()])), gameStat: Object.fromEntries(STATS.map((s) => [s, kinds()])) }; // game = every game's three; gameClear = those clear on everything
   const settle = (b, got, into) => {
     const count = (kind, hit, price) => { for (const r of into) { r[kind].n++; if (hit) { r[kind].won++; r[kind].back += Math.round(100 * price); } } };
     count('main', got > b.line, b.price);
@@ -103,6 +107,10 @@ export function recordFormBets(dir, data, games, now, timeZone) {
       const got = g.final.actual?.[b.id]?.[STATS.indexOf(b.stat)];
       if (got !== undefined) settle(b, got, b.clear ? [record.game, record.gameClear] : [record.game]);
     }
+    for (const b of g.final ? g.statBets : []) {
+      const got = g.final.actual?.[b.id]?.[STATS.indexOf(b.stat)];
+      if (got !== undefined) settle(b, got, [record.gameStat[b.stat]]);
+    }
   }
   for (const [day, list] of [...byDay].sort(([a], [b]) => a.localeCompare(b))) {
     const file = path.join(dir, `${day}.json`);
@@ -111,21 +119,23 @@ export function recordFormBets(dir, data, games, now, timeZone) {
       const over = list.every(({ g }) => g.final);
       const open = list.filter(({ g }) => new Date(g.start) > now && g.lineup?.confirmed && Object.keys(g.props ?? {}).length);
       if (!over && (!open.length || 2 * open.length < list.length)) continue;
-      const picks = clearest((over ? list : open).flatMap((x) => x.bets.filter((b) => b.clear)), FORM.perDay);
+      const all = (over ? list : open).flatMap((x) => x.bets);
+      const picks = clearest(all.filter((b) => b.clear), FORM.perDay);
       if (!picks.length) continue;
-      m = { at: now.toISOString(), ...(over ? { backfilled: true } : {}), picks };
+      m = { at: now.toISOString(), ...(over ? { backfilled: true } : {}), picks, stats: byStat(all) };
       fs.writeFileSync(file, JSON.stringify(m) + '\n');
     }
     const byId = new Map(list.map(({ g }) => [g.id, g]));
-    const picks = m.picks.map((b, i) => {
+    const settled = (b, into) => {
       const final = byId.get(b.game)?.final;
       if (!final) return b;
       const got = final.actual?.[b.id]?.[STATS.indexOf(b.stat)];
       if (got === undefined) return { ...b, result: 'void' };
-      settle(b, got, i ? [record.three] : [record.best, record.three]);
+      settle(b, got, into);
       return { ...b, got, result: got > b.line ? 'won' : 'lost' };
-    });
-    days[day] = { ...m, picks };
+    };
+    const picks = m.picks.map((b, i) => settled(b, i ? [record.three] : [record.best, record.three]));
+    days[day] = { ...m, picks, stats: (m.stats ?? []).map((b) => settled(b, [record.dayStat[b.stat]])) };
   }
   return { days, record };
 }

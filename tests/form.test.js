@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { gameForm, playerForm, recordFormBets } from '../updater/form.js';
+import { byStat, gameForm, playerForm, recordFormBets } from '../updater/form.js';
 
 const stat = (pts) => ({ minutes: '30', points: String(pts), rebounds: '5', assists: '2' });
 const past = (day, pts) => ({ id: day, start: `2026-12-${day}T00:00Z`, teams: [{ id: 'A', players: [{ id: 'p', name: 'Pat', played: true, stats: stat(pts) }] }] });
@@ -43,6 +43,11 @@ test('gameForm: a line not cleared by all four is kept but marked; an over carri
   const cal = { pts: { bias: 1, k: 1, shape: [-2, -1, 0, 1, 2] } };
   const [o] = gameForm(listed({ sportsbet: { p: { pts: [{ n: 12, price: 1.1 }, { n: 15, price: 1.5 }, { n: 16, price: 1.8 }, { n: 20, price: 3 }] } } }), h, cal).bets;
   assert.deepEqual([o.clear, o.safer, o.bigger], [true, { n: 15, price: 1.5 }, { n: 20, price: 3 }]);
+});
+
+test('byStat: the clearest bet in each stat, in points, rebounds, assists order', () => {
+  const b = (id, stat, score) => ({ id, stat, score });
+  assert.deepEqual(byStat([b('1', 'ast', 0.1), b('2', 'pts', 0.1), b('1', 'pts', 0.4), b('3', 'ast', -0.2)]).map((x) => [x.id, x.stat]), [['1', 'pts'], ['1', 'ast']]);
 });
 
 test('recordFormBets: locks the day before tip-off, never changes it, then settles it', () => {

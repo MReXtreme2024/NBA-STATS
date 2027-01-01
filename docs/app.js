@@ -926,12 +926,13 @@ function betRow(b, label, g, link) {
   const alt = [['safer', 'Safer'], ['bigger', 'Pays more']].filter(([k]) => b[k]).map(([k, n]) => `<span>${n}: <b>${b[k].n}+</b> $${b[k].price.toFixed(2)} ${done ? mark(got >= b[k].n) : ''}</span>`).join('');
   return `<li><a href="${link}"${link.startsWith('#/matchups') ? ' data-replace' : ''}>${pill(teamById(b.teamId))}<span><small>${label}</small><b>${esc(b.name)}</b> over ${b.line} ${LONG[b.stat].toLowerCase()}</span><span class="fprice">$${b.price.toFixed(2)}${res && `<br>${res}`}</span></a>${alt ? `<div class="falt">${alt}</div>` : ''}</li>`;
 }
+const statLabel = (b) => `Best ${LONG[b.stat].toLowerCase()} bet${b.clear ? '' : ' · next closest'}`;
 function gameBetsCard(g) {
   const why = !lineupReady(g) ? (g.started ? '' : `Picked once the line up and Sportsbet's lines are in, from ${checkFrom(g)}.`)
     : !Object.keys(g.props ?? {}).length ? 'No Sportsbet lines for this game.' : 'No bets for this game: every line is in a red matchup or the players are too new.';
   if (!g.gameBets?.length && !why) return '';
   return `<section class="team-card"><h3 class="team-head"><span>Best 3 bets in this game</span></h3>${g.gameBets?.length
-    ? `<ul class="fbets">${g.gameBets.map((b, i) => betRow(b, `${i + 1}${b.clear ? ' · clears the line on everything' : ' · next closest'}`, g, `#/game/${g.id}/player/${b.id}`)).join('')}</ul>` : `<p class="none few">${why}</p>`}</section>`;
+    ? `<ul class="fbets">${g.gameBets.map((b, i) => betRow(b, `${i + 1}${b.clear ? ' · clears the line on everything' : ' · next closest'}`, g, `#/game/${g.id}/player/${b.id}`)).join('')}</ul>${g.statBets?.length ? `<h4 class="fsub">Best points, rebounds and assists bet</h4><ul class="fbets">${g.statBets.map((b) => betRow(b, statLabel(b), g, `#/game/${g.id}/player/${b.id}`)).join('')}</ul>` : ''}` : `<p class="none few">${why}</p>`}</section>`;
 }
 function formCard(key, games) {
   const m = data.formBets?.days?.[key];
@@ -943,12 +944,13 @@ function formCard(key, games) {
     return card('', `<p class="none few">${why}</p>`);
   }
   const rows = m.picks.map((b, i) => betRow(b, i ? `Backup ${i}` : 'Best bet', games.find((x) => x.id === b.game), `#/matchups/${key}/${b.game}`)).join('');
-  const { best, three, game } = data.formBets.record;
+  const { best, three, game, dayStat, gameStat } = data.formBets.record;
   const back = (r) => `$${Math.floor(r.back / r.n / 100)}.${String(Math.floor(r.back / r.n) % 100).padStart(2, '0')}`;
   const cell = (r) => (r.n ? `<td>${r.won}/${r.n}<small>back ${back(r)}</small></td>` : '<td>—</td>');
   const table = best.main.n ? `<table class="qtab fivetab posmatch"><thead><tr><th>Record so far</th><th>The line</th><th>Safer</th><th>Pays more</th></tr></thead><tbody>
-    ${[['Best bet', best], ['All three', three], ['Each game\'s 3', game]].map(([n, r]) => `<tr><th>${n}</th>${['main', 'safer', 'bigger'].map((k) => cell(r[k])).join('')}</tr>`).join('')}</tbody></table>` : '';
-  return card(m.backfilled ? 'worked out afterwards' : `🔒 ${new Intl.DateTimeFormat('en-AU', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }).format(new Date(m.at)).replace(' ', '')}`, `<ul class="fbets">${rows}</ul>${table}`);
+    ${[['Best bet', best], ['All three', three], ['Each game\'s 3', game], ...RUNG_STATS.map((s) => [`Day\'s ${LONG[s].toLowerCase()}`, dayStat[s]]), ...RUNG_STATS.map((s) => [`Game\'s ${LONG[s].toLowerCase()}`, gameStat[s]])].map(([n, r]) => `<tr><th>${n}</th>${['main', 'safer', 'bigger'].map((k) => cell(r[k])).join('')}</tr>`).join('')}</tbody></table>` : '';
+  const byStat = m.stats?.length ? `<h4 class="fsub">Best points, rebounds and assists bet of the day</h4><ul class="fbets">${m.stats.map((b) => betRow(b, statLabel(b), games.find((x) => x.id === b.game), `#/matchups/${key}/${b.game}`)).join('')}</ul>` : '';
+  return card(m.backfilled ? 'worked out afterwards' : `🔒 ${new Intl.DateTimeFormat('en-AU', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }).format(new Date(m.at)).replace(' ', '')}`, `<ul class="fbets">${rows}</ul>${byStat}${table}`);
 }
 function matchupsPage(key, id) {
   const games = dayGames(key);
@@ -1001,7 +1003,7 @@ function matchupsPage(key, id) {
   return `${head}${nav}${calls}${gameBetsCard(g)}${formCard(key, games)}
     <section class="team-card"><h3 class="team-head"><a href="#/game/${g.id}">${teamById(g.awayId).code} @ ${teamById(g.homeId).code} ›</a><small>${g.final ? `Final ${g.final.score[g.awayId]} – ${g.final.score[g.homeId]}` : startText(g.start)}</small></h3>${side('away', 'home')}${side('home', 'away')}</section>
     <a class="upcoming-link" href="#/positions"><span>All 30 teams by position</span><span class="gp">gives up / gets ›</span></a>
-    <p class="legend notes"><span><b>What each starter should get</b> = five things counted equally, decimals dropped: his last 5, last 10 and last 20 averages, Claude's projection, and the projection moved up or down by how much more or less than usual his opponent gives up to his position.</span><span><b>Last 5, 10, 20</b> = his averages over that many of his games before this one. <b>Proj</b> = Claude's projection. <b>SB</b> = Sportsbet's line.</span><span><b>Gives</b> = what the team he faces gives up a game to starters in his position, with its rank: 1st gives up the most. <b class="soft">Green</b> = one of the 5 softest, <b class="tough">red</b> = one of the 5 toughest.</span><span><b class="fitkey">Gold row</b> = all three averages and the projection are over Sportsbet's line, and the matchup isn't red.</span><span><b>Best 3 bets in this game</b> = the overs that are furthest over the line for its size, going by the lowest of the four numbers, one per player. If fewer than three clear the line on everything, "next closest" ones fill up the three. They can change until tip-off; the day's three are picked from the gold rows only and lock when the line ups and lines first come in.</span><span><b>Safer</b> = a lower ladder number for the same player. <b>Pays more</b> = the next one over his line. <b>Back</b> = what $1 on each returned: under $1.00 means they lost money.</span></p>`;
+    <p class="legend notes"><span><b>What each starter should get</b> = five things counted equally, decimals dropped: his last 5, last 10 and last 20 averages, Claude's projection, and the projection moved up or down by how much more or less than usual his opponent gives up to his position.</span><span><b>Last 5, 10, 20</b> = his averages over that many of his games before this one. <b>Proj</b> = Claude's projection. <b>SB</b> = Sportsbet's line.</span><span><b>Gives</b> = what the team he faces gives up a game to starters in his position, with its rank: 1st gives up the most. <b class="soft">Green</b> = one of the 5 softest, <b class="tough">red</b> = one of the 5 toughest.</span><span><b class="fitkey">Gold row</b> = all three averages and the projection are over Sportsbet's line, and the matchup isn't red.</span><span><b>Best 3 bets in this game</b> = the overs that are furthest over the line for its size, going by the lowest of the four numbers, one per player. If fewer than three clear the line on everything, "next closest" ones fill up the three. They can change until tip-off; the best points, rebounds and assists bets are the furthest over in each stat, so a player can be in both lists. The day's three are picked from the gold rows only, and the day's bets lock when the line ups and lines first come in.</span><span><b>Safer</b> = a lower ladder number for the same player. <b>Pays more</b> = the next one over his line. <b>Back</b> = what $1 on each returned: under $1.00 means they lost money.</span></p>`;
 }
 function leadersDayPage(key) {
   const games = dayGames(key);
