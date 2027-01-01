@@ -18,7 +18,7 @@ test('gameForm: last 5, 10 and 20 averages from earlier games only, cut to hundr
   const { form, bets } = gameForm(listed(), playerForm([...games, past('08', 50)]));
   assert.deepEqual(form.p.pts, [2000, 1833, 1833]);
   assert.equal(form.p.n, 6);
-  assert.deepEqual(form.p.call, [18, 5, 2]); // (20 + 18.33 + 18.33 + 17 + 17) / 5 = 18.13; no league average yet, so the page adds nothing
+  assert.deepEqual(form.p.call, [17, 5, 2]); // 0.1 × (20 + 18.33 + 18.33) + 0.7 × 17 = 17.56; no league average yet, so the page adds nothing
   assert.deepEqual(bets.map((b) => [b.id, b.stat, b.line, b.score]), [['p', 'pts', 15.5, 0.375]]); // lowest is the projection, 17
 });
 
@@ -33,7 +33,7 @@ test('gameForm: no bet when one average or the projection is under the line, or 
 
 test('gameForm: the call uses the opponent against the league average for his position', () => {
   const posGives = { home: { n: 9, PG: [[3000, 1], [400, 3], [500, 3]] }, league: { PG: [2000, 400, 500] } };
-  assert.equal(gameForm(listed({ posGives }), playerForm(games)).form.p.call[0], 19); // (20 + 18.33 + 18.33 + 17 + 25.5) / 5 = 19.83
+  assert.equal(gameForm(listed({ posGives }), playerForm(games)).form.p.call[0], 19); // 0.1 × 56.67 + 0.5 × 17 + 0.2 × 25.5 = 19.26
 });
 
 test('gameForm: a line not cleared by all four is kept but marked; an over carries ladder numbers', () => {
@@ -42,7 +42,7 @@ test('gameForm: a line not cleared by all four is kept but marked; an over carri
   assert.deepEqual([u.clear, u.score, u.price], [false, -1.147, 1.8]); // the lowest of the four is 17
   const cal = { pts: { bias: 1, k: 1, shape: [-2, -1, 0, 1, 2] } };
   const [o] = gameForm(listed({ sportsbet: { p: { pts: [{ n: 12, price: 1.1 }, { n: 15, price: 1.5 }, { n: 16, price: 1.8 }, { n: 20, price: 3 }] } } }), h, cal).bets;
-  assert.deepEqual([o.clear, o.safer, o.bigger], [true, { n: 15, price: 1.5 }, { n: 20, price: 3 }]);
+  assert.deepEqual([o.clear, o.safer, o.bigger], [true, { n: 12, price: 1.1 }, { n: 20, price: 3 }]);
 });
 
 test('byStat: the clearest bet in each stat, in points, rebounds, assists order', () => {

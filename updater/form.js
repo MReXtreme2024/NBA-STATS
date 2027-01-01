@@ -5,7 +5,7 @@ import path from 'node:path';
 import { chanceOver } from '../docs/slips.js';
 import { lineOf } from './model.js';
 
-export const FORM = { spans: [5, 10, 20], minGames: 5, red: 26, redGames: 5, perDay: 3, perGame: 3, safe: 0.7 };
+export const FORM = { spans: [5, 10, 20], minGames: 5, red: 26, redGames: 5, perDay: 3, perGame: 3, safe: 0.7, mix: { avg: 0.1, proj: 0.5, page: 0.2 } };
 const STATS = ['pts', 'reb', 'ast'];
 
 // Every player's finished games this season, for any team, newest first: { id: [{ start, x: [pts, reb, ast] }] }.
@@ -41,12 +41,13 @@ export function gameForm(g, history, cal = null) {
         f[s] = avgs.map((x) => Math.floor(100 * x + 1e-9));
         const gives = g.posGives?.[them];
         const pos = g.starterPos?.[p.id];
-        // call = one whole number (decimals dropped) from five equal parts (2 Jan 2027, Nate: "based on the 5 things"):
+        // call = one whole number (decimals dropped) from five parts (2 Jan 2027, Nate: "based on the 5 things"),
+        // weighted by FORM.mix since the 1,001-mix test the same day:
         // his three averages, the projection, and the projection × what the opponent gives up to his position ÷ the
         // league's average for it (1 until the opponent has FORM.redGames games).
         const usual = g.posGives?.league?.[pos]?.[k];
         const known = gives?.[pos] && gives.n >= FORM.redGames;
-        const five = (avgs.reduce((a, x) => a + x, 0) + p[s] * (1 + (known && usual ? gives[pos][k][0] / usual : 1))) / 5;
+        const five = FORM.mix.avg * avgs.reduce((a, x) => a + x, 0) + p[s] * (FORM.mix.proj + FORM.mix.page * (known && usual ? gives[pos][k][0] / usual : 1));
         f.call.push(Math.floor(five + 1e-9));
         const line = g.props?.[p.id]?.[s];
         if (!line?.over || past.length < FORM.minGames) return;
