@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assignPositions, bySlot, positionTable, startingPositions } from '../docs/positions.js';
+import { assignPositions, bySlot, positionTable, positionsBefore, startingPositions } from '../docs/positions.js';
 
 const p = (id, group, reb, ast) => ({ id, group, min: 100, reb, ast });
 
@@ -52,4 +52,13 @@ test('positionTable: a team gives up what the other team\'s starter in that posi
   assert.equal(r.A.gives.games, 1); // C's five isn't complete, so that game isn't counted
   assert.deepEqual(r.A.gives.total.PG, [20, 0, 1]); // the bench player's 50 is left out
   assert.deepEqual(r.B.gives.total.C, [14, 4, 1]);
+});
+
+test('positionsBefore: only games that started before the listed one, with the rank (1 = gives up the most)', () => {
+  const team = (pts, games) => ({ games, players: Object.fromEntries([0, 1, 2, 3, 4].map((s) => [`${pts}-${s}`, { slot: s, log: games.map((_, i) => [i, 1, 30, pts + s + i, s, 1]) }])) });
+  const logs = new Map([['A', team(10, [['g1', '2026-10-21', 'B'], ['g2', '2026-10-25', 'B']])], ['B', team(20, [['g1', '2026-10-21', 'A'], ['g2', '2026-10-25', 'A']])]]);
+  const r = positionsBefore(logs, [{ id: 'g3', start: '2026-10-27', awayId: 'A', homeId: 'B' }, { id: 'g2', start: '2026-10-25', awayId: 'B', homeId: 'A' }, { id: 'g1', start: '2026-10-21', awayId: 'A', homeId: 'B' }]);
+  assert.deepEqual(r.get('g1'), { away: null, home: null });
+  assert.deepEqual([r.get('g2').home.n, r.get('g2').home.PG], [1, [[2000, 1], [0, 1], [100, 1]]]);
+  assert.deepEqual([r.get('g3').away.PG[0], r.get('g3').home.PG[0]], [[2050, 1], [1050, 2]]);
 });

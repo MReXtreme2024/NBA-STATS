@@ -744,3 +744,12 @@ table.postab tbody a { text-decoration: none; }
 .notes .pmost, .notes .pleast { margin: 0; }
 .posfirst { margin-bottom: 14px; }
 table.postab tbody tr:last-child th, table.postab tbody tr:last-child td { border-bottom: 0; }
+
+/* By position for one day (2 Jan 2027) */
+.posside .passhead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 600; }
+.posmatch td small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+.posmatch .nobody { color: var(--muted); }
+.soft, .tough { display: inline-block; margin: 0 -1px; padding: 2px 3px; border-radius: 6px; color: #fff; font-weight: 600; }
+.soft { background: #1b7742; }
+.tough { background: #b42318; }
+.notes .soft, .notes .tough { margin: 0; }

@@ -88,3 +88,31 @@ export function positionTable(logs) {
     return [id, { gets: { games: own.get(id).games, total: own.get(id).total }, gives }];
   }));
 }
+
+// The same "gives up" figures as they stood before each listed game (2 Jan 2027, By position day page).
+// listed: [{ id, start, awayId, homeId }] → Map game id → { away, home }, each what that team gave up before then:
+// { n: games, PG: [[average × 100, rank] for pts, reb, ast], … }, rank 1 = gives up the most; null with no games yet.
+export function positionsBefore(logs, listed) {
+  const own = new Map([...logs].map(([id, L]) => [id, startingPositions(L.players, L.games.map((_, i) => i), L.lineups, L.games.map((g) => g[0]))]));
+  const played = [...logs].flatMap(([id, L]) => L.games.map(([, start, opp], i) => ({ start, def: opp, line: own.get(id).each.get(i) })))
+    .filter((x) => x.line && logs.has(x.def)).sort((a, b) => a.start.localeCompare(b.start));
+  const sum = new Map([...logs.keys()].map((id) => [id, { n: 0, total: Object.fromEntries(POSITIONS.map((k) => [k, [0, 0, 0]])) }]));
+  const out = new Map();
+  let i = 0;
+  for (const g of [...listed].sort((a, b) => a.start.localeCompare(b.start))) {
+    for (; i < played.length && played[i].start < g.start; i++) {
+      const s = sum.get(played[i].def);
+      s.n++;
+      for (const k of POSITIONS) played[i].line[k].forEach((v, c) => { s.total[k][c] += v; });
+    }
+    const avg = (s, k, c) => Math.floor((100 * s.total[k][c]) / s.n);
+    const teams = [...sum.values()].filter((s) => s.n);
+    const side = (id) => {
+      const s = sum.get(id);
+      if (!s?.n) return null;
+      return { n: s.n, ...Object.fromEntries(POSITIONS.map((k) => [k, [0, 1, 2].map((c) => [avg(s, k, c), 1 + teams.filter((x) => avg(x, k, c) > avg(s, k, c)).length])])) };
+    };
+    out.set(g.id, { away: side(g.awayId), home: side(g.homeId) });
+  }
+  return out;
+}

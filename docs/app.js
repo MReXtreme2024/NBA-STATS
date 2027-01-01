@@ -799,7 +799,7 @@ function dayKey(iso) {
   return dayKeys.get(iso);
 }
 const dayGames = (key) => todaysGames().filter((g) => dayKey(g.start) === key).sort((a, b) => a.start.localeCompare(b.start));
-const dayLink = (key, n) => `<a class="upcoming-link day-link" href="#/day/${key}"><span>All starters</span><span class="gp">${n} game${n === 1 ? '' : 's'} mixed · sortable ›</span></a><a class="upcoming-link day-link" href="#/best/${key}"><span>Best players</span><span class="gp">tagged ladders ›</span></a><a class="upcoming-link day-link" href="#/signals/${key}"><span>90% signals</span><span class="gp">5+ to 30+ points, rebounds, assists ›</span></a>`;
+const dayLink = (key, n) => `<a class="upcoming-link day-link" href="#/day/${key}"><span>All starters</span><span class="gp">${n} game${n === 1 ? '' : 's'} mixed · sortable ›</span></a><a class="upcoming-link day-link" href="#/best/${key}"><span>Best players</span><span class="gp">tagged ladders ›</span></a><a class="upcoming-link day-link" href="#/signals/${key}"><span>90% signals</span><span class="gp">5+ to 30+ points, rebounds, assists ›</span></a><a class="upcoming-link day-link" href="#/matchups/${key}"><span>By position</span><span class="gp">soft and tough matchups ›</span></a>`;
 // Team leaders (26 Dec 2026, Nate: "a separate page… just the players with the tags", then "like it like this
 // [the Upcoming games list] for all games and the tags don't drop off"): every game of the season by day; a game
 // opens with only the starters who hold a leader tag, and each day has one page with all its games' tagged players.
@@ -908,6 +908,37 @@ function positionsPage() {
       <table class="short postab"><thead><tr><th>${verb}</th>${POSITIONS.map((k) => `<th scope="col" data-posset="sort:${k}-${by === k && dir === 'high' ? 'low' : 'high'}" aria-sort="${by !== k ? 'none' : dir === 'high' ? 'descending' : 'ascending'}">${k}</th>`).join('')}</tr></thead>
       <tbody>${rows.map((r) => `<tr><th scope="row"><a href="#/team/${r.t.id}">${pill(r.t)}</a></th>${POSITIONS.map((k) => `<td class="${k === by ? 'avg' : ''}"><span class="${r.v[k] === ends[k][0] ? 'pmost' : r.v[k] === ends[k][1] ? 'pleast' : ''}">${num(r.v[k])}</span></td>`).join('')}</tr>`).join('')}</tbody></table></section>
     <p class="legend notes"><span>${side === 'gives' ? "<b>Teams give up</b> = what the other team's starter in that position averages against them." : '<b>Teams get</b> = what their own starter in that position averages, whoever started there.'} Starters only, every game this season, 2 decimals, cut.</span><span>Tap PG, SG, SF, PF or C to sort by it, highest first. Tap it again for lowest first.</span><span><b class="pmost">Gold</b> = the most in that position, <b class="pleast">blue</b> = the least.</span><span>Positions come from RotoWire's lineups. For games before December, the app goes by where each player usually lines up. Updated every night.</span></p>`;
+}
+// By position for one day's games (2 Jan 2027, Nate: "make this a page in upcoming games"): each starting five in
+// order PG to C, beside what the team he faces gives up to that position, as it stood before the game (g.posGives).
+const POS_MIN_GAMES = 5; // no soft / tough colours until the opponent has this many games
+function matchupsPage(key) {
+  const games = dayGames(key);
+  const dayName = games.length ? new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(games[0].start)) : key;
+  const num = (h) => `${Math.floor(h / 100)}.${String(h % 100).padStart(2, '0')}`;
+  const side = (g, me, them) => {
+    const t = teamById(g[`${me}Id`]);
+    const opp = teamById(g[`${them}Id`]);
+    const gives = g.posGives?.[them];
+    const five = g.claude && lineupReady(g) ? startersOf(g.claude[me]) : [];
+    const L = logFiles.get(t.id);
+    const before = teamGames(t.id, g.start);
+    const pos = five.length === 5 && L && before
+      ? startingPositions(L.players, before.map((x) => x.i), L.lineups, L.games.map((x) => x[0])).of(five.map((p) => p.id), g.id) : {};
+    const who = (k) => { const p = five.find((x) => pos[x.id] === k); return p ? `<a href="#/game/${g.id}/player/${p.id}">${lastName(p.name)}</a>` : '<span class="nobody">—</span>'; };
+    const cell = ([v, rank]) => `<td><span class="${gives.n < POS_MIN_GAMES ? '' : rank <= 5 ? 'soft' : rank >= 26 ? 'tough' : ''}">${num(v)}</span><small>${ordinal(rank)}</small></td>`;
+    const note = !lineupReady(g) ? `Names show once the line up is in, from ${checkFrom(g)}.`
+      : five.length !== 5 ? 'The app only knows some of this five, so no names are shown.' : '';
+    return `<div class="posside"><h4 class="passhead">${pill(t)} against ${pill(opp)} ${g.claude ? lineupTag(g, g.claude[me]) : ''}</h4>
+      ${gives ? `<table class="qtab fivetab posmatch"><thead><tr><th>${opp.code} gives up</th><th>PTS</th><th>REB</th><th>AST</th></tr></thead>
+      <tbody>${POSITIONS.map((k) => `<tr><th><span class="postag">${k}</span>${who(k)}</th>${gives[k].map(cell).join('')}</tr>`).join('')}</tbody></table>${note || gives.n < POS_MIN_GAMES ? `<p class="none few">${gives.n < POS_MIN_GAMES ? `Only ${gives.n} ${opp.code} game${gives.n === 1 ? '' : 's'} so far. ` : ''}${note}</p>` : ''}`
+      : `<p class="none">${opp.code} hadn't played a game before this one.</p>`}</div>`;
+  };
+  const cards = games.filter((g) => !g.split).map((g) => `<section class="team-card"><h3 class="team-head"><a href="#/game/${g.id}">${teamById(g.awayId).code} @ ${teamById(g.homeId).code} ›</a><small>${startText(g.start)}</small></h3>${side(g, 'away', 'home')}${side(g, 'home', 'away')}</section>`).join('');
+  return `${bar(`By position · ${dayName}`, '#/upcoming')}${dayNav(key, 'matchups')}
+    ${cards || '<p class="message">No games on this day.</p>'}
+    <a class="upcoming-link" href="#/positions"><span>All 30 teams by position</span><span class="gp">gives up / gets ›</span></a>
+    <p class="legend notes"><span>Each number is what the team he's <b>playing against</b> gives up a game to starters in his position, from this season's games before this one (2 decimals, cut).</span><span>Under it is the rank: 1st gives up the most, 30th the least.</span><span><b class="soft">Green</b> = a soft matchup, one of the 5 that give up the most. <b class="tough">Red</b> = a tough one, one of the 5 that give up the least.</span><span>It's a small help, not a big one. Over four seasons, starters against the 5 softest teams scored about 1 point more, compared with their own average, than starters against the 5 toughest. For rebounds and assists the gap was about a third of one.</span></p>`;
 }
 function leadersDayPage(key) {
   const games = dayGames(key);
@@ -1738,7 +1769,7 @@ function render() {
     return;
   }
   if (parts[0] === 'bets') { location.replace(`#/day/${parts[1] || ''}`); return; } // old All bets links
-  if (['day', 'best', 'signals', 'tags'].includes(parts[0])) { // all starters, best players: open that day's earlier game files and its teams' game logs first
+  if (['day', 'best', 'signals', 'tags', 'matchups'].includes(parts[0])) { // all starters, best players: open that day's earlier game files and its teams' game logs first
     const key = parts[1] || '';
     const need = [...dayGames(key).filter((g) => g.split && !gameFiles.has(g.id)).map((g) => loadGame(g.id)),
       ...[...new Set(dayGames(key).flatMap((g) => [g.awayId, g.homeId]))].filter((id) => !logFiles.has(id)).map(loadLogs)];
@@ -1748,8 +1779,8 @@ function render() {
       Promise.all(need).then(() => { if (location.hash === hash) render(); });
       return;
     }
-    document.title = { best: 'Best players', signals: '90% signals', tags: 'Team leaders' }[parts[0]] ?? 'All starters';
-    app.innerHTML = { best: bestPage, signals: signalsPage, tags: leadersDayPage }[parts[0]]?.(key) ?? dayPage(key);
+    document.title = { best: 'Best players', signals: '90% signals', tags: 'Team leaders', matchups: 'By position' }[parts[0]] ?? 'All starters';
+    app.innerHTML = { best: bestPage, signals: signalsPage, tags: leadersDayPage, matchups: matchupsPage }[parts[0]]?.(key) ?? dayPage(key);
     for (const g of dayGames(key)) if (g.split) gameFiles.delete(g.id); // a file that failed: try again next time
     return;
   }
@@ -1837,7 +1868,7 @@ app.addEventListener('click', (e) => {
   const modeBtn = e.target.closest('[data-mode]');
   if (modeBtn) { saveMode(modeBtn.dataset.mode); render(); return; }
   const toPlayer = e.target.closest('a[href*="/player/"]');
-  if (toPlayer && /^#\/(day|best|signals|tags|leaders|together)\//.test(location.hash)) { try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ hash: location.hash, y: window.scrollY })); } catch {} }
+  if (toPlayer && /^#\/(day|best|signals|tags|matchups|leaders|together)\//.test(location.hash)) { try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ hash: location.hash, y: window.scrollY })); } catch {} }
   const replaceLink = e.target.closest('a[data-replace]');
   if (replaceLink) { e.preventDefault(); location.replace(replaceLink.getAttribute('href')); return; }
   const row = e.target.closest('tr[data-href]');
@@ -1862,7 +1893,7 @@ document.addEventListener('touchstart', (e) => {
 document.addEventListener('touchend', (e) => {
   const m = /^#\/(game|leaders|together)\/([^/]+)$/.exec(location.hash);
   const pm = /^#\/game\/([^/]+)\/player\/([^/]+)$/.exec(location.hash);
-  const dm = /^#\/(day|best|signals|tags)\/([^/]+)$/.exec(location.hash);
+  const dm = /^#\/(day|best|signals|tags|matchups)\/([^/]+)$/.exec(location.hash);
   if (!touch || (!m && !pm && !dm)) return;
   const t = e.changedTouches[0];
   const dx = t.clientX - touch.x;
