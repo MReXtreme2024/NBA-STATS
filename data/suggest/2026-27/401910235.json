@@ -1,24 +1,23 @@
 {
  "gameId": "401910235",
  "start": "2027-01-01T22:00Z",
- "made": "2027-01-01T21:00:34.671Z",
+ "made": "2027-01-01T21:40:32.254Z",
  "picks": [
   {
-   "id": "5144126",
-   "name": "Will Riley",
-   "teamId": "27",
+   "id": "5061568",
+   "name": "Carter Bryant",
+   "teamId": "24",
    "stat": "reb",
-   "kind": "over",
-   "line": 2.5,
-   "label": "Over 2.5 rebounds",
+   "kind": "under",
+   "line": 5.5,
+   "label": "Under 5.5 rebounds",
    "price": 1.68,
-   "chance": 0.628,
-   "projection": 3.32,
+   "chance": 0.632,
+   "projection": 4.8,
    "why": [
-    "Claude gives it 62%; Sportsbet's $1.68 needs 60%.",
-    "Projected 3 rebounds in 32 min as a starter.",
-    "Got there in 2 of his last 10; last 5 average 3.4.",
-    "Back after missing 1 games, so his minutes are less certain."
+    "Claude gives it 63%; Sportsbet's $1.68 needs 60%.",
+    "Projected 4 rebounds in 24 min as a starter.",
+    "Stayed under in 8 of his last 10; last 5 average 3.0."
    ]
   },
   {
@@ -31,30 +30,31 @@
    "n": 8,
    "label": "8+ rebounds",
    "price": 1.11,
-   "chance": 0.928,
-   "projection": 12.58,
+   "chance": 0.925,
+   "projection": 12.51,
    "why": [
     "Claude gives it 92%; Sportsbet's $1.11 needs 90%.",
-    "Projected 12 rebounds in 33 min as a starter.",
+    "Projected 12 rebounds in 32 min as a starter.",
     "Got there in 10 of his last 10; last 5 average 12.6.",
     "WAS give up the 1st-most rebounds."
    ]
   },
   {
-   "id": "5061568",
-   "name": "Carter Bryant",
-   "teamId": "24",
-   "stat": "reb",
-   "kind": "under",
-   "line": 5.5,
-   "label": "Under 5.5 rebounds",
-   "price": 1.58,
-   "chance": 0.651,
-   "projection": 4.68,
+   "id": "4277905",
+   "name": "Trae Young",
+   "teamId": "27",
+   "stat": "ast",
+   "kind": "rung",
+   "line": 3.5,
+   "n": 4,
+   "label": "4+ assists",
+   "price": 1.02,
+   "chance": 0.981,
+   "projection": 8.05,
    "why": [
-    "Claude gives it 65%; Sportsbet's $1.58 needs 63%.",
-    "Projected 4 rebounds in 24 min as a starter.",
-    "Stayed under in 8 of his last 10; last 5 average 3.0."
+    "Claude gives it 98%; Sportsbet's $1.02 needs 98%.",
+    "Projected 8 assists in 35 min as a starter.",
+    "Got there in 10 of his last 10; last 5 average 9.8."
    ]
   }
  ]
