@@ -2,9 +2,10 @@
 // games, Claude's projection and what the opponent gives up to his position, against Sportsbet's main line.
 import fs from 'node:fs';
 import path from 'node:path';
+import { chanceOver } from '../docs/slips.js';
 import { lineOf } from './model.js';
 
-export const FORM = { spans: [5, 10, 20], minGames: 5, red: 26, redGames: 5, perDay: 3 };
+export const FORM = { spans: [5, 10, 20], minGames: 5, red: 26, redGames: 5, perDay: 3, perGame: 3, safe: 0.7 };
 const STATS = ['pts', 'reb', 'ast'];
 
 // Every player's finished games this season, for any team, newest first: { id: [{ start, x: [pts, reb, ast] }] }.
@@ -22,9 +23,11 @@ export function playerForm(games) {
 }
 
 // One listed game: form = each starter's { n, pts: [last 5, last 10, last 20], … } (averages × 100, cut) from games
-// before this one; bets = every stat where those three and the projection are all over Sportsbet's line and the
-// matchup isn't red. score = how far the lowest of the four clears the line, for the size of the line.
-export function gameForm(g, history) {
+// before this one, and call (below); bets = every stat where those three and the projection are all over Sportsbet's
+// line (not in a red matchup) or all under it (not in a green one). score = how far the nearest of the four is from
+// the line, for the size of the line. An over also carries two of Sportsbet's ladder numbers: safer = the highest one
+// under the line that the five things give at least FORM.safe, bigger = the next one over the line.
+export function gameForm(g, history, cal = null) {
   const form = {};
   const bets = [];
   if (!g.claude?.home || !g.lineup?.confirmed) return { form, bets };
@@ -34,27 +37,44 @@ export function gameForm(g, history) {
       if (!past.length) continue;
       const f = { n: past.length, call: [] };
       STATS.forEach((s, k) => {
-        const sums = FORM.spans.map((n) => { const z = past.slice(0, n); return [z.reduce((a, x) => a + x.x[k], 0), z.length]; });
-        f[s] = sums.map(([total, n]) => Math.floor((100 * total) / n));
+        const avgs = FORM.spans.map((n) => { const z = past.slice(0, n); return z.reduce((a, x) => a + x.x[k], 0) / z.length; });
+        f[s] = avgs.map((x) => Math.floor(100 * x + 1e-9));
         const gives = g.posGives?.[them];
         const pos = g.starterPos?.[p.id];
         // call = one whole number (decimals dropped) from five equal parts (2 Jan 2027, Nate: "based on the 5 things"):
         // his three averages, the projection, and the projection × what the opponent gives up to his position ÷ the
         // league's average for it (1 until the opponent has FORM.redGames games).
         const usual = g.posGives?.league?.[pos]?.[k];
-        const matchup = gives?.[pos] && gives.n >= FORM.redGames && usual ? gives[pos][k][0] / usual : 1;
-        f.call.push(Math.floor((sums.reduce((a, [total, n]) => a + total / n, 0) + p[s] * (1 + matchup)) / 5 + 1e-9));
+        const known = gives?.[pos] && gives.n >= FORM.redGames;
+        const five = (avgs.reduce((a, x) => a + x, 0) + p[s] * (1 + (known && usual ? gives[pos][k][0] / usual : 1))) / 5;
+        f.call.push(Math.floor(five + 1e-9));
         const line = g.props?.[p.id]?.[s];
-        if (!line?.over || past.length < FORM.minGames) return;
-        const rank = gives?.[pos]?.[k]?.[1] ?? null;
-        if (rank >= FORM.red && gives.n >= FORM.redGames) return;
-        const low = Math.min(...sums.map(([total, n]) => total / n), p[s]);
-        if (low > line.line) bets.push({ game: g.id, id: p.id, name: p.name, teamId: g[`${me}Id`], stat: s, line: line.line, price: line.over, score: Math.round(1000 * (low - line.line) / Math.sqrt(line.line + 0.5)) / 1000 });
+        if (!line || past.length < FORM.minGames) return;
+        const rank = known ? gives[pos][k][1] : null;
+        const low = Math.min(...avgs, p[s]);
+        const high = Math.max(...avgs, p[s]);
+        const side = low > line.line && !(rank >= FORM.red) ? 'over' : high < line.line && !(rank && rank <= 31 - FORM.red) ? 'under' : null;
+        if (!side || !line[side]) return;
+        const gap = side === 'over' ? low - line.line : line.line - high;
+        const bet = { game: g.id, id: p.id, name: p.name, teamId: g[`${me}Id`], stat: s, side, line: line.line, price: line[side], score: Math.round(1000 * gap / Math.sqrt(line.line + 0.5)) / 1000 };
+        if (side === 'over') {
+          const rungs = [...(g.sportsbet?.[p.id]?.[s] ?? [])].sort((a, b) => a.n - b.n);
+          const safer = rungs.filter((x) => x.n < line.line && chanceOver(five, x.n - 0.5, cal?.[s]) >= FORM.safe).at(-1);
+          const bigger = rungs.find((x) => x.n - 0.5 > line.line);
+          if (safer) bet.safer = { n: safer.n, price: safer.price };
+          if (bigger) bet.bigger = { n: bigger.n, price: bigger.price };
+        }
+        bets.push(bet);
       });
       form[p.id] = f;
     }
   }
   return { form, bets };
+}
+// The clearest n, one per player.
+export function clearest(bets, n) {
+  const seen = new Set();
+  return [...bets].sort((a, b) => b.score - a.score).filter((b) => !seen.has(b.id) && seen.add(b.id)).slice(0, n);
 }
 
 // Saves form and bets on every listed game, and locks each Melbourne day's best three (the first is the best bet) in
@@ -66,16 +86,18 @@ export function recordFormBets(dir, data, games, now, timeZone) {
   const fmt = new Intl.DateTimeFormat('en-CA', { timeZone });
   const byDay = new Map();
   for (const g of [...(data.upcoming?.earlier ?? []), ...(data.upcoming?.games ?? [])]) {
-    const { form, bets } = gameForm(g, history);
+    const { form, bets } = gameForm(g, history, g.cal ?? data.calibration);
     g.form = form;
-    g.formBets = bets.map((b) => [b.id, b.stat]);
+    g.formBets = bets.map((b) => [b.id, b.stat, b.side]);
+    g.gameBets = clearest(bets, FORM.perGame);
     const day = fmt.format(new Date(g.start));
     if (!byDay.has(day)) byDay.set(day, []);
     byDay.get(day).push({ g, bets });
   }
   const days = {};
   const tally = () => ({ n: 0, won: 0, back: 0 });
-  const record = { best: tally(), three: tally() };
+  const kinds = () => ({ main: tally(), safer: tally(), bigger: tally() });
+  const record = { best: kinds(), three: kinds() };
   for (const [day, list] of [...byDay].sort(([a], [b]) => a.localeCompare(b))) {
     const file = path.join(dir, `${day}.json`);
     let m = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
@@ -83,7 +105,7 @@ export function recordFormBets(dir, data, games, now, timeZone) {
       const over = list.every(({ g }) => g.final);
       const open = list.filter(({ g }) => new Date(g.start) > now && g.lineup?.confirmed && Object.keys(g.props ?? {}).length);
       if (!over && (!open.length || 2 * open.length < list.length)) continue;
-      const picks = (over ? list : open).flatMap((x) => x.bets).sort((a, b) => b.score - a.score).slice(0, FORM.perDay);
+      const picks = clearest((over ? list : open).flatMap((x) => x.bets), FORM.perDay);
       if (!picks.length) continue;
       m = { at: now.toISOString(), ...(over ? { backfilled: true } : {}), picks };
       fs.writeFileSync(file, JSON.stringify(m) + '\n');
@@ -94,8 +116,12 @@ export function recordFormBets(dir, data, games, now, timeZone) {
       if (!final) return b;
       const got = final.actual?.[b.id]?.[STATS.indexOf(b.stat)];
       if (got === undefined) return { ...b, result: 'void' };
-      const won = got > b.line;
-      for (const r of i ? [record.three] : [record.best, record.three]) { r.n++; if (won) { r.won++; r.back += Math.round(100 * b.price); } }
+      const won = b.side === 'under' ? got < b.line : got > b.line;
+      const count = (kind, hit, price) => {
+        for (const r of i ? [record.three] : [record.best, record.three]) { r[kind].n++; if (hit) { r[kind].won++; r[kind].back += Math.round(100 * price); } }
+      };
+      count('main', won, b.price);
+      for (const kind of ['safer', 'bigger']) if (b[kind]) count(kind, got >= b[kind].n, b[kind].price);
       return { ...b, got, result: won ? 'won' : 'lost' };
     });
     days[day] = { ...m, picks };

@@ -781,3 +781,14 @@ table.postab tbody tr:last-child th, table.postab tbody tr:last-child td { borde
 .calltab td b { font-size: 20px; }
 .calltab td small { display: block; font-size: 12px; color: var(--muted); }
 .calltab tbody + tbody tr.cteam th, .calltab tbody + tbody tr.cteam td { border-top: 2px solid var(--muted); }
+.formtab tbody tr.unders th, .formtab tbody tr.unders td, .undkey { background: #cfe3ff; color: #0b2a55; font-weight: 600; }
+.formtab tbody tr.unders td small { color: #2b4a78; }
+.undkey { padding: 1px 5px; border-radius: 6px; }
+.bside { padding: 1px 6px; border-radius: 6px; font-weight: 700; font-size: 13px; }
+.bside.over { background: #ffe8a3; color: #3d2c00; }
+.bside.under { background: #cfe3ff; color: #0b2a55; }
+.falt { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 0 14px 10px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.falt b { color: var(--text, inherit); }
+.falt b.hit { color: #1b7742; }
+.falt b.miss { color: #b42318; }
+@media (prefers-color-scheme: dark) { .falt b.hit { color: #5fcf8f; } .falt b.miss { color: #ff8a7d; } }
