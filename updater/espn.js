@@ -22,7 +22,7 @@ export async function fetchJson(url) {
     await sleep(attempt === 0 ? PAUSE_MS : PAUSE_MS * 4 ** attempt);
     try {
       const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' } });
-      if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+      if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status} for ${url}`), { status: res.status });
       return await res.json();
     } catch (err) {
       lastError = err;
@@ -70,9 +70,16 @@ export function gameExtras(summary) {
 }
 
 // A player's per-game averages for one season (e.g. "2025-26"), or null if he didn't play in it.
+// undefined = ESPN has no stats page for him yet (404: a player in his first game, 2 Jan 2027).
 // Players traded mid-season have a row per team plus a Totals row; the Totals row is used.
 export async function getSeasonAverages(athleteId, seasonLabel) {
-  const data = await fetchJson(`${ATHLETE_URL}/${athleteId}/stats`);
+  let data;
+  try {
+    data = await fetchJson(`${ATHLETE_URL}/${athleteId}/stats`);
+  } catch (err) {
+    if (err.status === 404) return undefined;
+    throw err;
+  }
   const cat = (data.categories ?? []).find((c) => c.name === 'averages');
   if (!cat) return null;
   const rows = (cat.statistics ?? []).filter((s) => s.season?.displayName === seasonLabel);
